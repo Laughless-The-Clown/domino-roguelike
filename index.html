@@ -6,577 +6,547 @@
 <title>Domino Roguelike — Frutiger Metro Edition (v1.2)</title>
 <style>
   /* =========================================================
-     FRUTIGER METRO DESIGN SYSTEM — DYNAMIC BLIND THEMES
-     Inspired by mid-2000s vector pop: sunbursts, concentric
-     target rings, halftone dots, outlined stars, glossy ink
+     DOMINO ROGUELIKE — FULL-BLEED FRUTIGER METRO UI (v2.0)
+     Zero boxed frames, zero scrollbars, 3D spinning coins,
+     cinematic Wave Showstage, and full-screen Shop takeover.
      ========================================================= */
   :root {
-    --accent: #00c8ff;
-    --accent-2: #0077ff;
-    --accent-3: #b8ff1a;
-    --hot: #ff1e7a;
-    --gold: #ffd400;
-    --ink: #090c12;
-    --ink-panel: #101622;
-    --ink-card: #141c2b;
-    --ink-soft: #1c273b;
-    --text: #f5f9ff;
-    --muted: #93acc7;
-    --blue: #00c8ff;
-    --red: #ff245b;
-    --magenta: #ff2ea6;
-    --green: #00e699;
-    --purple: #b56bff;
-    --ivory: #fbf8f0;
-    --ivory-edge: #0a0d14;
-    --pip: #0e131c;
-    --shadow-hard: 3px 3px 0px #06080d;
-    --shadow-hard-lg: 5px 5px 0px #06080d;
-    --radius-fm: 12px;
-  }
-
-  /* Dynamic Blind / Shop Themes */
-  body[data-theme="small"] {
     --accent: #00d0ff;
     --accent-2: #0077ff;
     --accent-3: #b8ff1a;
     --hot: #ff1e7a;
+    --gold: #ffd400;
+    --ink: #080b12;
+    --ink-panel: rgba(11, 16, 28, 0.88);
+    --ink-card: #131c2e;
+    --text: #f5f9ff;
+    --muted: #93acc7;
+    --blue: #00d0ff;
+    --red: #ff245b;
+    --magenta: #ff2ea6;
+    --green: #00e699;
+    --purple: #c078ff;
+    --ivory: #fbf8f0;
+    --shadow-hard: 3px 3px 0px #05070c;
+    --shadow-hard-lg: 5px 5px 0px #05070c;
   }
-  body[data-theme="big"] {
-    --accent: #b8ff1a;
-    --accent-2: #35c700;
-    --accent-3: #00e5ff;
-    --hot: #ff2e93;
-  }
-  body[data-theme="boss"] {
-    --accent: #ff224e;
-    --accent-2: #ff627d;
-    --accent-3: #ffd400;
-    --hot: #ff0055;
-  }
-  body[data-theme="shop"] {
-    --accent: #ff3ca6;
-    --accent-2: #00d8ff;
-    --accent-3: #c6ff00;
-    --hot: #ff1e7a;
-  }
+
+  body[data-theme="small"] { --accent: #00d0ff; --accent-2: #0077ff; --accent-3: #b8ff1a; --hot: #ff1e7a; }
+  body[data-theme="big"]   { --accent: #b8ff1a; --accent-2: #35c700; --accent-3: #00e5ff; --hot: #ff2e93; }
+  body[data-theme="boss"]  { --accent: #ff224e; --accent-2: #ff627d; --accent-3: #ffd400; --hot: #ff0055; }
+  body[data-theme="shop"]  { --accent: #ff3ca6; --accent-2: #00d8ff; --accent-3: #c6ff00; --hot: #ff1e7a; }
 
   * { box-sizing: border-box; user-select: none; }
-
-  body {
-    margin: 0; padding: 0;
-    background: var(--ink);
-    color: var(--text);
+  html, body {
+    margin: 0; padding: 0; width: 100vw; height: 100vh;
+    overflow: hidden; background: var(--ink); color: var(--text);
     font-family: 'Trebuchet MS', 'Segoe UI', system-ui, -apple-system, sans-serif;
-    height: 100vh; display: flex; flex-direction: column; overflow: hidden;
-    transition: background 0.35s ease;
   }
 
   /* =========================================================
-     TOP COIN TRAY — FRUTIGER METRO HEADER BAR
+     FULL-BLEED 100vw x 100vh ARENA CANVAS
      ========================================================= */
-  #top-bar {
-    height: 98px;
-    background:
-      radial-gradient(circle, rgba(255,255,255,0.08) 1.5px, transparent 1.6px) 0 0 / 10px 10px,
-      linear-gradient(100deg, var(--ink-panel) 0%, #111a2a 62%, color-mix(in srgb, var(--accent) 26%, #0b1019) 100%);
-    border-bottom: 3px solid var(--accent);
-    box-shadow: 0 4px 0 #06080d, 0 8px 24px rgba(0,0,0,0.45);
-    display: flex; align-items: center; justify-content: space-between;
-    padding: 8px 16px; gap: 14px;
-    position: relative; z-index: 10;
-    transition: border-color 0.35s ease;
+  #board-wrap {
+    position: fixed; inset: 0; width: 100vw; height: 100vh;
+    background: #080f1c; overflow: hidden; z-index: 1;
   }
-  #top-bar::after {
-    content: '';
-    position: absolute; inset: 0 0 auto 0; height: 4px;
-    background: repeating-linear-gradient(
-      -55deg,
-      var(--accent) 0 14px,
-      #ffffff 14px 20px,
-      var(--ink) 20px 34px
-    );
-    opacity: 0.9;
+  canvas#board { display: block; width: 100%; height: 100%; }
+
+  /* =========================================================
+     UNIFIED FLOATING GAMEPLAY HUD (HIDES CLEANLY IN SHOP)
+     ========================================================= */
+  #game-hud {
+    position: fixed; inset: 0; z-index: 10;
+    pointer-events: none;
+    transition: opacity 0.3s ease, transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  body.in-shop #game-hud {
+    opacity: 0; transform: scale(1.04); pointer-events: none !important;
+  }
+  #game-hud .hud-interactive { pointer-events: auto; }
+
+  /* Top-Left Floating Blind & Score Plaque */
+  #hud-blind {
+    position: absolute; top: 14px; left: 16px; width: 278px;
+    background:
+      radial-gradient(circle, color-mix(in srgb, var(--accent) 18%, transparent) 1.4px, transparent 1.6px) 0 0 / 10px 10px,
+      linear-gradient(160deg, rgba(18, 28, 46, 0.94) 0%, rgba(9, 13, 22, 0.94) 100%);
+    border: 2.5px solid #080b12;
+    outline: 2px solid var(--accent);
+    border-radius: 16px;
+    padding: 10px 13px;
+    box-shadow: 5px 5px 0 #05070c, 0 12px 28px rgba(0,0,0,0.45);
+    transition: outline-color 0.35s ease;
+  }
+  .blind-header { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+  #lbl-blind {
+    display: inline-block; background: var(--accent); color: #070b12;
+    padding: 2px 9px; border-radius: 7px; border: 2px solid #080b12;
+    transform: skewX(-8deg); box-shadow: 2px 2px 0 #080b12;
+    font-size: 12px; font-weight: 900; letter-spacing: 0.01em;
+    transition: background 0.35s ease;
+  }
+  body[data-theme="boss"] #lbl-blind { color: #fff; }
+  #lbl-turn {
+    font-size: 11.5px; font-weight: 900; color: #fff;
+    background: #1d2c44; padding: 2px 8px; border-radius: 7px;
+    border: 2px solid #080b12;
+  }
+  .boss-banner {
+    margin-top: 7px; padding: 5px 8px; border-radius: 8px;
+    background: repeating-linear-gradient(-45deg, rgba(255,34,78,0.28) 0 8px, rgba(255,34,78,0.12) 8px 16px);
+    border: 2px solid #ff224e; font-size: 10.5px; color: #ffd9e2; font-weight: 800;
+  }
+  .progress-wrap {
+    height: 13px; background: #070a12; border: 2px solid #05070c;
+    border-radius: 999px; overflow: hidden; margin: 8px 0 5px;
+    box-shadow: inset 0 2px 5px rgba(0,0,0,0.7);
+  }
+  .progress-fill {
+    height: 100%; width: 0%;
+    background:
+      repeating-linear-gradient(-55deg, rgba(255,255,255,0.3) 0 8px, transparent 8px 16px),
+      linear-gradient(90deg, var(--accent) 0%, var(--accent-3) 100%);
+    background-size: 28px 100%, 100% 100%;
+    animation: stripeSlide 0.65s linear infinite;
+    transition: width 0.38s cubic-bezier(0.22, 1.4, 0.36, 1);
+    border-radius: 999px;
+  }
+  @keyframes stripeSlide { from { background-position: 0 0, 0 0; } to { background-position: 28px 0, 0 0; } }
+  .score-row { display: flex; justify-content: space-between; align-items: baseline; font-size: 11px; color: var(--muted); font-weight: 800; }
+  .score-row strong {
+    color: #fff; font-size: 19px; font-weight: 900; font-variant-numeric: tabular-nums;
+    text-shadow: 2px 2px 0 #05070c; display: inline-block;
+  }
+  .score-row strong.score-bump { animation: scoreSlam 0.45s cubic-bezier(0.22, 1.65, 0.36, 1); color: var(--accent-3); }
+  @keyframes scoreSlam { 0% { transform: scale(1); } 40% { transform: scale(1.45) rotate(-5deg); } 100% { transform: scale(1); } }
+
+  .hud-mini-pills {
+    display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap;
+  }
+  .mini-pill {
+    flex: 1; min-width: 72px;
+    background: #0c1322; border: 2px solid #080b12; border-radius: 8px;
+    padding: 4px 7px; display: flex; justify-content: space-between; align-items: center;
+    font-size: 10px; font-weight: 900; color: var(--muted);
+    box-shadow: 2px 2px 0 #05070c;
+  }
+  .mini-pill strong { font-size: 13px; color: #fff; font-variant-numeric: tabular-nums; }
+  .mini-pill.money strong { color: var(--gold); }
+  .mini-pill.fives-ok { border-color: #b8ff1a; background: rgba(184,255,26,0.16); color: #dfff88; }
+  .mini-pill.fives-ok strong { color: #b8ff1a; }
+
+  /* =========================================================
+     PHYSICAL 3D METALLIC COINS & TOP-CENTER COIN RAIL
+     ========================================================= */
+  #coin-rail-wrap {
+    position: absolute; top: 12px; left: 50%; transform: translateX(-50%);
+    background:
+      linear-gradient(180deg, rgba(255,255,255,0.10) 0%, rgba(10,15,26,0.92) 45%, rgba(7,10,18,0.95) 100%);
+    border: 2.5px solid #080b12;
+    outline: 2px solid color-mix(in srgb, var(--accent) 70%, #fff);
+    border-radius: 999px;
+    padding: 7px 16px;
+    box-shadow: 5px 5px 0 #05070c, 0 12px 28px rgba(0,0,0,0.45);
+    display: flex; align-items: center; gap: 12px;
+  }
+  .coin-rail {
+    display: flex; align-items: center; gap: 12px;
+  }
+
+  .coin-slot {
+    width: 62px; height: 62px; border-radius: 50%;
+    position: relative; perspective: 650px;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+  }
+  .coin-slot.empty {
+    background: radial-gradient(circle, rgba(255,255,255,0.05) 0%, rgba(5,8,14,0.75) 100%);
+    border: 2px dashed rgba(255,255,255,0.22);
+    box-shadow: inset 0 3px 8px rgba(0,0,0,0.65);
+  }
+  .coin-slot.empty::after {
+    content: '○'; font-size: 18px; color: rgba(255,255,255,0.16); font-weight: 900;
+  }
+
+  .coin-slot.filled { cursor: pointer; }
+  .coin-disc {
+    width: 60px; height: 60px; border-radius: 50%;
+    position: relative; transform-style: preserve-3d;
+    transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  .coin-slot.filled:hover .coin-disc {
+    transform: translateY(-6px) scale(1.14) rotateZ(-6deg);
+  }
+
+  /* 3D Coin Faces (Heads = Front, Tails = Back) */
+  .coin-face {
+    position: absolute; inset: 0; border-radius: 50%;
+    backface-visibility: hidden;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    border: 3px solid #080b12;
+    box-shadow: 0 4px 0 #05070c, inset 0 2px 4px rgba(255,255,255,0.65), inset 0 -4px 8px rgba(0,0,0,0.45);
+    overflow: hidden;
+  }
+  /* Concentric milled inner coin rim */
+  .coin-face::before {
+    content: ''; position: absolute; inset: 4px; border-radius: 50%;
+    border: 2px dashed rgba(255,255,255,0.48);
     pointer-events: none;
   }
+  /* Frutiger glossy top shine */
+  .coin-face::after {
+    content: ''; position: absolute; top: -18%; left: -12%; width: 124%; height: 62%;
+    background: linear-gradient(180deg, rgba(255,255,255,0.58) 0%, rgba(255,255,255,0.06) 100%);
+    border-radius: 50%; pointer-events: none;
+  }
 
-  #coin-tray {
-    display: flex; gap: 10px; align-items: center; flex: 1;
-    overflow-x: auto; overflow-y: visible; padding: 8px 4px 4px;
+  /* Rarity Metallic Finishes */
+  .coin-slot.common .coin-face.front {
+    background: radial-gradient(circle at 35% 30%, #f0f9ff 0%, #7dd3fc 42%, #0284c7 100%);
+    color: #061826;
   }
-  .coin-slot {
-    width: 152px; min-width: 140px; height: 74px;
-    border-radius: 12px;
-    background: rgba(9, 13, 21, 0.72);
-    border: 2px dashed rgba(255,255,255,0.22);
-    display: flex; flex-direction: column;
-    justify-content: center; align-items: center; padding: 6px 8px;
-    position: relative;
-    transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1), border-color 0.2s, box-shadow 0.2s;
+  .coin-slot.uncommon .coin-face.front {
+    background: radial-gradient(circle at 35% 30%, #f4ffbf 0%, #a3ff1a 42%, #2b9e00 100%);
+    color: #091c03;
   }
-  .coin-slot.filled {
-    border-style: solid;
-    border-width: 2.5px;
-    background:
-      linear-gradient(180deg, rgba(255,255,255,0.14) 0%, rgba(255,255,255,0.02) 48%, rgba(0,0,0,0.2) 100%),
-      var(--ink-card);
-    box-shadow: var(--shadow-hard);
-    cursor: default;
+  .coin-slot.rare .coin-face.front {
+    background: radial-gradient(circle at 35% 30%, #fff7b2 0%, #ffd400 45%, #d96b00 100%);
+    color: #1f0e00;
   }
-  .coin-slot.filled:hover {
-    transform: translateY(-4px) rotate(-1.5deg) scale(1.04);
-    box-shadow: 5px 6px 0 #06080d, 0 0 18px color-mix(in srgb, var(--accent) 45%, transparent);
-    z-index: 4;
+  /* Distinct Tails Back Face (Silver / Cyan) */
+  .coin-face.back {
+    transform: rotateY(180deg);
+    background: radial-gradient(circle at 35% 30%, #ffffff 0%, #7be8ff 44%, #0066cc 100%);
+    color: #041326;
   }
-  .coin-slot.common { border-color: #7cc4ff; }
-  .coin-slot.uncommon { border-color: #b8ff1a; }
-  .coin-slot.rare { border-color: #ffd400; }
-  .coin-slot.apply-target {
-    cursor: pointer;
-    border-color: var(--gold);
-    box-shadow: 0 0 0 3px #090c12, 0 0 20px var(--gold);
-    animation: targetPulse 0.8s ease-in-out infinite alternate;
+  .coin-slot.hit-heads .coin-face.front {
+    background: radial-gradient(circle at 35% 30%, #ffe0ea 0%, #ff3b77 45%, #b8003a 100%);
+    color: #fff;
+  }
+  .coin-slot.hit-both .coin-face.front {
+    background: radial-gradient(circle at 35% 30%, #fff 0%, #ff2ea6 42%, #b8ff1a 100%);
+    color: #090c12;
+  }
+
+  .coin-glyph {
+    font-size: 24px; font-weight: 900; line-height: 1; z-index: 2;
+    text-shadow: 0 2px 0 rgba(255,255,255,0.45);
+  }
+  .coin-side-lbl {
+    font-size: 7.5px; font-weight: 900; letter-spacing: 0.08em; z-index: 2;
+    opacity: 0.85; margin-top: 1px;
+  }
+
+  /* True 3D Multi-Spin Coin Flip Animations! */
+  .coin-slot.flipping-h .coin-disc {
+    animation: coinFlipHeads 0.44s cubic-bezier(0.22, 1.35, 0.36, 1) forwards;
+  }
+  .coin-slot.flipping-t .coin-disc {
+    animation: coinFlipTails 0.44s cubic-bezier(0.22, 1.35, 0.36, 1) forwards;
+  }
+  .coin-slot.flipping-b .coin-disc {
+    animation: coinFlipBoth 0.48s cubic-bezier(0.22, 1.45, 0.36, 1) forwards;
+  }
+  @keyframes coinFlipHeads {
+    0%   { transform: translateY(0) scale(1) rotateY(0deg); }
+    45%  { transform: translateY(-28px) scale(1.38) rotateY(540deg); }
+    80%  { transform: translateY(-6px) scale(1.16) rotateY(1080deg); }
+    100% { transform: translateY(0) scale(1.1) rotateY(1080deg); }
+  }
+  @keyframes coinFlipTails {
+    0%   { transform: translateY(0) scale(1) rotateY(0deg); }
+    45%  { transform: translateY(-28px) scale(1.38) rotateY(630deg); }
+    80%  { transform: translateY(-6px) scale(1.16) rotateY(1260deg); }
+    100% { transform: translateY(0) scale(1.1) rotateY(1260deg); }
+  }
+  @keyframes coinFlipBoth {
+    0%   { transform: translateY(0) scale(1) rotateY(0deg) rotateZ(0deg); }
+    45%  { transform: translateY(-32px) scale(1.48) rotateY(720deg) rotateZ(-14deg); }
+    100% { transform: translateY(0) scale(1.15) rotateY(1440deg) rotateZ(0deg); }
+  }
+
+  /* Starburst Ring Behind Flipping Coin */
+  .coin-slot.flipping::before {
+    content: ''; position: absolute; inset: -14px; border-radius: 50%;
+    border: 4px solid var(--accent-3);
+    box-shadow: 0 0 24px var(--hot);
+    animation: coinBurstRing 0.44s ease-out forwards;
+    pointer-events: none;
+  }
+  @keyframes coinBurstRing {
+    0%   { transform: scale(0.45); opacity: 1; }
+    100% { transform: scale(1.75); opacity: 0; }
+  }
+
+  .coin-slot.apply-target .coin-disc {
+    animation: targetPulse 0.7s ease-in-out infinite alternate;
+    filter: drop-shadow(0 0 12px var(--gold));
   }
   @keyframes targetPulse {
-    from { transform: scale(1.02) rotate(-1deg); }
-    to { transform: scale(1.08) rotate(1.5deg); }
+    from { transform: scale(1.04) rotateZ(-4deg); }
+    to   { transform: scale(1.18) rotateZ(5deg); }
   }
 
-  /* Over-the-top Frutiger Metro Coin Flip Trigger */
-  .coin-slot.flipping {
-    animation: coinFlipPop 0.36s cubic-bezier(0.22, 1.6, 0.36, 1) forwards;
-    z-index: 12;
-  }
-  @keyframes coinFlipPop {
-    0%   { transform: translateY(0) scale(1) rotate(0deg); }
-    35%  { transform: translateY(-14px) scale(1.22) rotate(-7deg); }
-    70%  { transform: translateY(-8px) scale(1.14) rotate(4deg); }
-    100% { transform: translateY(-6px) scale(1.1) rotate(-2deg); }
-  }
-  .coin-slot.hit-heads {
-    border-color: #ff245b;
-    background: linear-gradient(135deg, #4b0d24 0%, #1c0b16 100%);
-    box-shadow: 0 0 0 3px #fff, 0 0 24px #ff245b;
-  }
-  .coin-slot.hit-tails {
-    border-color: #00d0ff;
-    background: linear-gradient(135deg, #09354d 0%, #0b1826 100%);
-    box-shadow: 0 0 0 3px #fff, 0 0 24px #00d0ff;
-  }
-  .coin-slot.hit-both {
-    border-color: #c6ff00;
-    background: linear-gradient(135deg, #40104a 0%, #152b0d 100%);
-    box-shadow: 0 0 0 3px #fff, 0 0 26px #ff2ea6;
-  }
-  .coin-pop-tag {
-    position: absolute; bottom: -16px; left: 50%; transform: translateX(-50%) skewX(-8deg);
-    background: var(--gold); color: #090c12; border: 2px solid #090c12;
-    font-size: 10px; font-weight: 900; padding: 1px 7px; border-radius: 6px;
-    white-space: nowrap; box-shadow: 2px 2px 0 #090c12;
-    animation: popTagRise 0.45s cubic-bezier(0.22, 1.5, 0.36, 1) forwards;
-    pointer-events: none; z-index: 20;
-  }
-  .coin-pop-tag.h { background: #ff245b; color: #fff; }
-  .coin-pop-tag.t { background: #00d0ff; color: #06131c; }
-  .coin-pop-tag.b { background: #c6ff00; color: #090c12; }
-  @keyframes popTagRise {
-    0%   { opacity: 0; transform: translateX(-50%) translateY(6px) scale(0.6) skewX(-8deg); }
-    40%  { opacity: 1; transform: translateX(-50%) translateY(-4px) scale(1.18) skewX(-8deg); }
-    100% { opacity: 1; transform: translateX(-50%) translateY(-2px) scale(1.0) skewX(-8deg); }
-  }
-
-  .coin-name { font-size: 11.5px; font-weight: 900; text-align: center; line-height: 1.15; letter-spacing: -0.01em; }
-  .coin-trig { font-size: 9.5px; color: var(--muted); text-align: center; margin-top: 2px; font-weight: 700; }
-  .coin-fx { font-size: 9.5px; margin-top: 3px; text-align: center; line-height: 1.15; }
-  .coin-fx .h { color: #ff77a0; font-weight: 800; }
-  .coin-fx .t { color: #6ae2ff; font-weight: 800; }
   .coin-badge {
-    position: absolute; top: -8px; right: -6px; font-size: 8.5px; font-weight: 900;
-    padding: 2px 6px; border-radius: 6px; background: var(--gold); color: #090c12;
+    position: absolute; top: -6px; right: -6px; font-size: 8px; font-weight: 900;
+    padding: 1px 5px; border-radius: 6px; background: var(--gold); color: #090c12;
     border: 2px solid #090c12; box-shadow: 2px 2px 0 #090c12; transform: skewX(-8deg);
+    z-index: 6; pointer-events: none;
   }
   .coin-badge.mag { background: #00e5ff; color: #06131c; }
   .coin-badge.crk { background: #ff245b; color: #fff; }
   .coin-badge.gld { background: #ffd400; color: #090c12; }
 
+  .coin-pop-tag {
+    position: absolute; bottom: -22px; left: 50%; transform: translateX(-50%) skewX(-8deg);
+    background: var(--gold); color: #090c12; border: 2px solid #090c12;
+    font-size: 10px; font-weight: 900; padding: 2px 8px; border-radius: 7px;
+    white-space: nowrap; box-shadow: 2px 2px 0 #090c12;
+    animation: popTagRise 0.42s cubic-bezier(0.22, 1.55, 0.36, 1) forwards;
+    pointer-events: none; z-index: 25;
+  }
+  .coin-pop-tag.h { background: #ff245b; color: #fff; }
+  .coin-pop-tag.t { background: #00d0ff; color: #06131c; }
+  .coin-pop-tag.b { background: #c6ff00; color: #090c12; }
+  @keyframes popTagRise {
+    0%   { opacity: 0; transform: translateX(-50%) translateY(8px) scale(0.5) skewX(-8deg); }
+    45%  { opacity: 1; transform: translateX(-50%) translateY(-2px) scale(1.2) skewX(-8deg); }
+    100% { opacity: 1; transform: translateX(-50%) translateY(0) scale(1.0) skewX(-8deg); }
+  }
+
+  /* Rich Frutiger Metro Coin Hover Tooltip */
+  #coin-tooltip {
+    position: fixed; z-index: 90; pointer-events: none;
+    width: 246px;
+    background:
+      radial-gradient(circle at 92% 14%, rgba(0,208,255,0.22) 0 18px, transparent 19px),
+      linear-gradient(165deg, #172338 0%, #0b111e 100%);
+    border: 2.5px solid #080b12;
+    outline: 2px solid var(--accent);
+    border-radius: 14px;
+    padding: 10px 12px;
+    box-shadow: 6px 6px 0 #05070c, 0 16px 36px rgba(0,0,0,0.7);
+    opacity: 0; transform: translateY(6px) scale(0.94);
+    transition: opacity 0.14s ease, transform 0.16s cubic-bezier(0.22, 1.4, 0.36, 1);
+  }
+  #coin-tooltip.show { opacity: 1; transform: translateY(0) scale(1); }
+  .tt-head { display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-bottom: 5px; }
+  .tt-name { font-size: 14px; font-weight: 900; color: #fff; }
+  .tt-rarity {
+    font-size: 9px; font-weight: 900; padding: 2px 6px; border-radius: 5px;
+    background: var(--accent); color: #080b12; text-transform: uppercase;
+  }
+  .tt-trig { font-size: 11px; color: var(--muted); font-weight: 800; margin-bottom: 6px; }
+  .tt-sides { display: flex; flex-direction: column; gap: 4px; font-size: 11.5px; font-weight: 800; }
+  .tt-side { padding: 4px 7px; border-radius: 7px; border: 1.5px solid #080b12; }
+  .tt-side.h { background: rgba(255, 36, 91, 0.22); color: #ff8fb0; }
+  .tt-side.t { background: rgba(0, 208, 255, 0.18); color: #7ce4ff; }
+  .tt-mod {
+    margin-top: 6px; padding: 4px 7px; border-radius: 7px;
+    background: rgba(255, 212, 0, 0.16); border: 1.5px solid var(--gold);
+    font-size: 10.5px; color: var(--gold); font-weight: 800;
+  }
+
+  /* =========================================================
+     TOP-RIGHT COMPACT UTILITY CLUSTER & SLIDE-OUT LOG DRAWER
+     ========================================================= */
+  #hud-controls {
+    position: absolute; top: 14px; right: 16px;
+    display: flex; gap: 7px; align-items: center;
+  }
+  #log-drawer {
+    position: absolute; top: 64px; right: 16px; width: 270px; max-height: 280px;
+    background: rgba(10, 15, 26, 0.94);
+    border: 2.5px solid #080b12; outline: 2px solid var(--accent);
+    border-radius: 14px; padding: 10px;
+    box-shadow: 5px 5px 0 #05070c;
+    display: none; flex-direction: column; gap: 6px;
+    z-index: 15;
+  }
+  #log-drawer.open { display: flex; animation: modalPopIn 0.22s ease; }
+  #log {
+    max-height: 220px; overflow-y: auto; display: flex; flex-direction: column; gap: 3px;
+    font-size: 11px; color: #b8cde3;
+  }
+  #log div { padding: 3px 6px; border-radius: 5px; background: rgba(255,255,255,0.04); border-left: 3px solid var(--accent); }
+
   /* =========================================================
      CHUNKY FRUTIGER METRO BUTTONS
      ========================================================= */
-  .top-controls { display: flex; gap: 8px; align-items: center; }
   button {
     position: relative;
     background:
-      linear-gradient(180deg, rgba(255,255,255,0.22) 0%, rgba(255,255,255,0.03) 48%, rgba(0,0,0,0.16) 100%),
-      #1e2d44;
+      linear-gradient(180deg, rgba(255,255,255,0.24) 0%, rgba(255,255,255,0.03) 48%, rgba(0,0,0,0.18) 100%),
+      #1c2b42;
     color: var(--text);
-    border: 2.5px solid #090c12;
+    border: 2.5px solid #080b12;
     border-radius: 10px;
     padding: 8px 13px;
-    font-family: inherit; font-size: 12px; font-weight: 900; letter-spacing: 0.02em;
-    text-transform: uppercase;
-    cursor: pointer;
-    box-shadow: var(--shadow-hard), inset 0 1px 0 rgba(255,255,255,0.35);
-    transition: transform 0.16s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.16s, filter 0.15s;
+    font-family: inherit; font-size: 11.5px; font-weight: 900; letter-spacing: 0.03em;
+    text-transform: uppercase; cursor: pointer;
+    box-shadow: var(--shadow-hard), inset 0 1px 0 rgba(255,255,255,0.38);
+    transition: transform 0.16s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.16s, filter 0.14s;
   }
   button:hover:not(:disabled) {
-    transform: translateY(-2px) scale(1.04);
-    box-shadow: 5px 5px 0 #06080d, inset 0 1px 0 rgba(255,255,255,0.5);
+    transform: translateY(-2px) scale(1.05);
+    box-shadow: 5px 5px 0 #05070c, inset 0 1px 0 rgba(255,255,255,0.55);
     filter: brightness(1.12);
   }
-  button:active:not(:disabled) {
-    transform: translateY(2px) scale(0.96);
-    box-shadow: 1px 1px 0 #06080d;
-  }
-  button:disabled { opacity: 0.38; cursor: not-allowed; filter: grayscale(0.5); }
+  button:active:not(:disabled) { transform: translateY(2px) scale(0.96); box-shadow: 1px 1px 0 #05070c; }
+  button:disabled { opacity: 0.36; cursor: not-allowed; filter: grayscale(0.5); }
 
   button.primary {
     background:
-      repeating-linear-gradient(-45deg, rgba(255,255,255,0.16) 0 8px, transparent 8px 16px),
-      linear-gradient(180deg, #c8ff29 0%, #6ce600 100%);
-    color: #071204;
-    border-color: #090c12;
-    font-size: 13px;
+      repeating-linear-gradient(-45deg, rgba(255,255,255,0.18) 0 8px, transparent 8px 16px),
+      linear-gradient(180deg, #ccff2e 0%, #63e000 100%);
+    color: #071204; font-size: 13px;
   }
-  button.primary.ready-pulse {
-    animation: fireReadyPulse 1.15s ease-in-out infinite;
-  }
+  button.primary.ready-pulse { animation: fireReadyPulse 1.05s ease-in-out infinite; }
   @keyframes fireReadyPulse {
-    0%, 100% { box-shadow: 3px 3px 0 #06080d, 0 0 0 0 rgba(184,255,26,0.75); transform: scale(1); }
-    50%      { box-shadow: 4px 4px 0 #06080d, 0 0 22px 4px rgba(184,255,26,0.7); transform: scale(1.05); }
+    0%, 100% { box-shadow: 3px 3px 0 #05070c, 0 0 0 0 rgba(184,255,26,0.8); transform: scale(1); }
+    50%      { box-shadow: 5px 5px 0 #05070c, 0 0 26px 5px rgba(184,255,26,0.75); transform: scale(1.06); }
   }
-  button.danger {
-    background: linear-gradient(180deg, #ff4778 0%, #e0104a 100%);
-    color: #fff;
-  }
-  button.gold {
-    background: linear-gradient(180deg, #ffe24a 0%, #f0aa00 100%);
-    color: #140d00;
-  }
-  button.purple {
-    background: linear-gradient(180deg, #d18cff 0%, #8f3dff 100%);
-    color: #fff;
-  }
+  button.danger { background: linear-gradient(180deg, #ff4778 0%, #db0d47 100%); color: #fff; }
+  button.gold   { background: linear-gradient(180deg, #ffe24a 0%, #efa800 100%); color: #140d00; }
+  button.purple { background: linear-gradient(180deg, #d18cff 0%, #8f3dff 100%); color: #fff; }
 
   /* =========================================================
-     MAIN LAYOUT & FRUTIGER METRO SIDEBAR HUD
+     DYNAMIC WAVE EQUATION SHOWSTAGE (TRANSFORMS DURING WAVE!)
      ========================================================= */
-  #main { flex: 1; display: flex; min-height: 0; position: relative; }
-
-  #sidebar {
-    width: 274px;
+  #wave-stage {
+    position: absolute;
+    left: 16px; top: 226px;
+    width: 278px;
     background:
-      radial-gradient(circle, color-mix(in srgb, var(--accent) 16%, transparent) 1.6px, transparent 1.8px) 0 0 / 12px 12px,
-      linear-gradient(180deg, #0f1624 0%, #0a0f18 100%);
-    border-right: 3px solid var(--accent);
-    box-shadow: 4px 0 0 #06080d;
-    padding: 10px 12px; display: flex; flex-direction: column; gap: 9px;
-    overflow-y: auto; z-index: 6;
-    transition: border-color 0.35s ease;
+      radial-gradient(circle at 90% 16%, color-mix(in srgb, var(--accent) 26%, transparent) 0 20px, transparent 21px),
+      radial-gradient(circle at 90% 16%, transparent 0 26px, color-mix(in srgb, var(--accent-3) 26%, transparent) 26px 30px, transparent 31px),
+      linear-gradient(160deg, rgba(20, 31, 52, 0.94) 0%, rgba(9, 13, 22, 0.96) 100%);
+    border: 3px solid #080b12;
+    outline: 2.5px solid var(--accent);
+    border-radius: 16px;
+    padding: 10px 12px;
+    box-shadow: 6px 6px 0 #05070c, 0 14px 32px rgba(0,0,0,0.55);
+    transition:
+      left 0.42s cubic-bezier(0.22, 1.35, 0.36, 1),
+      top 0.42s cubic-bezier(0.22, 1.35, 0.36, 1),
+      transform 0.42s cubic-bezier(0.22, 1.35, 0.36, 1),
+      width 0.42s cubic-bezier(0.22, 1.35, 0.36, 1),
+      box-shadow 0.25s, outline-color 0.25s;
+  }
+  /* When Wave Fires: Swoops down into Hero Center-Bottom Showstage! */
+  body.wave-active #wave-stage {
+    left: 50%;
+    top: calc(100vh - 196px);
+    width: 396px;
+    transform: translateX(-50%) scale(1.12);
+    outline-width: 3px;
+    box-shadow: 8px 8px 0 #05070c, 0 0 40px color-mix(in srgb, var(--accent) 55%, transparent);
+  }
+  #wave-stage.heat-1 { outline-color: var(--accent); }
+  #wave-stage.heat-2 {
+    outline-color: var(--accent-3);
+    box-shadow: 8px 8px 0 #05070c, 0 0 36px rgba(184,255,26,0.6);
+  }
+  #wave-stage.heat-3 {
+    outline-color: #ff2ea6;
+    box-shadow: 8px 8px 0 #05070c, 0 0 48px rgba(255,46,166,0.85), inset 0 0 24px rgba(184,255,26,0.22);
   }
 
-  .card {
-    background: linear-gradient(180deg, #162033 0%, #0f1624 100%);
-    border: 2.5px solid #090c12;
-    outline: 1.5px solid rgba(255,255,255,0.12);
-    outline-offset: -3px;
-    border-radius: var(--radius-fm);
-    padding: 10px 11px;
-    box-shadow: var(--shadow-hard);
-    position: relative;
-    overflow: hidden;
-  }
-
-  /* Blind Header Card */
-  .blind-card {
-    border-top: 4px solid var(--accent);
-  }
-  .blind-header {
-    display: flex; justify-content: space-between; align-items: center;
-    font-weight: 900; font-size: 13px; letter-spacing: 0.01em;
-  }
-  #lbl-blind {
-    display: inline-block;
-    background: var(--accent); color: #080d14;
-    padding: 2px 8px; border-radius: 6px;
-    border: 2px solid #090c12;
-    transform: skewX(-7deg);
-    box-shadow: 2px 2px 0 #090c12;
-    font-size: 12px; font-weight: 900;
-    transition: background 0.35s ease;
-  }
-  body[data-theme="boss"] #lbl-blind { color: #fff; }
-  #lbl-turn {
-    font-size: 12px; font-weight: 900; color: #fff;
-    background: #1f2e45; padding: 2px 7px; border-radius: 6px;
-    border: 2px solid #090c12;
-  }
-
-  .boss-banner {
-    margin-top: 7px; padding: 6px 8px; border-radius: 8px;
-    background: repeating-linear-gradient(-45deg, rgba(255,34,78,0.22) 0 8px, rgba(255,34,78,0.1) 8px 16px);
-    border: 2px solid #ff224e; font-size: 11px; color: #ffd4de; font-weight: 700;
-  }
-
-  .progress-wrap {
-    height: 14px; background: #090d16; border: 2px solid #06080d;
-    border-radius: 999px; overflow: hidden; margin: 9px 0 6px;
-    box-shadow: inset 0 2px 4px rgba(0,0,0,0.65);
-  }
-  .progress-fill {
-    height: 100%; width: 0%;
-    background:
-      repeating-linear-gradient(-55deg, rgba(255,255,255,0.28) 0 8px, transparent 8px 16px),
-      linear-gradient(90deg, var(--accent) 0%, var(--accent-3) 100%);
-    background-size: 28px 100%, 100% 100%;
-    animation: stripeSlide 0.7s linear infinite;
-    transition: width 0.35s cubic-bezier(0.22, 1.4, 0.36, 1);
-    border-radius: 999px;
-  }
-  @keyframes stripeSlide {
-    from { background-position: 0 0, 0 0; }
-    to   { background-position: 28px 0, 0 0; }
-  }
-
-  .score-row { display: flex; justify-content: space-between; align-items: baseline; font-size: 11.5px; color: var(--muted); font-weight: 700; }
-  .score-row strong {
-    color: #fff; font-size: 18px; font-weight: 900; font-variant-numeric: tabular-nums;
-    text-shadow: 2px 2px 0 #06080d;
-    display: inline-block; transition: transform 0.15s;
-  }
-  .score-row strong.score-bump {
-    animation: scoreSlam 0.42s cubic-bezier(0.22, 1.6, 0.36, 1);
-    color: var(--accent-3);
-  }
-  @keyframes scoreSlam {
-    0%   { transform: scale(1); }
-    40%  { transform: scale(1.42) rotate(-4deg); }
-    100% { transform: scale(1); }
-  }
-
-  /* =========================================================
-     BALATRO-INSPIRED FRUTIGER METRO EQUATION & COMBO STAGE
-     ========================================================= */
-  .eq-card {
-    background:
-      radial-gradient(circle at 88% 18%, color-mix(in srgb, var(--accent) 22%, transparent) 0 22px, transparent 23px),
-      radial-gradient(circle at 88% 18%, transparent 0 28px, color-mix(in srgb, var(--accent) 26%, transparent) 28px 32px, transparent 33px),
-      linear-gradient(160deg, #162136 0%, #0d1320 100%);
-    border: 2.5px solid #090c12;
-    padding: 9px 10px 10px;
-    transition: box-shadow 0.25s, border-color 0.25s;
-  }
-  .eq-card.heat-1 {
-    border-color: var(--accent);
-    box-shadow: var(--shadow-hard), 0 0 18px color-mix(in srgb, var(--accent) 45%, transparent);
-  }
-  .eq-card.heat-2 {
-    border-color: var(--accent-3);
-    box-shadow: var(--shadow-hard), 0 0 24px color-mix(in srgb, var(--accent-3) 55%, transparent);
-    animation: eqCardVibe 0.35s ease-in-out infinite alternate;
-  }
-  .eq-card.heat-3 {
-    border-color: #ff2ea6;
-    box-shadow: var(--shadow-hard), 0 0 30px rgba(255,46,166,0.75), inset 0 0 20px rgba(184,255,26,0.22);
-    animation: eqCardOverdrive 0.22s ease-in-out infinite alternate;
-  }
-  @keyframes eqCardVibe {
-    from { transform: translateY(0) rotate(-0.4deg); }
-    to   { transform: translateY(-1.5px) rotate(0.4deg); }
-  }
-  @keyframes eqCardOverdrive {
-    from { transform: translate(-1px, -1px) rotate(-0.8deg) scale(1.01); }
-    to   { transform: translate(1px, 1px) rotate(0.8deg) scale(1.025); }
-  }
-
-  .eq-header-row {
-    display: flex; justify-content: space-between; align-items: center;
-    margin-bottom: 6px;
-  }
-  .eq-label {
-    font-size: 10px; font-weight: 900; letter-spacing: 0.08em;
-    color: var(--muted); text-transform: uppercase;
-  }
+  .eq-header-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 5px; }
+  .eq-label { font-size: 9.5px; font-weight: 900; letter-spacing: 0.09em; color: var(--muted); text-transform: uppercase; }
   #combo-badge {
-    font-size: 9.5px; font-weight: 900; padding: 1px 7px; border-radius: 999px;
-    background: var(--accent-3); color: #090c12; border: 2px solid #090c12;
-    transform: skewX(-8deg); display: none; box-shadow: 2px 2px 0 #090c12;
+    font-size: 10px; font-weight: 900; padding: 2px 8px; border-radius: 999px;
+    background: var(--accent-3); color: #080b12; border: 2px solid #080b12;
+    transform: skewX(-8deg); display: none; box-shadow: 2px 2px 0 #080b12;
   }
   #combo-badge.show { display: inline-block; animation: comboBadgePop 0.25s cubic-bezier(0.22,1.6,0.36,1); }
-  @keyframes comboBadgePop {
-    from { transform: scale(0.5) skewX(-8deg); }
-    to   { transform: scale(1) skewX(-8deg); }
-  }
+  @keyframes comboBadgePop { from { transform: scale(0.45) skewX(-8deg); } to { transform: scale(1) skewX(-8deg); } }
 
-  .equation {
-    display: flex; align-items: center; justify-content: center; gap: 6px; padding: 2px 0 4px;
-  }
+  .equation { display: flex; align-items: center; justify-content: center; gap: 7px; }
+  .eq-col { flex: 1; display: flex; flex-direction: column; gap: 2px; }
+  .eq-sub { font-size: 9px; font-weight: 900; letter-spacing: 0.09em; text-align: center; }
   .eq-box {
-    flex: 1; text-align: center; padding: 8px 6px;
-    border-radius: 10px; font-weight: 900; font-size: 22px;
+    text-align: center; padding: 7px 6px;
+    border-radius: 10px; font-weight: 900; font-size: 24px;
     font-variant-numeric: tabular-nums;
-    border: 2.5px solid #090c12;
-    box-shadow: 3px 3px 0 #06080d, inset 0 2px 0 rgba(255,255,255,0.45);
+    border: 2.5px solid #080b12;
+    box-shadow: 3px 3px 0 #05070c, inset 0 2px 0 rgba(255,255,255,0.48);
     transform: skewX(-7deg);
-    position: relative;
-    transition: transform 0.14s cubic-bezier(0.34, 1.56, 0.64, 1);
   }
-  .eq-pips {
-    background: linear-gradient(180deg, #2ee2ff 0%, #008cff 100%);
-    color: #06121f;
-    text-shadow: 0 1px 0 rgba(255,255,255,0.45);
-  }
-  .eq-mult {
-    background: linear-gradient(180deg, #ff4785 0%, #d90b4f 100%);
-    color: #ffffff;
-    text-shadow: 2px 2px 0 #4a0019;
-  }
-  .eq-x {
-    font-weight: 900; font-size: 20px; color: var(--accent-3);
-    text-shadow: 2px 2px 0 #06080d;
-    padding: 0 2px;
-  }
+  .eq-pips { background: linear-gradient(180deg, #38e5ff 0%, #0088ff 100%); color: #051324; }
+  .eq-mult { background: linear-gradient(180deg, #ff4785 0%, #d90b4f 100%); color: #ffffff; text-shadow: 2px 2px 0 #4a0019; }
+  .eq-x { font-weight: 900; font-size: 22px; color: var(--accent-3); text-shadow: 2px 2px 0 #05070c; margin-top: 12px; }
 
-  .eq-box.punch-pips { animation: punchPips 0.28s cubic-bezier(0.22, 1.7, 0.36, 1); }
-  .eq-box.punch-mult { animation: punchMult 0.30s cubic-bezier(0.22, 1.7, 0.36, 1); }
+  .eq-box.punch-pips { animation: punchPips 0.26s cubic-bezier(0.22, 1.75, 0.36, 1); }
+  .eq-box.punch-mult { animation: punchMult 0.28s cubic-bezier(0.22, 1.75, 0.36, 1); }
   @keyframes punchPips {
     0%   { transform: skewX(-7deg) scale(1); filter: brightness(1); }
-    35%  { transform: skewX(-10deg) scale(1.28) rotate(-5deg); filter: brightness(1.45); }
+    35%  { transform: skewX(-11deg) scale(1.34) rotate(-6deg); filter: brightness(1.55); }
     100% { transform: skewX(-7deg) scale(1); filter: brightness(1); }
   }
   @keyframes punchMult {
     0%   { transform: skewX(-7deg) scale(1); filter: brightness(1); }
-    35%  { transform: skewX(-4deg) scale(1.32) rotate(5deg); filter: brightness(1.45); }
+    35%  { transform: skewX(-3deg) scale(1.38) rotate(6deg); filter: brightness(1.55); }
     100% { transform: skewX(-7deg) scale(1); filter: brightness(1); }
   }
 
   #eq-total-bar {
-    margin-top: 6px;
-    background: #090d16; border: 2px solid #06080d; border-radius: 8px;
-    padding: 4px 8px;
-    display: flex; justify-content: space-between; align-items: center;
-    font-size: 11px; font-weight: 800; color: var(--muted);
+    margin-top: 7px; background: #070a12; border: 2px solid #05070c; border-radius: 9px;
+    padding: 4px 10px; display: flex; justify-content: space-between; align-items: center;
+    font-size: 10.5px; font-weight: 900; color: var(--muted); letter-spacing: 0.06em;
   }
-  #eq-total-val {
-    font-size: 16px; font-weight: 900; color: var(--gold);
-    font-variant-numeric: tabular-nums;
-    text-shadow: 2px 2px 0 #06080d;
-  }
-
-  /* Stat Grid */
-  .stat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; font-size: 12px; }
-  .stat-item {
-    background: linear-gradient(180deg, #182438 0%, #111929 100%);
-    border: 2px solid #090c12;
-    border-radius: 9px; padding: 6px 8px;
-    box-shadow: 2px 2px 0 #06080d;
-  }
-  .stat-label { font-size: 9.5px; font-weight: 800; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
-  .stat-val { font-size: 14.5px; font-weight: 900; margin-top: 2px; font-variant-numeric: tabular-nums; }
-  .stat-val.money { color: var(--gold); text-shadow: 1px 1px 0 #06080d; }
-  .stat-val.fives-ok { color: #b8ff1a; text-shadow: 0 0 10px rgba(184,255,26,0.6); }
-
-  #log {
-    flex: 1; min-height: 70px; font-size: 11px; color: #b7cce3;
-    overflow-y: auto; display: flex; flex-direction: column; gap: 3px;
-  }
-  #log div {
-    padding: 3px 6px; border-radius: 5px;
-    background: rgba(255,255,255,0.03);
-    border-left: 3px solid var(--accent);
-    line-height: 1.25;
-  }
+  #eq-total-val { font-size: 19px; font-weight: 900; color: var(--gold); font-variant-numeric: tabular-nums; text-shadow: 2px 2px 0 #05070c; }
 
   /* =========================================================
-     BOARD ARENA & FLOATING BANNER CALLOUTS
+     BOTTOM FLOATING HAND DOCK (SLIDES AWAY DURING WAVE!)
      ========================================================= */
-  #board-wrap {
-    flex: 1; position: relative;
-    background: #0a101b;
-    overflow: hidden;
-  }
-  canvas { display: block; width: 100%; height: 100%; }
-
-  #hint-pill {
-    position: absolute; top: 10px; left: 50%; transform: translateX(-50%) skewX(-6deg);
-    background: rgba(9, 13, 21, 0.9);
-    border: 2px solid var(--accent);
-    box-shadow: 3px 3px 0 #06080d;
-    padding: 5px 14px; border-radius: 999px;
-    font-size: 11.5px; font-weight: 800; color: #e8f4ff;
-    pointer-events: none; z-index: 4;
-    white-space: nowrap;
-  }
-
-  /* Giant Frutiger Metro Wave Event Banner */
-  #fx-banner {
-    position: absolute; top: 56px; left: 50%;
-    transform: translateX(-50%) skewX(-10deg) scale(0.5);
-    padding: 8px 24px;
-    border-radius: 12px;
-    border: 3px solid #090c12;
-    box-shadow: 6px 6px 0 #06080d, 0 0 32px rgba(0,0,0,0.65);
-    font-size: 22px; font-weight: 900; letter-spacing: 0.04em;
-    text-transform: uppercase;
-    pointer-events: none; opacity: 0; z-index: 15;
-    white-space: nowrap;
-  }
-  #fx-banner.show {
-    animation: bannerSlam 1.15s cubic-bezier(0.22, 1.5, 0.36, 1) forwards;
-  }
-  @keyframes bannerSlam {
-    0%   { opacity: 0; transform: translateX(-50%) translateY(-18px) skewX(-12deg) scale(0.45); }
-    16%  { opacity: 1; transform: translateX(-50%) translateY(0) skewX(-10deg) scale(1.14); }
-    30%  { opacity: 1; transform: translateX(-50%) translateY(0) skewX(-10deg) scale(1.0); }
-    80%  { opacity: 1; transform: translateX(-50%) translateY(0) skewX(-10deg) scale(1.0); }
-    100% { opacity: 0; transform: translateX(-50%) translateY(-14px) skewX(-10deg) scale(0.92); }
-  }
-
-  /* =========================================================
-     BOTTOM HAND TRAY — TACTILE FRUTIGER DOMINOES
-     ========================================================= */
-  #bottom-bar {
-    height: 138px;
+  #hand-dock {
+    position: absolute; bottom: 14px; left: 50%; transform: translateX(-50%);
+    max-width: calc(100vw - 32px);
     background:
-      radial-gradient(circle, rgba(255,255,255,0.07) 1.5px, transparent 1.6px) 0 0 / 10px 10px,
-      linear-gradient(180deg, #111929 0%, #090d16 100%);
-    border-top: 3px solid var(--accent);
-    box-shadow: 0 -4px 0 #06080d;
-    display: flex; align-items: center; justify-content: space-between;
-    padding: 8px 18px; gap: 16px;
-    position: relative; z-index: 10;
-    transition: border-color 0.35s ease;
+      radial-gradient(circle, rgba(255,255,255,0.08) 1.4px, transparent 1.6px) 0 0 / 10px 10px,
+      linear-gradient(180deg, rgba(18, 27, 44, 0.94) 0%, rgba(9, 13, 22, 0.96) 100%);
+    border: 2.5px solid #080b12;
+    outline: 2px solid var(--accent);
+    border-radius: 20px;
+    padding: 10px 16px;
+    box-shadow: 6px 6px 0 #05070c, 0 14px 34px rgba(0,0,0,0.55);
+    display: flex; align-items: center; gap: 14px;
+    transition: transform 0.36s cubic-bezier(0.22, 1.2, 0.36, 1), opacity 0.28s ease;
   }
+  body.wave-active #hand-dock {
+    transform: translateX(-50%) translateY(155px);
+    opacity: 0; pointer-events: none;
+  }
+
   #hand-tray {
-    display: flex; gap: 11px; align-items: center; flex: 1;
-    justify-content: center; overflow-x: auto; padding: 18px 6px 6px;
+    display: flex; gap: 9px; align-items: center; justify-content: center;
+    padding: 6px 4px 2px;
   }
   .hand-tile {
-    width: 58px; min-width: 58px; height: 102px;
-    border-radius: 10px;
+    width: 54px; min-width: 54px; height: 96px; border-radius: 10px;
     background: linear-gradient(155deg, #ffffff 0%, #f4eee0 65%, #e4d9c3 100%);
-    border: 2.5px solid #090c12;
-    display: flex; flex-direction: column;
-    position: relative; cursor: pointer;
-    box-shadow: 3px 4px 0 #06080d;
+    border: 2.5px solid #080b12;
+    display: flex; flex-direction: column; position: relative; cursor: pointer;
+    box-shadow: 3px 4px 0 #05070c;
     transition: transform 0.2s cubic-bezier(0.34, 1.65, 0.64, 1), box-shadow 0.2s, opacity 0.15s;
   }
   .hand-tile:hover {
-    transform: translateY(-12px) rotate(-2deg) scale(1.08);
-    box-shadow: 5px 10px 0 #06080d, 0 0 18px color-mix(in srgb, var(--accent) 55%, transparent);
-    z-index: 5;
+    transform: translateY(-16px) rotate(-2.5deg) scale(1.1);
+    box-shadow: 5px 12px 0 #05070c, 0 0 18px color-mix(in srgb, var(--accent) 60%, transparent);
+    z-index: 6;
   }
-  .hand-tile.playable {
-    box-shadow: 3px 4px 0 #06080d, 0 0 0 2px #00e699, 0 0 14px rgba(0,230,153,0.45);
-  }
-  .hand-tile.unplayable { opacity: 0.44; filter: saturate(0.6); }
+  .hand-tile.playable { box-shadow: 3px 4px 0 #05070c, 0 0 0 2px #00e699, 0 0 14px rgba(0,230,153,0.45); }
+  .hand-tile.unplayable { opacity: 0.42; filter: saturate(0.55); }
   .hand-tile.selected {
-    transform: translateY(-16px) scale(1.12) rotate(1.5deg);
-    box-shadow: 5px 12px 0 #06080d, 0 0 0 3px var(--gold), 0 0 22px rgba(255,212,0,0.75);
+    transform: translateY(-20px) scale(1.13) rotate(1.5deg);
+    box-shadow: 5px 14px 0 #05070c, 0 0 0 3px var(--gold), 0 0 24px rgba(255,212,0,0.8);
     opacity: 1; z-index: 8;
   }
   .hand-tile.discard-sel {
-    transform: translateY(-14px) rotate(-4deg);
-    box-shadow: 5px 10px 0 #06080d, 0 0 0 3px #ff245b, 0 0 20px rgba(255,36,91,0.75);
+    transform: translateY(-16px) rotate(-4deg);
+    box-shadow: 5px 10px 0 #05070c, 0 0 0 3px #ff245b, 0 0 22px rgba(255,36,91,0.8);
     opacity: 1; z-index: 8;
   }
   .hand-tile.enh-gold_inlaid { background: linear-gradient(155deg, #fff9d6 0%, #f5d66b 100%); }
@@ -588,240 +558,295 @@
 
   .enh-tag {
     position: absolute; top: -10px; left: 50%; transform: translateX(-50%) skewX(-8deg);
-    font-size: 8px; font-weight: 900; padding: 2px 5px; border-radius: 5px;
-    background: #090c12; color: var(--gold); border: 1.5px solid var(--gold);
-    white-space: nowrap; z-index: 3; box-shadow: 2px 2px 0 #06080d;
+    font-size: 7.5px; font-weight: 900; padding: 1px 5px; border-radius: 5px;
+    background: #080b12; color: var(--gold); border: 1.5px solid var(--gold);
+    white-space: nowrap; z-index: 3; box-shadow: 2px 2px 0 #05070c;
   }
-  .hand-actions { display: flex; flex-direction: column; gap: 7px; min-width: 162px; }
+  .dock-side { display: flex; flex-direction: column; gap: 6px; min-width: 136px; }
+  .place-pill {
+    text-align: center; font-size: 10px; font-weight: 900; color: var(--muted);
+    background: #090e18; border: 1.5px solid #080b12; border-radius: 7px; padding: 3px 6px;
+  }
+  .place-pill strong { color: var(--accent-3); }
+
+  /* Floating Hint Pill & Giant Kinetic Event Banner */
+  #hint-pill {
+    position: absolute; top: 96px; left: 50%; transform: translateX(-50%) skewX(-6deg);
+    background: rgba(8, 12, 20, 0.84); border: 2px solid color-mix(in srgb, var(--accent) 70%, #fff);
+    box-shadow: 3px 3px 0 #05070c;
+    padding: 4px 13px; border-radius: 999px;
+    font-size: 11px; font-weight: 800; color: #dbeeff;
+    pointer-events: none; white-space: nowrap;
+    transition: opacity 0.25s;
+  }
+  body.wave-active #hint-pill { opacity: 0; }
+
+  #fx-banner {
+    position: fixed; top: 102px; left: 50%;
+    transform: translateX(-50%) skewX(-12deg) scale(0.45);
+    padding: 9px 28px; border-radius: 14px;
+    border: 3px solid #080b12;
+    box-shadow: 7px 7px 0 #05070c, 0 0 36px rgba(0,0,0,0.65);
+    font-size: 25px; font-weight: 900; letter-spacing: 0.04em; text-transform: uppercase;
+    pointer-events: none; opacity: 0; z-index: 30; white-space: nowrap;
+  }
+  #fx-banner.show { animation: bannerSlam 1.15s cubic-bezier(0.22, 1.55, 0.36, 1) forwards; }
+  @keyframes bannerSlam {
+    0%   { opacity: 0; transform: translateX(-50%) translateY(-20px) skewX(-14deg) scale(0.4); }
+    16%  { opacity: 1; transform: translateX(-50%) translateY(0) skewX(-10deg) scale(1.16); }
+    30%  { opacity: 1; transform: translateX(-50%) translateY(0) skewX(-10deg) scale(1.0); }
+    82%  { opacity: 1; transform: translateX(-50%) translateY(0) skewX(-10deg) scale(1.0); }
+    100% { opacity: 0; transform: translateX(-50%) translateY(-14px) skewX(-10deg) scale(0.92); }
+  }
 
   /* =========================================================
-     FRUTIGER METRO SHOP & OVERLAYS
+     FULL-SCREEN FRUTIGER METRO SHOP TAKEOVER (ZERO SCROLLBARS)
      ========================================================= */
   #overlay {
-    position: absolute; inset: 0;
+    position: fixed; inset: 0; width: 100vw; height: 100vh;
     background:
-      radial-gradient(circle, rgba(255,60,166,0.16) 2px, transparent 2.2px) 0 0 / 16px 16px,
-      rgba(7, 10, 18, 0.86);
-    backdrop-filter: blur(5px);
-    display: none; align-items: center; justify-content: center;
-    z-index: 25; padding: 14px;
+      radial-gradient(circle, rgba(255,60,166,0.14) 2px, transparent 2.2px) 0 0 / 16px 16px,
+      radial-gradient(circle at 92% 10%, rgba(255,60,166,0.32) 0 85px, transparent 86px),
+      radial-gradient(circle at 92% 10%, transparent 0 100px, rgba(0,216,255,0.28) 100px 118px, transparent 119px),
+      radial-gradient(circle at 6% 92%, rgba(198,255,0,0.26) 0 75px, transparent 76px),
+      radial-gradient(circle at 6% 92%, transparent 0 90px, rgba(255,60,166,0.22) 90px 104px, transparent 105px),
+      linear-gradient(155deg, #1a0c24 0%, #0b1222 55%, #070b14 100%);
+    display: none; flex-direction: column; z-index: 40;
+    padding: 14px 20px; overflow: hidden;
   }
-  #overlay.show { display: flex; }
+  #overlay.show { display: flex; animation: shopReveal 0.32s cubic-bezier(0.22, 1.25, 0.36, 1); }
+  @keyframes shopReveal {
+    0%   { opacity: 0; transform: scale(0.96); }
+    100% { opacity: 1; transform: scale(1); }
+  }
 
   .shop-modal {
-    width: 920px; max-width: 98%; max-height: 96%; overflow-y: auto;
-    background:
-      radial-gradient(circle at 96% 6%, rgba(255,60,166,0.28) 0 44px, transparent 45px),
-      radial-gradient(circle at 96% 6%, transparent 0 54px, rgba(0,216,255,0.26) 54px 64px, transparent 65px),
-      radial-gradient(circle at 4% 96%, rgba(198,255,0,0.22) 0 38px, transparent 39px),
-      linear-gradient(170deg, #162238 0%, #0d1422 100%);
-    border: 3px solid #090c12;
-    outline: 3px solid var(--accent);
-    border-radius: 18px;
-    padding: 16px 20px; display: flex; flex-direction: column; gap: 12px;
-    box-shadow: 10px 10px 0 #05070c, 0 24px 60px rgba(0,0,0,0.75);
-    animation: modalPopIn 0.34s cubic-bezier(0.22, 1.5, 0.36, 1);
+    width: 100%; max-width: 1360px; height: 100%; margin: 0 auto;
+    display: flex; flex-direction: column; gap: 10px;
   }
-  @keyframes modalPopIn {
-    0%   { opacity: 0; transform: scale(0.84) translateY(24px) rotate(-1.5deg); }
-    100% { opacity: 1; transform: scale(1) translateY(0) rotate(0deg); }
+  .shop-top-header {
+    display: flex; justify-content: space-between; align-items: center; gap: 14px;
+    background: rgba(10, 15, 26, 0.88);
+    border: 2.5px solid #080b12; outline: 2px solid #ff3ca6;
+    border-radius: 16px; padding: 8px 16px;
+    box-shadow: 5px 5px 0 #05070c;
+    flex-shrink: 0;
+  }
+  .shop-title-wrap { display: flex; flex-direction: column; gap: 2px; }
+  .shop-title {
+    font-size: 20px; font-weight: 900; letter-spacing: 0.02em;
+    background: linear-gradient(90deg, #ff5ab8, #00e5ff, #c6ff00);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  }
+  .shop-sub { font-size: 11px; color: var(--muted); font-weight: 800; }
+  .shop-right-bar { display: flex; align-items: center; gap: 10px; }
+  .bank-pill {
+    background: linear-gradient(180deg, #ffe24a 0%, #efa800 100%);
+    border: 2.5px solid #080b12; color: #0b0900;
+    padding: 6px 14px; border-radius: 999px;
+    font-size: 16px; font-weight: 900;
+    transform: skewX(-8deg); box-shadow: 3px 3px 0 #05070c;
   }
 
-  .shop-top-header {
-    display: flex; justify-content: space-between; align-items: center;
-    border-bottom: 3px solid rgba(255,255,255,0.12); padding-bottom: 10px;
-  }
-  .shop-title {
-    font-size: 21px; font-weight: 900; letter-spacing: 0.02em;
-    display: flex; align-items: center; gap: 10px;
-    text-shadow: 2px 2px 0 #06080d;
-  }
-  .bank-pill {
-    background: linear-gradient(180deg, #ffe24a 0%, #f0aa00 100%);
-    border: 2.5px solid #090c12; color: #0b0900;
-    padding: 5px 14px; border-radius: 999px;
-    font-size: 16px; font-weight: 900;
-    transform: skewX(-8deg); box-shadow: 3px 3px 0 #06080d;
-  }
   .payout-receipt {
-    display: flex; gap: 14px; flex-wrap: wrap; align-items: center; justify-content: space-between;
-    background: #0a101b; border: 2px solid #090c12;
-    border-left: 5px solid #c6ff00;
-    border-radius: 10px; padding: 9px 14px; font-size: 12.5px; font-weight: 700;
-    box-shadow: 3px 3px 0 #06080d;
+    display: flex; gap: 16px; flex-wrap: wrap; align-items: center; justify-content: space-between;
+    background: rgba(9, 14, 24, 0.9); border: 2px solid #080b12; border-left: 5px solid #c6ff00;
+    border-radius: 11px; padding: 6px 14px; font-size: 12px; font-weight: 800;
+    box-shadow: 3px 3px 0 #05070c; flex-shrink: 0;
+  }
+
+  /* Unified Full-Screen Shop Grid — Fits all 3 shelves cleanly with ZERO scrollbars! */
+  .shop-grid-main {
+    flex: 1; min-height: 0;
+    display: grid;
+    grid-template-rows: 1.08fr 0.92fr;
+    gap: 10px;
+  }
+  .shop-bottom-split {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 10px; min-height: 0;
   }
   .shelf {
-    background: rgba(9, 14, 24, 0.72);
-    border: 2px solid rgba(255,255,255,0.12);
-    border-radius: 14px; padding: 11px 13px;
-    display: flex; flex-direction: column; gap: 9px;
+    background: rgba(11, 17, 30, 0.86);
+    border: 2.5px solid #080b12; outline: 1.5px solid rgba(255,255,255,0.14);
+    border-radius: 15px; padding: 10px 12px;
+    display: flex; flex-direction: column; gap: 8px; min-height: 0;
+    box-shadow: 4px 4px 0 #05070c;
   }
   .shelf-header {
     display: flex; justify-content: space-between; align-items: center;
     font-size: 11px; font-weight: 900; letter-spacing: 0.08em;
-    text-transform: uppercase; color: var(--accent);
+    text-transform: uppercase; color: var(--accent); flex-shrink: 0;
   }
-  .shelf-row-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
-  .shelf-row-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
-  @media (max-width: 820px) {
-    .shelf-row-4, .shelf-row-3 { grid-template-columns: repeat(2, 1fr); }
-  }
+  .shelf-row-4 { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+  .shelf-row-3 { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 9px; }
 
   .item-card {
     background:
-      linear-gradient(180deg, rgba(255,255,255,0.1) 0%, rgba(255,255,255,0.01) 45%, rgba(0,0,0,0.18) 100%),
-      #162336;
-    border: 2.5px solid #090c12;
-    border-radius: 12px;
-    padding: 10px; display: flex; flex-direction: column; justify-content: space-between; gap: 8px;
-    position: relative;
+      linear-gradient(180deg, rgba(255,255,255,0.10) 0%, rgba(255,255,255,0.01) 45%, rgba(0,0,0,0.2) 100%),
+      #162338;
+    border: 2.5px solid #080b12; border-radius: 12px;
+    padding: 9px 10px; display: flex; flex-direction: column; justify-content: space-between; gap: 6px;
     box-shadow: var(--shadow-hard);
-    transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.2s;
+    transition: transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.18s;
   }
   .item-card:hover {
-    transform: translateY(-5px) rotate(-1deg) scale(1.03);
-    box-shadow: 6px 8px 0 #06080d, 0 0 18px color-mix(in srgb, var(--accent) 40%, transparent);
+    transform: translateY(-4px) rotate(-1deg) scale(1.025);
+    box-shadow: 6px 8px 0 #05070c, 0 0 18px color-mix(in srgb, var(--accent) 42%, transparent);
   }
-  .item-card.common { border-top: 4px solid #00d0ff; }
+  .item-card.common   { border-top: 4px solid #00d0ff; }
   .item-card.uncommon { border-top: 4px solid #b8ff1a; }
-  .item-card.rare { border-top: 4px solid #ffd400; }
-  .item-card.upgrade { border-top: 4px solid #c77dff; }
-  .item-card.bag { border-top: 4px solid #ffd400; }
+  .item-card.rare     { border-top: 4px solid #ffd400; }
+  .item-card.upgrade  { border-top: 4px solid #c77dff; }
+  .item-card.bag      { border-top: 4px solid #ffd400; }
   .item-card.bag.mint { border-top-color: #00d0ff; }
-  .item-card.bag.forge { border-top-color: #ff3ca6; }
-  .item-card.voucher { border-top: 4px solid #ff245b; background: #1e1529; }
-  .item-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 6px; }
-  .item-name { font-weight: 900; font-size: 12.5px; line-height: 1.2; }
+  .item-card.bag.forge{ border-top-color: #ff3ca6; }
+  .item-card.voucher  { border-top: 4px solid #ff245b; background: #22142b; }
+
+  .item-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 7px; }
+  .item-name { font-weight: 900; font-size: 12.5px; line-height: 1.15; }
   .item-tag {
-    font-size: 9px; font-weight: 900; padding: 2px 6px; border-radius: 5px;
-    background: #090c12; color: var(--accent); white-space: nowrap;
-    border: 1px solid rgba(255,255,255,0.18);
+    font-size: 8.5px; font-weight: 900; padding: 2px 6px; border-radius: 5px;
+    background: #080b12; color: var(--accent); white-space: nowrap;
   }
-  .item-desc { font-size: 11px; color: #b5cbe2; line-height: 1.3; }
+  .item-desc { font-size: 11px; color: #b7cde4; line-height: 1.28; }
   .coin-emblem {
-    width: 36px; height: 36px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
-    font-weight: 900; font-size: 15px;
-    border: 3px solid #090c12;
-    box-shadow: 0 0 0 2px var(--gold), 2px 2px 0 #06080d;
-    background: radial-gradient(circle, #fff3b0 0%, #ffd400 70%, #d48a00 100%);
-    color: #090c12; flex-shrink: 0;
+    width: 38px; height: 38px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+    font-weight: 900; font-size: 17px;
+    border: 2.5px solid #080b12; box-shadow: 0 0 0 2px var(--gold), 2px 2px 0 #05070c;
+    background: radial-gradient(circle at 35% 30%, #fff7b2 0%, #ffd400 55%, #d97a00 100%);
+    color: #080b12; flex-shrink: 0;
   }
   .bag-emblem {
-    font-size: 20px; width: 36px; height: 36px; border-radius: 10px;
+    font-size: 19px; width: 34px; height: 34px; border-radius: 9px;
     display: flex; align-items: center; justify-content: center;
     background: linear-gradient(135deg, rgba(255,212,0,0.28), rgba(255,60,166,0.25));
-    border: 2px solid #090c12; box-shadow: 2px 2px 0 #06080d; flex-shrink: 0;
+    border: 2px solid #080b12; box-shadow: 2px 2px 0 #05070c; flex-shrink: 0;
   }
 
-  .pack-reveal { display: flex; flex-direction: column; align-items: center; gap: 14px; padding: 8px 4px; }
-  .pick-tiles { display: flex; gap: 14px; justify-content: center; flex-wrap: wrap; padding: 8px; }
+  .pack-reveal { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; }
+  .pick-tiles { display: flex; gap: 16px; justify-content: center; flex-wrap: wrap; padding: 10px; }
   .draft-tile-wrap {
-    display: flex; flex-direction: column; align-items: center; gap: 6px;
-    background: #101928; border: 2.5px solid #090c12; border-radius: 12px; padding: 10px 12px;
+    display: flex; flex-direction: column; align-items: center; gap: 7px;
+    background: #10192b; border: 2.5px solid #080b12; border-radius: 14px; padding: 12px 14px;
     cursor: pointer; box-shadow: var(--shadow-hard);
     transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.2s;
   }
-  .draft-tile-wrap:hover {
-    transform: translateY(-7px) rotate(-2deg) scale(1.06);
-    box-shadow: 6px 9px 0 #06080d, 0 0 18px rgba(255,212,0,0.5);
+  .draft-tile-wrap:hover { transform: translateY(-8px) rotate(-2deg) scale(1.07); box-shadow: 6px 10px 0 #05070c, 0 0 22px rgba(255,212,0,0.55); }
+  .draft-meta { font-size: 11px; color: #b8cde3; text-align: center; max-width: 110px; font-weight: 800; }
+
+  /* Shop Coin Sell micro-button on hover */
+  .coin-sell-chip {
+    position: absolute; bottom: -10px; left: 50%; transform: translateX(-50%);
+    padding: 1px 6px; font-size: 8.5px; border-radius: 6px;
+    background: #ff245b; color: #fff; border: 1.5px solid #080b12;
+    opacity: 0; transition: opacity 0.14s; z-index: 8; white-space: nowrap;
   }
-  .draft-tile-wrap.picked {
-    border-color: #b8ff1a;
-    box-shadow: 5px 6px 0 #06080d, 0 0 20px rgba(184,255,26,0.6);
-  }
-  .draft-meta { font-size: 10.5px; color: #b5cbe2; text-align: center; max-width: 100px; font-weight: 700; }
-  .shop-footer {
-    display: flex; justify-content: space-between; align-items: center; gap: 10px;
-    border-top: 2px solid rgba(255,255,255,0.12); padding-top: 10px;
-  }
+  .coin-slot.filled:hover .coin-sell-chip { opacity: 1; }
 </style>
 </head>
 <body data-theme="small">
 
-<div id="top-bar">
-  <div id="coin-tray"></div>
-  <div class="top-controls">
-    <button id="btn-speed">Speed: 1x</button>
-    <button id="btn-center">Center (Space)</button>
+<!-- FULL-BLEED 100vw x 100vh ARENA CANVAS -->
+<div id="board-wrap">
+  <canvas id="board"></canvas>
+</div>
+
+<!-- UNIFIED FLOATING GAMEPLAY HUD -->
+<div id="game-hud">
+  <!-- Top-Left Blind & Score Plaque -->
+  <div id="hud-blind" class="hud-interactive">
+    <div class="blind-header">
+      <span id="lbl-blind">Ante 1 · Small Blind</span>
+      <span id="lbl-turn">Turn 1/3</span>
+    </div>
+    <div id="boss-banner" class="boss-banner" style="display:none;"></div>
+    <div class="progress-wrap"><div id="prog-fill" class="progress-fill"></div></div>
+    <div class="score-row">
+      <span>ROUND SCORE</span>
+      <span><strong id="lbl-score">0</strong> / <span id="lbl-target">1,000</span></span>
+    </div>
+    <div class="hud-mini-pills">
+      <div class="mini-pill money"><span>BANK</span><strong id="lbl-money">$4</strong></div>
+      <div class="mini-pill"><span>BAG</span><strong id="lbl-bag">20</strong></div>
+      <div id="pill-fives" class="mini-pill" style="flex:1 1 100%;">
+        <span>ARM-END SUM (×5 = +5M)</span><strong id="lbl-fives">0</strong>
+      </div>
+    </div>
+  </div>
+
+  <!-- Top-Center Physical 3D Coin Rail -->
+  <div id="coin-rail-wrap" class="hud-interactive">
+    <div id="coin-tray" class="coin-rail"></div>
+  </div>
+
+  <!-- Top-Right Compact Controls -->
+  <div id="hud-controls" class="hud-interactive">
+    <button id="btn-speed">1x</button>
+    <button id="btn-center">Center</button>
+    <button id="btn-log">Log</button>
     <button id="btn-new" class="danger">New Run</button>
   </div>
-</div>
 
-<div id="main">
-  <div id="sidebar">
-    <div class="card blind-card">
-      <div class="blind-header">
-        <span id="lbl-blind">Ante 1 · Small Blind</span>
-        <span id="lbl-turn">Turn 1/3</span>
+  <!-- Slide-out Wave Log Drawer -->
+  <div id="log-drawer" class="hud-interactive">
+    <div style="display:flex;justify-content:space-between;align-items:center;">
+      <span class="eq-label">WAVE LOG</span>
+      <button style="padding:2px 7px;font-size:10px;" onclick="document.getElementById('log-drawer').classList.remove('open')">✕</button>
+    </div>
+    <div id="log"></div>
+  </div>
+
+  <div id="hint-pill">Model A (2x Grid) · Doubles split 3 ways · R / Right-Click bends 90° · Hover Coins for info</div>
+
+  <!-- Dynamic Wave Equation Showstage (slides to center-stage during wave!) -->
+  <div id="wave-stage" class="hud-interactive">
+    <div class="eq-header-row">
+      <span class="eq-label">LIVE WAVE EQUATION</span>
+      <span id="combo-badge">COMBO ×1</span>
+    </div>
+    <div class="equation">
+      <div class="eq-col">
+        <div class="eq-sub" style="color:#6ae2ff;">PIPS</div>
+        <div id="eq-pips" class="eq-box eq-pips">0</div>
       </div>
-      <div id="boss-banner" class="boss-banner" style="display:none;"></div>
-      <div class="progress-wrap"><div id="prog-fill" class="progress-fill"></div></div>
-      <div class="score-row">
-        <span>ROUND SCORE</span>
-        <span><strong id="lbl-score">0</strong> / <span id="lbl-target">1,000</span></span>
+      <div class="eq-x">×</div>
+      <div class="eq-col">
+        <div class="eq-sub" style="color:#ff77a0;">MULT</div>
+        <div id="eq-mult" class="eq-box eq-mult">1.00</div>
       </div>
     </div>
-
-    <div id="eq-card" class="card eq-card">
-      <div class="eq-header-row">
-        <span class="eq-label">LIVE WAVE EQUATION</span>
-        <span id="combo-badge">COMBO ×1</span>
-      </div>
-      <div class="equation">
-        <div style="flex:1;display:flex;flex-direction:column;gap:3px;">
-          <div style="font-size:9px;font-weight:900;letter-spacing:0.08em;color:#6ae2ff;text-align:center;">PIPS</div>
-          <div id="eq-pips" class="eq-box eq-pips">0</div>
-        </div>
-        <div class="eq-x" style="margin-top:12px;">×</div>
-        <div style="flex:1;display:flex;flex-direction:column;gap:3px;">
-          <div style="font-size:9px;font-weight:900;letter-spacing:0.08em;color:#ff77a0;text-align:center;">MULT</div>
-          <div id="eq-mult" class="eq-box eq-mult">1.00</div>
-        </div>
-      </div>
-      <div id="eq-total-bar">
-        <span>WAVE SCORE</span>
-        <span id="eq-total-val">0</span>
-      </div>
-    </div>
-
-    <div class="stat-grid">
-      <div class="stat-item"><div class="stat-label">Placements</div><div id="lbl-place" class="stat-val">5 / 5</div></div>
-      <div class="stat-item"><div class="stat-label">Money</div><div id="lbl-money" class="stat-val money">$4</div></div>
-      <div class="stat-item"><div class="stat-label">Discards</div><div id="lbl-discards" class="stat-val">2 / 2</div></div>
-      <div class="stat-item"><div class="stat-label">Bag Left</div><div id="lbl-bag" class="stat-val">20</div></div>
-      <div class="stat-item" style="grid-column:span 2;">
-        <div class="stat-label">Exposed Arm-End Sum (All-Fives = +5 Mult)</div>
-        <div id="lbl-fives" class="stat-val">0</div>
-      </div>
-    </div>
-
-    <div class="card" style="flex:1;display:flex;flex-direction:column;min-height:90px;">
-      <div class="eq-label" style="margin-bottom:5px;">WAVE LOG</div>
-      <div id="log"></div>
+    <div id="eq-total-bar">
+      <span>WAVE SCORE</span>
+      <span id="eq-total-val">0</span>
     </div>
   </div>
 
-  <div id="board-wrap">
-    <canvas id="board"></canvas>
-    <div id="hint-pill">Model A (2x Grid) · Doubles split 3 ways · Press R or Right-Click to bend 90°</div>
-    <div id="fx-banner"></div>
-
-    <div id="overlay">
-      <div class="shop-modal" id="modal-body"></div>
+  <!-- Bottom Floating Hand Dock -->
+  <div id="hand-dock" class="hud-interactive">
+    <div class="dock-side">
+      <div class="place-pill">PLACES: <strong id="lbl-place">5 / 5</strong> · DISC: <strong id="lbl-discards">2</strong></div>
+      <div style="display:flex;gap:6px;">
+        <button id="btn-rotate" style="flex:1;padding:7px 8px;">Bend (R)</button>
+        <button id="btn-discard" style="flex:1;padding:7px 8px;">Disc (2)</button>
+      </div>
+    </div>
+    <div id="hand-tray"></div>
+    <div class="dock-side">
+      <button id="btn-fire" class="primary" style="padding:14px 18px;font-size:14px;">FIRE WAVE!</button>
+      <button id="btn-confirm-discard" class="danger" style="display:none;padding:10px 12px;">Confirm (0/3)</button>
     </div>
   </div>
 </div>
 
-<div id="bottom-bar">
-  <div class="hand-actions">
-    <button id="btn-rotate">Bend 90° (R)</button>
-    <button id="btn-discard">Discard Mode (2)</button>
-  </div>
-  <div id="hand-tray"></div>
-  <div class="hand-actions">
-    <button id="btn-fire" class="primary">FIRE WAVE!</button>
-    <button id="btn-confirm-discard" class="danger" style="display:none;">Confirm Discard (0/3)</button>
-  </div>
+<!-- GIANT KINETIC EVENT BANNER -->
+<div id="fx-banner"></div>
+
+<!-- RICH COIN HOVER TOOLTIP -->
+<div id="coin-tooltip"></div>
+
+<!-- FULL-SCREEN FRUTIGER METRO SHOP TAKEOVER -->
+<div id="overlay">
+  <div class="shop-modal" id="modal-body"></div>
 </div>
 
 <script>
@@ -972,6 +997,8 @@ let animState = {
   popups: [],
   particles: [],
   ripples: [],
+  beams: [],
+  stamps: [],
   loopFlash: 0,
   shake: 0,
   time: 0,
@@ -986,9 +1013,9 @@ let animState = {
 let camera = { x: 0, y: 0, zoom: 1, dragging: false, lastX: 0, lastY: 0 };
 
 const THEME_PALETTES = {
-  small: { bg1: '#0a1628', bg2: '#060c16', ray: 'rgba(0, 208, 255, 0.09)', ring1: '#00d0ff', ring2: '#ffffff', star: '#b8ff1a' },
-  big:   { bg1: '#0f1c0b', bg2: '#070d05', ray: 'rgba(184, 255, 26, 0.09)', ring1: '#b8ff1a', ring2: '#ffffff', star: '#00e5ff' },
-  boss:  { bg1: '#240812', bg2: '#0e0307', ray: 'rgba(255, 34, 78, 0.11)', ring1: '#ff224e', ring2: '#ffd400', star: '#ffffff' },
+  small: { bg1: '#0a1628', bg2: '#050a14', ray: 'rgba(0, 208, 255, 0.10)', ring1: '#00d0ff', ring2: '#ffffff', star: '#b8ff1a' },
+  big:   { bg1: '#0f1d0b', bg2: '#060c04', ray: 'rgba(184, 255, 26, 0.10)', ring1: '#b8ff1a', ring2: '#ffffff', star: '#00e5ff' },
+  boss:  { bg1: '#260712', bg2: '#0d0206', ray: 'rgba(255, 34, 78, 0.12)', ring1: '#ff224e', ring2: '#ffd400', star: '#ffffff' },
   shop:  { bg1: '#210a1c', bg2: '#0c0510', ray: 'rgba(255, 60, 166, 0.10)', ring1: '#ff3ca6', ring2: '#00d8ff', star: '#c6ff00' }
 };
 
@@ -999,13 +1026,13 @@ function getActiveThemeKey() {
 
 function syncTheme() {
   const key = getActiveThemeKey();
-  if (document.body.dataset.theme !== key) {
-    document.body.dataset.theme = key;
-  }
+  if (document.body.dataset.theme !== key) document.body.dataset.theme = key;
+  const overlayShown = document.getElementById('overlay')?.classList.contains('show');
+  document.body.classList.toggle('in-shop', !!overlayShown);
 }
 
 let bannerTimer = null;
-function showBanner(text, bg = '#b8ff1a', fg = '#090c12') {
+function showBanner(text, bg = '#b8ff1a', fg = '#080b12') {
   const el = document.getElementById('fx-banner');
   if (!el) return;
   el.textContent = text;
@@ -1019,33 +1046,69 @@ function showBanner(text, bg = '#b8ff1a', fg = '#090c12') {
 }
 
 function triggerShake(amount = 6) {
-  animState.shake = Math.min(20, Math.max(animState.shake, amount));
+  animState.shake = Math.min(24, Math.max(animState.shake, amount));
 }
 
 function spawnVectorBurst(gx, gy, color = '#00d0ff', count = 10, big = false) {
   const palette = [color, '#ffffff', '#b8ff1a', '#ff2ea6'];
   for (let i = 0; i < count; i++) {
     const ang = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.45;
-    const spd = (big ? 2.8 : 1.7) + Math.random() * (big ? 4.2 : 2.6);
+    const spd = (big ? 3.2 : 1.9) + Math.random() * (big ? 4.8 : 2.8);
     animState.particles.push({
       gx, gy,
       vx: Math.cos(ang) * spd,
       vy: Math.sin(ang) * spd,
-      size: (big ? 9 : 6) + Math.random() * (big ? 7 : 5),
+      size: (big ? 10 : 6.5) + Math.random() * (big ? 8 : 5),
       rot: Math.random() * Math.PI * 2,
-      vrot: (Math.random() - 0.5) * 0.24,
+      vrot: (Math.random() - 0.5) * 0.28,
       kind: i % 3 === 0 ? 'ring' : (i % 2 === 0 ? 'star' : 'dot'),
       color: palette[i % palette.length],
-      life: 28 + Math.floor(Math.random() * 18),
-      maxLife: 46
+      life: 30 + Math.floor(Math.random() * 18),
+      maxLife: 48
     });
   }
 }
 
-function spawnTargetRipple(gx, gy, color = '#00d0ff', maxR = 110, rings = 2) {
-  animState.ripples.push({
-    gx, gy, color, r: 8, maxR, rings, life: 28, maxLife: 28
+function spawnTargetRipple(gx, gy, color = '#00d0ff', maxR = 115, rings = 2) {
+  animState.ripples.push({ gx, gy, color, r: 8, maxR, rings, life: 28, maxLife: 28 });
+}
+
+// Launch curved Frutiger energy comet from a board tile to any DOM HUD element (Pips, Mult, Money, or 3D Coin!)
+function spawnBeamToElement(node, elOrSelector, color = '#00d0ff', kind = 'comet') {
+  const el = typeof elOrSelector === 'string' ? document.querySelector(elOrSelector) : elOrSelector;
+  if (!el || !node) return;
+  const rect = el.getBoundingClientRect();
+  const cRect = canvas.getBoundingClientRect();
+  const tx = rect.left + rect.width / 2 - cRect.left;
+  const ty = rect.top + rect.height / 2 - cRect.top;
+  const cx = (node.cells[0].x + node.cells[1].x) / 2;
+  const cy = (node.cells[0].y + node.cells[1].y) / 2;
+  const sp = worldToScreen(cx, cy);
+  animState.beams.push({
+    sx: sp.x, sy: sp.y, tx, ty,
+    ctrlX: (sp.x + tx) / 2 + (Math.random() - 0.5) * 140,
+    ctrlY: Math.min(sp.y, ty) - 60 - Math.random() * 60,
+    color, kind, life: 22, maxLife: 22
   });
+}
+
+// Signature per-effect geometric stamps so experienced players can read every mechanic visually!
+function spawnEffectStamp(kind, gx, gy, extra = {}) {
+  animState.stamps.push({
+    kind, gx, gy,
+    tx: extra.tx ?? gx, ty: extra.ty ?? gy,
+    color: extra.color || '#ffd400',
+    life: extra.life || 34, maxLife: extra.life || 34
+  });
+}
+
+function spawnVictoryConfetti() {
+  const colors = ['#00d0ff', '#b8ff1a', '#ff2ea6', '#ffd400', '#ffffff'];
+  for (let i = 0; i < 48; i++) {
+    const gx = (Math.random() - 0.5) * 26;
+    const gy = (Math.random() - 0.5) * 14;
+    spawnVectorBurst(gx, gy, colors[i % colors.length], 2, true);
+  }
 }
 let hoveredSocketIdx = -1;
 let rotateOffset = 0;
@@ -1163,6 +1226,8 @@ function startBlind() {
   ensureOpeningHandPlayable();
 
   document.getElementById('overlay').classList.remove('show');
+  document.body.classList.remove('in-shop', 'wave-active');
+  hideCoinTooltip();
   clearLog();
   addLog(`Started Ante ${state.ante} ${['Small','Big','Boss'][state.blindIndex]} Blind (Target: ${state.targetScore.toLocaleString()})`);
   if (state.activeBoss) addLog(`Boss Debuff: ${state.activeBoss.name} — ${state.activeBoss.desc}`);
@@ -1351,10 +1416,12 @@ function getExposedArmEndSum() {
   return sum;
 }
 
-// === RING-BY-RING BFS SCORING WAVE ===
+// === RING-BY-RING BFS SCORING WAVE (FULL FRUTIGER METRO SHOWSTAGE) ===
 async function fireWave() {
   if (animState.running) return;
   animState.running = true;
+  document.body.classList.add('wave-active');
+  hideCoinTooltip();
   state.discardMode = false;
   state.selectedDiscardUids = [];
   state.livePips = 0;
@@ -1363,7 +1430,7 @@ async function fireWave() {
   animState.comboHeat = 0;
   animState.prevPips = 0;
   animState.prevMult = 100;
-  const delay = () => new Promise(r => setTimeout(r, 340 / state.speed));
+  const delay = () => new Promise(r => setTimeout(r, 350 / state.speed));
 
   const visited = new Set([0]);
   const parent = new Map([[0, -1]]);
@@ -1411,9 +1478,13 @@ async function fireWave() {
         state.liveMult += 200;
         animState.comboCount++;
         node.hitAnim = 1.0;
+        const dcx = (node.cells[0].x + node.cells[1].x) / 2;
+        const dcy = (node.cells[0].y + node.cells[1].y) / 2;
+        spawnEffectStamp('double_cross', dcx, dcy, { color: '#ffd400', life: 32 });
+        spawnBeamToElement(node, '#eq-mult', '#ffd400', 'comet');
         spawnPopup(node, '+2 MULT!', '#ffd400');
-        spawnVectorBurst((node.cells[0].x + node.cells[1].x) / 2, (node.cells[0].y + node.cells[1].y) / 2, '#ffd400', 10, false);
-        triggerShake(5);
+        spawnVectorBurst(dcx, dcy, '#ffd400', 12, false);
+        triggerShake(6);
         updateScoreUI();
       }
 
@@ -1431,16 +1502,18 @@ async function fireWave() {
           if (!loopTriggered) {
             loopTriggered = true;
             state.liveMult = Math.floor((state.liveMult * 200) / 100);
-            animState.loopFlash = 34;
+            animState.loopFlash = 42;
             animState.comboCount += 3;
             AudioFX.loop();
             const lcx = (node.cells[0].x + node.cells[1].x) / 2;
             const lcy = (node.cells[0].y + node.cells[1].y) / 2;
-            spawnTargetRipple(lcx, lcy, '#ff2ea6', 240, 3);
-            spawnVectorBurst(lcx, lcy, '#ff2ea6', 24, true);
-            triggerShake(14);
+            spawnEffectStamp('loop_riot', lcx, lcy, { color: '#ff2ea6', life: 44 });
+            spawnBeamToElement(node, '#eq-mult', '#ff2ea6', 'lightning');
+            spawnTargetRipple(lcx, lcy, '#ff2ea6', 310, 4);
+            spawnVectorBurst(lcx, lcy, '#ff2ea6', 32, true);
+            triggerShake(18);
             spawnPopup(node, 'LOOP ×2!', '#ff2ea6');
-            showBanner('★ CLOSED LOOP ×2 MULT! ★', 'linear-gradient(90deg, #ff2ea6 0%, #c6ff00 100%)', '#090c12');
+            showBanner('★ CLOSED LOOP ×2 MULT! ★', 'linear-gradient(90deg, #ff2ea6 0%, #c6ff00 100%)', '#080b12');
             addLog(`Closed Loop triggered! ×2 Mult`);
             updateScoreUI();
             await triggerCoinsForEvent('LOOP', node, ring, coinsUsedThisTurn);
@@ -1455,16 +1528,26 @@ async function fireWave() {
 
       if (children === 0 && id !== 0) {
         armEndNodes.push(node);
-        // Heavy 8 Capstone Bonus
+        // Heavy 8 Capstone Bonus — Anvil-Drop Crimson/Gold Shock Diamond
         if (node.cells[1].pip === 8) {
           state.liveMult += 300;
-          spawnPopup(node, 'HEAVY 8 +3M', '#f5b942');
+          const hcx = (node.cells[0].x + node.cells[1].x) / 2;
+          const hcy = (node.cells[0].y + node.cells[1].y) / 2;
+          spawnEffectStamp('heavy_anvil', hcx, hcy, { color: '#ff245b', life: 34 });
+          spawnBeamToElement(node, '#eq-mult', '#ffd400', 'comet');
+          triggerShake(10);
+          spawnPopup(node, 'HEAVY 8 +3M', '#ffd400');
         }
         await triggerCoinsForEvent('ARM_END', node, ring, coinsUsedThisTurn);
         if (node.enhancement === 'bounce' && parent.get(id) >= 0) {
           const prev = state.boardNodes[parent.get(id)];
+          const scx = (node.cells[0].x + node.cells[1].x) / 2;
+          const scy = (node.cells[0].y + node.cells[1].y) / 2;
+          const pcx = (prev.cells[0].x + prev.cells[1].x) / 2;
+          const pcy = (prev.cells[0].y + prev.cells[1].y) / 2;
+          spawnEffectStamp('bounce_arc', scx, scy, { tx: pcx, ty: pcy, color: '#00e699', life: 30 });
           await scoreTile(prev, coinsUsedThisTurn);
-          spawnPopup(prev, 'BOUNCE!', '#06d6a0');
+          spawnPopup(prev, 'BOUNCE!', '#00e699');
         }
       }
     }
@@ -1489,8 +1572,13 @@ async function fireWave() {
   if (fivesSum > 0 && fivesSum % 5 === 0) {
     state.liveMult += 500;
     animState.comboCount += 2;
-    triggerShake(9);
-    showBanner(`★ ALL-FIVES (${fivesSum}) +5 MULT! ★`, 'linear-gradient(90deg, #b8ff1a, #00e5ff)', '#090c12');
+    triggerShake(11);
+    const b0 = state.boardNodes[0];
+    if (b0) {
+      spawnEffectStamp('all_fives_star', (b0.cells[0].x + b0.cells[1].x) / 2, (b0.cells[0].y + b0.cells[1].y) / 2, { color: '#b8ff1a', life: 40 });
+      spawnBeamToElement(b0, '#eq-mult', '#b8ff1a', 'comet');
+    }
+    showBanner(`★ ALL-FIVES (${fivesSum}) +5 MULT! ★`, 'linear-gradient(90deg, #b8ff1a, #00e5ff)', '#080b12');
     addLog(`All-Fives Terminal (${fivesSum}): +5 Mult`);
     updateScoreUI();
     await triggerCoinsForEvent('ALL_FIVES', state.boardNodes[0], maxRing, coinsUsedThisTurn);
@@ -1501,22 +1589,25 @@ async function fireWave() {
 
   const turnScore = Math.floor((state.livePips * state.liveMult) / 100);
   state.roundScore += turnScore;
+  const crushed = state.roundScore >= state.targetScore;
   AudioFX.scoreSlam();
-  triggerShake(turnScore >= state.targetScore * 0.5 ? 12 : 6);
+  triggerShake(crushed ? 16 : (turnScore >= state.targetScore * 0.5 ? 11 : 6));
+  if (crushed) spawnVictoryConfetti();
   showBanner(
-    state.roundScore >= state.targetScore
+    crushed
       ? `★ BLIND CRUSHED! +${turnScore.toLocaleString()} ★`
       : `TURN ${state.turn} SCORE: +${turnScore.toLocaleString()}!`,
-    state.roundScore >= state.targetScore
-      ? 'linear-gradient(90deg, #ffd400, #b8ff1a)'
+    crushed
+      ? 'linear-gradient(90deg, #ffd400, #b8ff1a, #00e5ff)'
       : 'linear-gradient(90deg, #00d0ff, #b8ff1a)',
-    '#090c12'
+    '#080b12'
   );
   addLog(`Turn ${state.turn} Score: ${state.livePips} × ${(state.liveMult/100).toFixed(2)} = ${turnScore.toLocaleString()}`);
   animState.activeRing = -1;
-  animState.running = false;
   renderAll();
-  await new Promise(r => setTimeout(r, 420 / state.speed));
+  await new Promise(r => setTimeout(r, (crushed ? 780 : 520) / state.speed));
+  animState.running = false;
+  document.body.classList.remove('wave-active');
 
   if (state.roundScore >= state.targetScore) {
     handleEndOfRoundShatters();
@@ -1542,24 +1633,32 @@ async function scoreTile(node, usedSet) {
   const cy = (node.cells[0].y + node.cells[1].y) / 2;
   AudioFX.comboHit(animState.comboCount);
   spawnPopup(node, `+${p}`, '#00d0ff');
-  spawnVectorBurst(cx, cy, '#00d0ff', 5, false);
+  spawnBeamToElement(node, '#eq-pips', '#00d0ff', 'comet');
+  spawnVectorBurst(cx, cy, '#00d0ff', 6, false);
+
   if (node.enhancement === 'gold_inlaid') {
     state.money += 2;
+    spawnBeamToElement(node, '#lbl-money', '#ffd400', 'comet');
     spawnPopup(node, '+$2', '#ffd400');
   } else if (node.enhancement === 'obsidian') {
     state.livePips += 40;
     state.liveMult += 400;
-    triggerShake(7);
+    triggerShake(11);
+    spawnEffectStamp('obsidian_crack', cx, cy, { color: '#ffffff', life: 36 });
+    spawnBeamToElement(node, '#eq-pips', '#ffffff', 'comet');
+    spawnBeamToElement(node, '#eq-mult', '#ff245b', 'comet');
     spawnPopup(node, '+40P +4M', '#ffffff');
-    spawnVectorBurst(cx, cy, '#ffffff', 12, true);
+    spawnVectorBurst(cx, cy, '#ffffff', 16, true);
   } else if (node.enhancement === 'crystal') {
     state.liveMult = Math.floor((state.liveMult * 150) / 100);
-    triggerShake(6);
+    triggerShake(8);
+    spawnEffectStamp('crystal_prism', cx, cy, { color: '#00e5ff', life: 34 });
+    spawnBeamToElement(node, '#eq-mult', '#00e5ff', 'lightning');
     spawnPopup(node, '×1.5 MULT!', '#00e5ff');
-    spawnVectorBurst(cx, cy, '#00e5ff', 12, true);
+    spawnVectorBurst(cx, cy, '#00e5ff', 14, true);
   } else if (node.enhancement === 'charged' && state.coins.length > 0) {
     const randIdx = Math.floor(Math.random() * state.coins.length);
-    spawnPopup(node, 'CHARGED!', '#ff9f1c');
+    spawnPopup(node, '⚡ CHARGED!', '#ff9f1c');
     await flipCoin(randIdx, node, usedSet);
   }
   updateScoreUI();
@@ -1656,16 +1755,19 @@ async function flipCoin(coinIdx, node, usedSet) {
   }
 
   animState.comboCount++;
-  animState.beatPulse = Math.max(animState.beatPulse, 0.75);
-  triggerShake(triggerH && triggerT ? 8 : 4);
+  animState.beatPulse = Math.max(animState.beatPulse, 0.85);
+  triggerShake(triggerH && triggerT ? 10 : 5);
+  renderCoins(coin.instanceId);
   if (node) {
     const cx = (node.cells[0].x + node.cells[1].x) / 2;
     const cy = (node.cells[0].y + node.cells[1].y) / 2;
-    spawnVectorBurst(cx, cy, triggerH ? '#ff245b' : '#00d0ff', 8, false);
+    const beamCol = (triggerH && triggerT) ? '#c6ff00' : triggerH ? '#ff245b' : '#00d0ff';
+    spawnVectorBurst(cx, cy, beamCol, 10, false);
+    const coinEl = document.querySelector(`#coin-tray .coin-slot[data-coin-idx="${coinIdx}"]`);
+    if (coinEl) spawnBeamToElement(node, coinEl, beamCol, 'lightning');
   }
-  renderCoins(coin.instanceId);
   updateScoreUI();
-  await new Promise(r => setTimeout(r, 185 / state.speed));
+  await new Promise(r => setTimeout(r, 240 / state.speed));
 }
 
 function handleEndOfRoundShatters() {
@@ -1701,10 +1803,12 @@ function openShop() {
   };
   rollMainStock();
   rollGrabBags();
+  document.getElementById('overlay').classList.add('show');
+  document.body.classList.add('in-shop');
+  hideCoinTooltip();
   renderShop();
   renderCoins();
   updateScoreUI();
-  document.getElementById('overlay').classList.add('show');
 }
 
 function rollMainStock() {
@@ -1893,121 +1997,124 @@ function renderShop() {
     return;
   }
 
-  // Main Remodeled Shop View
+  // Main Full-Screen Frutiger Metro Shop View (Zero Scrollbars!)
   const v = state.anteVoucher;
   modal.innerHTML = `
     <div class="shop-top-header">
-      <div class="shop-title">
-        <span>Between-Round Shop</span>
-        <span style="font-size:12px;color:var(--muted);font-weight:600;">Ante ${state.ante} · Bag: ${state.masterBag.length} tiles</span>
+      <div class="shop-title-wrap">
+        <div class="shop-title">★ BETWEEN-ROUND SHOP ★</div>
+        <div class="shop-sub">Ante ${state.ante} · Bag: ${state.masterBag.length} tiles · Hover any 3D Coin to inspect or sell</div>
       </div>
-      <div class="bank-pill">Bank: $${state.money}</div>
+      <div id="shop-coin-tray" class="coin-rail"></div>
+      <div class="shop-right-bar">
+        <div class="bank-pill">$${state.money}</div>
+        <button class="primary" style="padding:10px 20px;font-size:13px;" onclick="advanceBlind()">Next Blind →</button>
+      </div>
     </div>
 
     <div class="payout-receipt">
       <span>Blind Clear: <strong>+$${p.blindPay}</strong></span>
       <span>Early Clear: <strong>+$${p.earlyPay}</strong></span>
       <span>Interest (cap $${state.interestCap}): <strong>+$${p.interest}</strong></span>
-      <span style="color:var(--green);">Total Earned: <strong>+$${p.totalPay}</strong></span>
+      <span style="color:#c6ff00;">Total Earned: <strong>+$${p.totalPay}</strong></span>
     </div>
 
-    ${state.pendingModifier ? `<div class="boss-banner" style="border-color:var(--gold);color:var(--gold);background:rgba(245,185,66,0.12);margin-top:0;">Click any Coin in the Top Tray above to apply <strong>${state.pendingModifier.name}</strong> (${state.pendingModifier.desc})!</div>` : ''}
+    ${state.pendingModifier ? `<div class="boss-banner" style="border-color:var(--gold);color:var(--gold);background:rgba(255,212,0,0.14);margin-top:0;">★ Click any 3D Coin in the Shop Header above to apply <strong>${state.pendingModifier.name}</strong> (${state.pendingModifier.desc})!</div>` : ''}
 
-    <!-- SHELF 1: COINS & UPGRADES -->
-    <div class="shelf">
-      <div class="shelf-header">
-        <span>Shelf 1 · Coins & Upgrades (All 10 Coins & 5 Modifiers in Pool)</span>
-        <span>Coin Slots: ${state.coins.length} / ${state.maxCoinSlots}</span>
-      </div>
-      <div class="shelf-row-4">
-        ${state.shop.coins.map((c, i) => `
-          <div class="item-card ${c.rarity.toLowerCase()}">
-            <div class="item-top">
-              <div class="coin-emblem">${c.icon}</div>
-              <div style="flex:1;">
-                <div class="item-name">${c.name}</div>
-                <div class="item-tag" style="display:inline-block;margin-top:2px;">${c.rarity}</div>
+    <div class="shop-grid-main">
+      <!-- SHELF 1: COINS & UPGRADES -->
+      <div class="shelf">
+        <div class="shelf-header">
+          <span>Shelf 1 · Coins & Upgrades</span>
+          <span>Coin Slots: ${state.coins.length} / ${state.maxCoinSlots}</span>
+        </div>
+        <div class="shelf-row-4">
+          ${state.shop.coins.map((c, i) => `
+            <div class="item-card ${c.rarity.toLowerCase()}">
+              <div class="item-top">
+                <div class="coin-emblem">${c.icon}</div>
+                <div style="flex:1;">
+                  <div class="item-name">${c.name}</div>
+                  <div class="item-tag" style="display:inline-block;margin-top:2px;">${c.rarity}</div>
+                </div>
               </div>
+              <div class="item-desc"><strong>On ${c.trigger}</strong><br><span style="color:#ff8aa6;">H: ${c.headsText}</span> · <span style="color:#7cc4fa;">T: ${c.tailsText}</span></div>
+              <button class="gold" ${c.sold || state.money < c.cost || state.coins.length >= state.maxCoinSlots ? 'disabled' : ''} onclick="buyShopCoin(${i})">${c.sold ? 'Sold' : 'Buy $'+c.cost}</button>
             </div>
-            <div class="item-desc"><strong>On ${c.trigger}</strong><br><span style="color:#ff8aa6;">H: ${c.headsText}</span><br><span style="color:#7cc4fa;">T: ${c.tailsText}</span></div>
-            <button class="gold" ${c.sold || state.money < c.cost || state.coins.length >= state.maxCoinSlots ? 'disabled' : ''} onclick="buyShopCoin(${i})">${c.sold ? 'Sold' : 'Buy $'+c.cost}</button>
-          </div>
-        `).join('')}
+          `).join('')}
 
-        <div class="item-card upgrade">
-          <div class="item-top">
-            <div class="item-name">${state.shop.mod.name}</div>
-            <div class="item-tag">Coin Mod</div>
-          </div>
-          <div class="item-desc">${state.shop.mod.desc}</div>
-          <button class="purple" ${state.shop.mod.sold || state.money < state.shop.mod.cost || state.coins.length === 0 ? 'disabled' : ''} onclick="buyShopMod()">${state.shop.mod.sold ? 'Sold' : 'Buy $'+state.shop.mod.cost}</button>
-        </div>
-
-        <div class="item-card upgrade">
-          <div class="item-top">
-            <div class="item-name">${state.shop.enh.name}</div>
-            <div class="item-tag">Tile Kit</div>
-          </div>
-          <div class="item-desc">${state.shop.enh.desc}</div>
-          <button class="purple" ${state.shop.enh.sold || state.money < state.shop.enh.cost ? 'disabled' : ''} onclick="buyShopEnh()">${state.shop.enh.sold ? 'Sold' : 'Buy $'+state.shop.enh.cost}</button>
-        </div>
-      </div>
-    </div>
-
-    <!-- SHELF 2: TILE GRAB BAGS & MINT PACKS -->
-    <div class="shelf">
-      <div class="shelf-header">
-        <span>Shelf 2 · Tile Grab Bags & Mint Packs</span>
-        <span>Rip open to draft new tiles or rigged coins</span>
-      </div>
-      <div class="shelf-row-3">
-        ${state.shop.bags.map((b, i) => `
-          <div class="item-card bag ${b.kind === 'mint_bag' ? 'mint' : b.kind === 'quarry_bag' ? 'forge' : ''}">
+          <div class="item-card upgrade">
             <div class="item-top">
-              <div class="bag-emblem">${b.icon}</div>
-              <div style="flex:1;">
-                <div class="item-name">${b.name}</div>
-                <div class="item-tag" style="display:inline-block;margin-top:2px;">Pick ${b.picks} of ${b.choices}</div>
-              </div>
+              <div class="item-name">${state.shop.mod.name}</div>
+              <div class="item-tag">Coin Mod</div>
             </div>
-            <div class="item-desc">${b.desc}</div>
-            <button class="gold" ${b.sold || state.money < b.cost ? 'disabled' : ''} onclick="buyGrabBag(${i})">${b.sold ? 'Opened' : 'Open $'+b.cost}</button>
+            <div class="item-desc">${state.shop.mod.desc}</div>
+            <button class="purple" ${state.shop.mod.sold || state.money < state.shop.mod.cost || state.coins.length === 0 ? 'disabled' : ''} onclick="buyShopMod()">${state.shop.mod.sold ? 'Sold' : 'Buy $'+state.shop.mod.cost}</button>
           </div>
-        `).join('')}
-      </div>
-    </div>
 
-    <!-- SHELF 3: SERVICES & ANTE VOUCHER -->
-    <div class="shelf">
-      <div class="shelf-header">
-        <span>Shelf 3 · Table Services & Ante Voucher</span>
-      </div>
-      <div class="shelf-row-3">
-        <div class="item-card">
-          <div class="item-top"><div class="item-name">The Chisel</div><div class="item-tag">1 / Shop</div></div>
-          <div class="item-desc">Permanently shatter 1 weak tile from your bag to boost draw consistency.</div>
-          <button ${state.shop.chiselUsed || state.money < 4 || state.masterBag.length <= 12 ? 'disabled' : ''} onclick="buyChisel()">${state.shop.chiselUsed ? 'Used' : 'Trim Tile ($4)'}</button>
-        </div>
-        <div class="item-card">
-          <div class="item-top"><div class="item-name">Reroll Main Stock</div><div class="item-tag">+$1 / use</div></div>
-          <div class="item-desc">Refreshes the 2 Coins, Coin Modifier, and Tile Enhancement Kit on Shelf 1.</div>
-          <button ${state.money < state.shop.rerollCost ? 'disabled' : ''} onclick="rerollShop()">Reroll ($${state.shop.rerollCost})</button>
-        </div>
-        ${v ? `
-          <div class="item-card voucher">
-            <div class="item-top"><div class="item-name">${v.name}</div><div class="item-tag">Voucher</div></div>
-            <div class="item-desc">${v.desc}</div>
-            <button class="danger" ${v.sold || state.money < v.cost ? 'disabled' : ''} onclick="buyVoucher()">${v.sold ? 'Owned' : 'Buy $'+v.cost}</button>
+          <div class="item-card upgrade">
+            <div class="item-top">
+              <div class="item-name">${state.shop.enh.name}</div>
+              <div class="item-tag">Tile Kit</div>
+            </div>
+            <div class="item-desc">${state.shop.enh.desc}</div>
+            <button class="purple" ${state.shop.enh.sold || state.money < state.shop.enh.cost ? 'disabled' : ''} onclick="buyShopEnh()">${state.shop.enh.sold ? 'Sold' : 'Buy $'+state.shop.enh.cost}</button>
           </div>
-        ` : `<div class="item-card"><div class="item-name">All Vouchers Owned!</div></div>`}
+        </div>
       </div>
-    </div>
 
-    <div class="shop-footer">
-      <span style="font-size:12px;color:var(--muted);">Tip: You can also sell owned Coins from the Top Tray for 50% cash.</span>
-      <button class="primary" style="padding:10px 22px;font-size:13px;" onclick="advanceBlind()">Next Blind →</button>
+      <!-- BOTTOM SPLIT: GRAB BAGS + SERVICES & VOUCHER -->
+      <div class="shop-bottom-split">
+        <div class="shelf">
+          <div class="shelf-header">
+            <span>Shelf 2 · Grab Bags & Mint Packs</span>
+            <span>Draft tiles or rigged coins</span>
+          </div>
+          <div class="shelf-row-3">
+            ${state.shop.bags.map((b, i) => `
+              <div class="item-card bag ${b.kind === 'mint_bag' ? 'mint' : b.kind === 'quarry_bag' ? 'forge' : ''}">
+                <div class="item-top">
+                  <div class="bag-emblem">${b.icon}</div>
+                  <div style="flex:1;">
+                    <div class="item-name">${b.name}</div>
+                    <div class="item-tag" style="display:inline-block;margin-top:2px;">Pick ${b.picks}/${b.choices}</div>
+                  </div>
+                </div>
+                <div class="item-desc">${b.desc}</div>
+                <button class="gold" ${b.sold || state.money < b.cost ? 'disabled' : ''} onclick="buyGrabBag(${i})">${b.sold ? 'Opened' : 'Open $'+b.cost}</button>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+
+        <div class="shelf">
+          <div class="shelf-header">
+            <span>Shelf 3 · Services & Ante Voucher</span>
+          </div>
+          <div class="shelf-row-3">
+            <div class="item-card">
+              <div class="item-top"><div class="item-name">The Chisel</div><div class="item-tag">1/Shop</div></div>
+              <div class="item-desc">Shatter 1 weak tile from your bag permanently.</div>
+              <button ${state.shop.chiselUsed || state.money < 4 || state.masterBag.length <= 12 ? 'disabled' : ''} onclick="buyChisel()">${state.shop.chiselUsed ? 'Used' : 'Trim ($4)'}</button>
+            </div>
+            <div class="item-card">
+              <div class="item-top"><div class="item-name">Reroll Stock</div><div class="item-tag">+$1/use</div></div>
+              <div class="item-desc">Refreshes Shelf 1 Coins, Mod & Tile Kit.</div>
+              <button ${state.money < state.shop.rerollCost ? 'disabled' : ''} onclick="rerollShop()">Reroll ($${state.shop.rerollCost})</button>
+            </div>
+            ${v ? `
+              <div class="item-card voucher">
+                <div class="item-top"><div class="item-name">${v.name}</div><div class="item-tag">Voucher</div></div>
+                <div class="item-desc">${v.desc}</div>
+                <button class="danger" ${v.sold || state.money < v.cost ? 'disabled' : ''} onclick="buyVoucher()">${v.sold ? 'Owned' : 'Buy $'+v.cost}</button>
+              </div>
+            ` : `<div class="item-card"><div class="item-name">All Vouchers Owned!</div></div>`}
+          </div>
+        </div>
+      </div>
     </div>
   `;
+  renderCoins();
 }
 
 window.cancelShopView = () => { state.shop.activeModalView = null; renderShop(); };
@@ -2111,16 +2218,48 @@ window.advanceBlind = () => {
 };
 
 function openGameOver() {
+  hideCoinTooltip();
+  document.body.classList.add('in-shop');
   const modal = document.getElementById('modal-body');
   modal.innerHTML = `
-    <h2 style="color:var(--red);margin:0;">Run Ended — Ante ${state.ante}</h2>
-    <div style="font-size:14px;">Final Round Score: <strong>${state.roundScore.toLocaleString()}</strong> / ${state.targetScore.toLocaleString()}</div>
-    <button class="primary" onclick="startNewRun()">Start New Run</button>
+    <div class="pack-reveal">
+      <div class="shop-title" style="font-size:32px;">RUN ENDED — ANTE ${state.ante}</div>
+      <div style="font-size:18px;font-weight:800;">Final Round Score: <strong style="color:var(--gold);">${state.roundScore.toLocaleString()}</strong> / ${state.targetScore.toLocaleString()}</div>
+      <button class="primary" style="padding:14px 32px;font-size:16px;" onclick="startNewRun()">Start New Run</button>
+    </div>
   `;
   document.getElementById('overlay').classList.add('show');
 }
 
-// === RENDERING ===
+// === PHYSICAL 3D COIN TOOLTIP & RENDERING ===
+function showCoinTooltip(coin, anchorEl) {
+  const tt = document.getElementById('coin-tooltip');
+  if (!tt || !coin) return;
+  const modDef = COIN_MODIFIERS.find(m => m.id === coin.modifier);
+  tt.innerHTML = `
+    <div class="tt-head">
+      <span class="tt-name">${coin.icon} ${coin.name}</span>
+      <span class="tt-rarity">${coin.rarity}</span>
+    </div>
+    <div class="tt-trig">Triggers on: <strong style="color:#fff;">${coin.trigger}</strong></div>
+    <div class="tt-sides">
+      <div class="tt-side h">HEADS (${Math.round(coin.headsChance * 100)}%): ${coin.headsText}</div>
+      <div class="tt-side t">TAILS (${Math.round((1 - coin.headsChance) * 100)}%): ${coin.tailsText}</div>
+    </div>
+    ${modDef ? `<div class="tt-mod">★ ${modDef.name}: ${modDef.desc}</div>` : ''}
+  `;
+  const r = anchorEl.getBoundingClientRect();
+  const left = Math.max(12, Math.min(window.innerWidth - 258, r.left + r.width / 2 - 123));
+  const top = r.bottom + 12;
+  tt.style.left = `${left}px`;
+  tt.style.top = `${top}px`;
+  tt.classList.add('show');
+}
+function hideCoinTooltip() {
+  const tt = document.getElementById('coin-tooltip');
+  if (tt) tt.classList.remove('show');
+}
+
 function renderAll() {
   renderCoins();
   renderHand();
@@ -2128,21 +2267,23 @@ function renderAll() {
   drawBoard();
 }
 
-function renderCoins(flippingId = null) {
-  const tray = document.getElementById('coin-tray');
-  tray.innerHTML = '';
+function renderCoinsToContainer(container, flippingId = null, inShop = false) {
+  if (!container) return;
+  container.innerHTML = '';
   for (let i = 0; i < state.maxCoinSlots; i++) {
     const c = state.coins[i];
     const slot = document.createElement('div');
+    slot.dataset.coinIdx = i;
     if (!c) {
-      slot.className = 'coin-slot';
-      slot.innerHTML = `<span style="font-size:11px;color:#415870;">Empty Coin Slot</span>`;
+      slot.className = 'coin-slot empty';
+      slot.title = 'Empty Coin Slot';
     } else {
       slot.className = `coin-slot filled ${c.rarity.toLowerCase()}`;
       let popTag = '';
       if (flippingId === c.instanceId) {
-        const cls = c.lastFace === 'B' ? 'hit-both' : c.lastFace === 'H' ? 'hit-heads' : 'hit-tails';
-        slot.classList.add('flipping', cls);
+        const flipCls = c.lastFace === 'B' ? 'flipping-b' : c.lastFace === 'H' ? 'flipping-h' : 'flipping-t';
+        const hitCls = c.lastFace === 'B' ? 'hit-both' : c.lastFace === 'H' ? 'hit-heads' : 'hit-tails';
+        slot.classList.add('flipping', flipCls, hitCls);
         const tagCls = c.lastFace === 'B' ? 'b' : c.lastFace === 'H' ? 'h' : 't';
         const tagTxt = c.lastFace === 'B' ? `BOTH! ${c.headsText} + ${c.tailsText}` : c.lastFace === 'H' ? `HEADS! ${c.headsText}` : `TAILS! ${c.tailsText}`;
         popTag = `<div class="coin-pop-tag ${tagCls}">${tagTxt}</div>`;
@@ -2153,17 +2294,40 @@ function renderCoins(flippingId = null) {
           c.modifier = state.pendingModifier.id;
           c.headsChance = c.modifier === 'double_headed' ? 1.0 : c.modifier === 'weighted' ? 0.75 : 0.5;
           state.pendingModifier = null;
+          hideCoinTooltip();
           renderCoins(); renderShop();
         };
       }
       const modDef = COIN_MODIFIERS.find(m => m.id === c.modifier);
       const badge = modDef ? `<div class="coin-badge ${modDef.badgeCls}">${modDef.badge}</div>` : '';
-      const sellBtn = state.shop && !state.pendingModifier
-        ? `<button style="position:absolute;bottom:-8px;right:4px;padding:1px 6px;font-size:9px;" onclick="sellCoin(${i})">Sell $${Math.floor(c.cost/2)}</button>` : '';
-      slot.innerHTML = `${badge}<div class="coin-name">${c.icon} ${c.name}</div><div class="coin-trig">On ${c.trigger}</div><div class="coin-fx"><span class="h">H:${c.headsText}</span> · <span class="t">T:${c.tailsText}</span></div>${sellBtn}${popTag}`;
+      const sellChip = inShop && state.shop && !state.pendingModifier
+        ? `<button class="coin-sell-chip" onclick="event.stopPropagation(); hideCoinTooltip(); sellCoin(${i})">Sell $${Math.floor(c.cost/2)}</button>` : '';
+      slot.innerHTML = `
+        ${badge}
+        <div class="coin-disc">
+          <div class="coin-face front">
+            <div class="coin-glyph">${c.icon}</div>
+            <div class="coin-side-lbl">HEADS</div>
+          </div>
+          <div class="coin-face back">
+            <div class="coin-glyph">${c.icon}</div>
+            <div class="coin-side-lbl">TAILS</div>
+          </div>
+        </div>
+        ${sellChip}
+        ${popTag}
+      `;
+      slot.addEventListener('mouseenter', () => showCoinTooltip(c, slot));
+      slot.addEventListener('mouseleave', hideCoinTooltip);
     }
-    tray.appendChild(slot);
+    container.appendChild(slot);
   }
+}
+
+function renderCoins(flippingId = null) {
+  renderCoinsToContainer(document.getElementById('coin-tray'), flippingId, false);
+  const shopTray = document.getElementById('shop-coin-tray');
+  if (shopTray) renderCoinsToContainer(shopTray, null, true);
 }
 
 window.sellCoin = (idx) => {
@@ -2235,11 +2399,12 @@ function renderHand() {
   const btnDisc = document.getElementById('btn-discard');
   const btnConf = document.getElementById('btn-confirm-discard');
   const btnFire = document.getElementById('btn-fire');
-  btnDisc.textContent = state.discardMode ? 'Cancel Discard' : `Discard Mode (${state.discardsLeft})`;
+  btnDisc.textContent = state.discardMode ? 'Cancel' : `Disc (${state.discardsLeft})`;
   btnDisc.disabled = animState.running || (!state.discardMode && (state.discardsLeft <= 0 || state.bag.length === 0));
   btnConf.style.display = state.discardMode ? 'block' : 'none';
-  btnConf.textContent = `Confirm Discard (${state.selectedDiscardUids.length}/3)`;
+  btnConf.textContent = `Confirm (${state.selectedDiscardUids.length}/3)`;
   btnConf.disabled = state.selectedDiscardUids.length === 0;
+  btnFire.style.display = state.discardMode ? 'none' : 'block';
   btnFire.disabled = animState.running || state.discardMode;
   const placedAny = state.placementsLeft < state.maxPlacements;
   btnFire.classList.toggle('ready-pulse', placedAny && !animState.running && !state.discardMode);
@@ -2284,14 +2449,14 @@ function updateScoreUI() {
   const totalEl = document.getElementById('eq-total-val');
   if (totalEl) totalEl.textContent = liveTotal.toLocaleString();
 
-  // Balatro-inspired Combo Heat escalation
+  // Balatro-on-steroids Combo Heat escalation
   const ratio = state.targetScore > 0 ? liveTotal / state.targetScore : 0;
-  const heat = !animState.running && liveTotal === 0 ? 0 : (ratio >= 1.0 ? 3 : ratio >= 0.45 ? 2 : (liveTotal > 0 ? 1 : 0));
+  const heat = !animState.running && liveTotal === 0 ? 0 : (ratio >= 0.75 ? 3 : ratio >= 0.35 ? 2 : (liveTotal > 0 ? 1 : 0));
   animState.comboHeat = heat;
-  const eqCard = document.getElementById('eq-card');
-  if (eqCard) {
-    eqCard.classList.remove('heat-1', 'heat-2', 'heat-3');
-    if (heat > 0) eqCard.classList.add(`heat-${heat}`);
+  const stageEl = document.getElementById('wave-stage');
+  if (stageEl) {
+    stageEl.classList.remove('heat-1', 'heat-2', 'heat-3');
+    if (heat > 0) stageEl.classList.add(`heat-${heat}`);
   }
   const comboBadge = document.getElementById('combo-badge');
   if (comboBadge) {
@@ -2303,15 +2468,17 @@ function updateScoreUI() {
     }
   }
 
-  document.getElementById('lbl-place').textContent = `${state.placementsLeft} / ${state.maxPlacements}`;
+  document.getElementById('lbl-place').textContent = `${state.placementsLeft}/${state.maxPlacements}`;
   document.getElementById('lbl-money').textContent = `$${state.money}`;
-  document.getElementById('lbl-discards').textContent = `${state.discardsLeft} / ${state.maxDiscards}`;
+  document.getElementById('lbl-discards').textContent = `${state.discardsLeft}`;
   document.getElementById('lbl-bag').textContent = state.bag.length;
 
   const fives = getExposedArmEndSum();
   const fivesEl = document.getElementById('lbl-fives');
-  fivesEl.textContent = fives > 0 && fives % 5 === 0 ? `${fives} ✓ (+5 Mult!)` : `${fives}`;
-  fivesEl.className = 'stat-val' + (fives > 0 && fives % 5 === 0 ? ' fives-ok' : '');
+  const pillFives = document.getElementById('pill-fives');
+  const isFives = fives > 0 && fives % 5 === 0;
+  fivesEl.textContent = isFives ? `${fives} ✓` : `${fives}`;
+  if (pillFives) pillFives.classList.toggle('fives-ok', isFives);
 
   const bb = document.getElementById('boss-banner');
   if (state.activeBoss) {
@@ -2433,20 +2600,41 @@ function drawFrutigerBackdrop() {
   drawVectorStar(w - 92, 92, 20 * beat, 8.5 * beat, 5, -animState.time * 0.015, '#090c12', pal.star, 3);
   ctx.restore();
 
+  // Escalating Frutiger Metro Edge Speedlines when Wave Heat >= 2!
+  if (animState.running && animState.comboHeat >= 2) {
+    ctx.save();
+    ctx.translate(w / 2, h / 2);
+    const lineCount = animState.comboHeat >= 3 ? 32 : 18;
+    const innerR = Math.min(w, h) * (animState.comboHeat >= 3 ? 0.34 : 0.42);
+    const outerR = Math.hypot(w, h) * 0.65;
+    for (let i = 0; i < lineCount; i++) {
+      const a = (i * 2 * Math.PI) / lineCount + Math.sin(animState.time * 0.15 + i) * 0.04;
+      const pulseLen = innerR + Math.sin(animState.time * 0.3 + i * 2) * 35;
+      ctx.beginPath();
+      ctx.moveTo(Math.cos(a) * pulseLen, Math.sin(a) * pulseLen);
+      ctx.lineTo(Math.cos(a) * outerR, Math.sin(a) * outerR);
+      ctx.strokeStyle = i % 3 === 0 ? pal.ring1 : (i % 3 === 1 ? pal.star : '#ff2ea6');
+      ctx.globalAlpha = animState.comboHeat >= 3 ? 0.32 : 0.18;
+      ctx.lineWidth = i % 2 === 0 ? 4 : 2;
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
   // Closed Loop full-canvas sunburst flash
   if (animState.loopFlash > 0) {
-    const f = animState.loopFlash / 34;
+    const f = animState.loopFlash / 42;
     ctx.save();
-    ctx.fillStyle = `rgba(255, 46, 166, ${f * 0.26})`;
+    ctx.fillStyle = `rgba(255, 46, 166, ${f * 0.28})`;
     ctx.fillRect(0, 0, w, h);
     ctx.translate(w / 2, h / 2);
-    ctx.rotate(-animState.sunAngle * 3);
-    ctx.fillStyle = `rgba(198, 255, 0, ${f * 0.22})`;
-    for (let i = 0; i < 12; i++) {
-      const a1 = (i * 2 * Math.PI) / 12;
+    ctx.rotate(-animState.sunAngle * 3.5);
+    ctx.fillStyle = `rgba(198, 255, 0, ${f * 0.25})`;
+    for (let i = 0; i < 14; i++) {
+      const a1 = (i * 2 * Math.PI) / 14;
       ctx.beginPath();
       ctx.moveTo(0, 0);
-      ctx.arc(0, 0, rayR, a1, a1 + Math.PI / 18);
+      ctx.arc(0, 0, rayR, a1, a1 + Math.PI / 20);
       ctx.closePath();
       ctx.fill();
     }
@@ -2719,6 +2907,140 @@ function drawBoard() {
     if (ptc.life <= 0) animState.particles.splice(i, 1);
   }
 
+  // Signature Per-Effect Geometric Stamps (Visual Language for Experienced Players!)
+  for (let i = animState.stamps.length - 1; i >= 0; i--) {
+    const st = animState.stamps[i];
+    const prog = 1 - st.life / st.maxLife;
+    const pt = worldToScreen(st.gx, st.gy);
+    ctx.save();
+    ctx.globalAlpha = Math.max(0, 1 - Math.pow(prog, 1.8));
+    if (st.kind === 'double_cross') {
+      // Golden Twin-Ring Cross-Burst (+2 Mult on Double)
+      const len = (36 + prog * 95) * camera.zoom;
+      ctx.translate(pt.x, pt.y);
+      ctx.rotate(Math.PI / 4 + prog * 0.4);
+      ctx.strokeStyle = '#ffd400';
+      ctx.lineWidth = 6 * (1 - prog * 0.6);
+      ctx.beginPath();
+      ctx.moveTo(-len, 0); ctx.lineTo(len, 0);
+      ctx.moveTo(0, -len); ctx.lineTo(0, len);
+      ctx.stroke();
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.arc(0, 0, (18 + prog * 48) * camera.zoom, 0, Math.PI * 2);
+      ctx.stroke();
+    } else if (st.kind === 'all_fives_star') {
+      // Giant Spinning Acid-Lime 5-Point Star (+5 Mult All-Fives)
+      const rad = (40 + prog * 140) * camera.zoom;
+      drawVectorStar(pt.x, pt.y, rad, rad * 0.44, 5, prog * 3.2, 'rgba(184,255,26,0.28)', '#b8ff1a', 5);
+      drawVectorStar(pt.x, pt.y, rad * 0.65, rad * 0.28, 5, -prog * 4.5, 'rgba(0,229,255,0.25)', '#ffffff', 3);
+    } else if (st.kind === 'crystal_prism') {
+      // Prismatic Cyan/White 4-Point Diamond Flare (Crystal x1.5)
+      const rad = (24 + prog * 88) * camera.zoom;
+      drawVectorStar(pt.x, pt.y, rad, rad * 0.22, 4, prog * 1.4, 'rgba(0,229,255,0.35)', '#ffffff', 3.5);
+    } else if (st.kind === 'obsidian_crack') {
+      // Ink-Black Monolith Shock-Shatter (Obsidian +40P +4M)
+      const rad = (28 + prog * 90) * camera.zoom;
+      ctx.translate(pt.x, pt.y);
+      ctx.fillStyle = '#080b12';
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 3.5;
+      for (let k = 0; k < 6; k++) {
+        const a = (k * Math.PI) / 3 + 0.3;
+        ctx.beginPath();
+        ctx.moveTo(Math.cos(a) * rad * 0.2, Math.sin(a) * rad * 0.2);
+        ctx.lineTo(Math.cos(a + 0.15) * rad, Math.sin(a + 0.15) * rad);
+        ctx.lineTo(Math.cos(a - 0.15) * rad * 0.75, Math.sin(a - 0.15) * rad * 0.75);
+        ctx.closePath();
+        ctx.fill(); ctx.stroke();
+      }
+    } else if (st.kind === 'heavy_anvil') {
+      // Crimson/Gold Shock-Diamond (Heavy 8 Capstone +3M)
+      const rad = (26 + prog * 86) * camera.zoom;
+      ctx.translate(pt.x, pt.y);
+      ctx.beginPath();
+      ctx.moveTo(0, -rad); ctx.lineTo(rad * 0.85, 0); ctx.lineTo(0, rad); ctx.lineTo(-rad * 0.85, 0);
+      ctx.closePath();
+      ctx.fillStyle = 'rgba(255,36,91,0.28)';
+      ctx.fill();
+      ctx.strokeStyle = '#ffd400';
+      ctx.lineWidth = 4;
+      ctx.stroke();
+    } else if (st.kind === 'bounce_arc') {
+      // Acid-Green Curved Boomerang Arc back to Parent Tile
+      const tp = worldToScreen(st.tx, st.ty);
+      const mx = (pt.x + tp.x) / 2, my = (pt.y + tp.y) / 2 - 54 * camera.zoom;
+      ctx.strokeStyle = '#00e699';
+      ctx.lineWidth = 6 * (1 - prog * 0.5);
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(pt.x, pt.y);
+      ctx.quadraticCurveTo(mx, my, tp.x, tp.y);
+      ctx.stroke();
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 2.5;
+      ctx.stroke();
+    } else if (st.kind === 'loop_riot') {
+      // Counter-rotating concentric magenta/lime bullseyes for Closed Loop x2!
+      const rad = (30 + prog * 190) * camera.zoom;
+      ctx.translate(pt.x, pt.y);
+      ctx.rotate(prog * 4);
+      ctx.strokeStyle = '#ff2ea6'; ctx.lineWidth = 7; ctx.setLineDash([22, 14]);
+      ctx.beginPath(); ctx.arc(0, 0, rad, 0, Math.PI * 2); ctx.stroke();
+      ctx.rotate(-prog * 8);
+      ctx.strokeStyle = '#c6ff00'; ctx.lineWidth = 5; ctx.setLineDash([14, 12]);
+      ctx.beginPath(); ctx.arc(0, 0, rad * 0.72, 0, Math.PI * 2); ctx.stroke();
+      ctx.setLineDash([]);
+    }
+    ctx.restore();
+    st.life--;
+    if (st.life <= 0) animState.stamps.splice(i, 1);
+  }
+
+  // Curved Energy Comets & Tile-to-Coin Lightning Tethers (Canvas -> HUD!)
+  for (let i = animState.beams.length - 1; i >= 0; i--) {
+    const bm = animState.beams[i];
+    const prog = 1 - bm.life / bm.maxLife;
+    ctx.save();
+    ctx.globalAlpha = Math.max(0, 1 - prog * 0.85);
+    if (bm.kind === 'lightning') {
+      ctx.strokeStyle = bm.color;
+      ctx.lineWidth = 5 * (1 - prog * 0.6);
+      ctx.lineJoin = 'round';
+      ctx.beginPath();
+      ctx.moveTo(bm.sx, bm.sy);
+      const steps = 6;
+      for (let s = 1; s < steps; s++) {
+        const t = s / steps;
+        const lx = bm.sx + (bm.tx - bm.sx) * t + (Math.random() - 0.5) * 26;
+        const ly = bm.sy + (bm.ty - bm.sy) * t + (Math.random() - 0.5) * 26;
+        ctx.lineTo(lx, ly);
+      }
+      ctx.lineTo(bm.tx, bm.ty);
+      ctx.stroke();
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+    } else {
+      // Smooth curved comet head flying along quadratic Bezier toward Pips/Mult/Money
+      const t = Math.min(1, prog * 1.25);
+      const u = 1 - t;
+      const hx = u * u * bm.sx + 2 * u * t * bm.ctrlX + t * t * bm.tx;
+      const hy = u * u * bm.sy + 2 * u * t * bm.ctrlY + t * t * bm.ty;
+      ctx.strokeStyle = bm.color;
+      ctx.lineWidth = 4 * (1 - prog * 0.5);
+      ctx.beginPath();
+      ctx.moveTo(bm.sx, bm.sy);
+      ctx.quadraticCurveTo(bm.ctrlX, bm.ctrlY, hx, hy);
+      ctx.stroke();
+      drawVectorStar(hx, hy, 11, 5, 5, prog * 8, bm.color, '#080b12', 2);
+    }
+    ctx.restore();
+    bm.life--;
+    if (bm.life <= 0) animState.beams.splice(i, 1);
+  }
+
   // Skewed Frutiger Metro Vector Badge Popups
   for (let i = animState.popups.length - 1; i >= 0; i--) {
     const p = animState.popups[i];
@@ -2827,7 +3149,10 @@ document.getElementById('btn-center').onclick = centerCamera;
 document.getElementById('btn-new').onclick = startNewRun;
 document.getElementById('btn-speed').onclick = () => {
   state.speed = state.speed === 1 ? 2 : state.speed === 2 ? 4 : 1;
-  document.getElementById('btn-speed').textContent = `Speed: ${state.speed}x`;
+  document.getElementById('btn-speed').textContent = `${state.speed}x`;
+};
+document.getElementById('btn-log').onclick = () => {
+  document.getElementById('log-drawer').classList.toggle('open');
 };
 document.getElementById('btn-discard').onclick = () => {
   state.discardMode = !state.discardMode;
