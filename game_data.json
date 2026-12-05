@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "Domino Roguelike",
-    "version": "1.0.0",
+    "version": "1.1.0",
     "math": {
       "multScale": 100,
       "baseMult": 100,
@@ -37,7 +37,14 @@
       "rerollBaseCost": 4,
       "rerollIncrement": 1,
       "chiselCost": 4,
-      "sellRefundRatio": 0.5
+      "sellRefundRatio": 0.5,
+      "shopRules": {
+        "allowDuplicateCoinsDefault": false,
+        "maxCoinCopiesDefault": 1,
+        "maxCoinCopiesWithDoubleMint": 2,
+        "preventDuplicatesWithinSameShopRoll": true,
+        "preventDuplicatesWithinSamePack": true
+      }
     }
   },
   "anteTargets": [
@@ -139,12 +146,12 @@
         "minRing": 3
       },
       "heads": {
-        "label": "+3 Mult",
-        "addMult": 300
-      },
-      "tails": {
         "label": "+25 Pips",
         "addPips": 25
+      },
+      "tails": {
+        "label": "+3 Mult",
+        "addMult": 300
       }
     },
     {
@@ -166,6 +173,128 @@
       }
     },
     {
+      "id": "oddity_half_penny",
+      "name": "Oddity Half-Penny",
+      "rarity": "Common",
+      "cost": 4,
+      "trigger": {
+        "type": "PIP_PARITY",
+        "parity": "odd",
+        "pips": [
+          1,
+          3,
+          5,
+          7,
+          9
+        ]
+      },
+      "heads": {
+        "label": "+2 Mult",
+        "addMult": 200
+      },
+      "tails": {
+        "label": "+14 Pips",
+        "addPips": 14
+      }
+    },
+    {
+      "id": "even_keel_farthing",
+      "name": "Even-Keel Farthing",
+      "rarity": "Common",
+      "cost": 4,
+      "trigger": {
+        "type": "PIP_PARITY",
+        "parity": "even_nonzero",
+        "pips": [
+          2,
+          4,
+          6,
+          8
+        ]
+      },
+      "heads": {
+        "label": "+14 Pips",
+        "addPips": 14
+      },
+      "tails": {
+        "label": "+2 Mult",
+        "addMult": 200
+      }
+    },
+    {
+      "id": "cornerstone_cent",
+      "name": "Cornerstone Cent",
+      "rarity": "Common",
+      "cost": 4,
+      "trigger": {
+        "type": "BENT_TILE"
+      },
+      "heads": {
+        "label": "+20 Pips",
+        "addPips": 20
+      },
+      "tails": {
+        "label": "+3 Mult",
+        "addMult": 300
+      }
+    },
+    {
+      "id": "foundry_bit",
+      "name": "Foundry Bit",
+      "rarity": "Common",
+      "cost": 4,
+      "trigger": {
+        "type": "RING_RANGE",
+        "minRing": 1,
+        "maxRing": 2
+      },
+      "heads": {
+        "label": "+3 Mult",
+        "addMult": 300
+      },
+      "tails": {
+        "label": "+18 Pips",
+        "addPips": 18
+      }
+    },
+    {
+      "id": "tinkers_washer",
+      "name": "Tinker's Washer",
+      "rarity": "Common",
+      "cost": 5,
+      "trigger": {
+        "type": "FULL_HAND_PLAYED",
+        "minPlacements": 5,
+        "oncePerTurn": true
+      },
+      "heads": {
+        "label": "+$3",
+        "addMoney": 3
+      },
+      "tails": {
+        "label": "+6 Mult",
+        "addMult": 600
+      }
+    },
+    {
+      "id": "scrappy_slug",
+      "name": "Scrappy Slug",
+      "rarity": "Common",
+      "cost": 5,
+      "trigger": {
+        "type": "ON_WAVE_FIRE_PER_UNUSED_DISCARD",
+        "oncePerTurn": true
+      },
+      "heads": {
+        "label": "+3 Mult per unused Discard",
+        "addMultPerUnit": 300
+      },
+      "tails": {
+        "label": "+25 Pips per unused Discard",
+        "addPipsPerUnit": 25
+      }
+    },
+    {
       "id": "blanket_ducat",
       "name": "Blanket Ducat",
       "rarity": "Uncommon",
@@ -177,12 +306,12 @@
         ]
       },
       "heads": {
-        "label": "+6 Mult",
-        "addMult": 600
-      },
-      "tails": {
         "label": "+40 Pips",
         "addPips": 40
+      },
+      "tails": {
+        "label": "+6 Mult",
+        "addMult": 600
       }
     },
     {
@@ -224,6 +353,100 @@
       }
     },
     {
+      "id": "midway_groat",
+      "name": "Midway Groat",
+      "rarity": "Uncommon",
+      "cost": 6,
+      "trigger": {
+        "type": "PIP_MATCH",
+        "pips": [
+          3,
+          4
+        ]
+      },
+      "heads": {
+        "label": "+28 Pips",
+        "addPips": 28
+      },
+      "tails": {
+        "label": "+4 Mult",
+        "addMult": 400
+      }
+    },
+    {
+      "id": "tails_up_mark",
+      "name": "Tails-Up Mark",
+      "rarity": "Uncommon",
+      "cost": 6,
+      "trigger": {
+        "type": "OTHER_COIN_TAILS"
+      },
+      "heads": {
+        "label": "+20 Pips & +$1",
+        "addPips": 20,
+        "addMoney": 1
+      },
+      "tails": {
+        "label": "+4 Mult",
+        "addMult": 400
+      }
+    },
+    {
+      "id": "sprawlers_compass",
+      "name": "Sprawler's Compass",
+      "rarity": "Uncommon",
+      "cost": 6,
+      "trigger": {
+        "type": "MIN_ARM_ENDS",
+        "minArmEnds": 4,
+        "oncePerTurn": true
+      },
+      "heads": {
+        "label": "x1.5 Mult",
+        "xMult": 150
+      },
+      "tails": {
+        "label": "+10 Mult & +$2",
+        "addMult": 1000,
+        "addMoney": 2
+      }
+    },
+    {
+      "id": "alchemists_seal",
+      "name": "Alchemist's Seal",
+      "rarity": "Uncommon",
+      "cost": 6,
+      "trigger": {
+        "type": "ENHANCED_TILE"
+      },
+      "heads": {
+        "label": "+35 Pips",
+        "addPips": 35
+      },
+      "tails": {
+        "label": "x1.25 Mult",
+        "xMult": 125
+      }
+    },
+    {
+      "id": "ledger_token",
+      "name": "Ledger Token",
+      "rarity": "Uncommon",
+      "cost": 6,
+      "trigger": {
+        "type": "ON_WAVE_FIRE",
+        "oncePerTurn": true
+      },
+      "heads": {
+        "label": "+1 Mult per $5 banked",
+        "addMultPerFiveBanked": 100
+      },
+      "tails": {
+        "label": "+$2",
+        "addMoney": 2
+      }
+    },
+    {
       "id": "high_rollers_doubloon",
       "name": "High-Roller's Doubloon",
       "rarity": "Rare",
@@ -235,12 +458,12 @@
         ]
       },
       "heads": {
-        "label": "x1.25 Mult",
-        "xMult": 125
-      },
-      "tails": {
         "label": "+18 Pips",
         "addPips": 18
+      },
+      "tails": {
+        "label": "x1.25 Mult",
+        "xMult": 125
       }
     },
     {
@@ -252,12 +475,12 @@
         "type": "DOUBLE"
       },
       "heads": {
-        "label": "x1.5 Mult",
-        "xMult": 150
-      },
-      "tails": {
         "label": "+8 Mult",
         "addMult": 800
+      },
+      "tails": {
+        "label": "x1.5 Mult",
+        "xMult": 150
       }
     },
     {
@@ -277,15 +500,81 @@
         "xMult": 150,
         "addPips": 50
       }
+    },
+    {
+      "id": "titans_crown",
+      "name": "Titan's Crown",
+      "rarity": "Rare",
+      "cost": 8,
+      "trigger": {
+        "type": "TILE_PIP_SUM_MIN",
+        "minSum": 10
+      },
+      "heads": {
+        "label": "+40 Pips & +4 Mult",
+        "addPips": 40,
+        "addMult": 400
+      },
+      "tails": {
+        "label": "x1.4 Mult",
+        "xMult": 140
+      }
+    },
+    {
+      "id": "minters_stamp",
+      "name": "Minter's Stamp",
+      "rarity": "Rare",
+      "cost": 8,
+      "trigger": {
+        "type": "ON_WAVE_FIRE_PER_MODIFIED_COIN",
+        "oncePerTurn": true
+      },
+      "heads": {
+        "label": "x1.25 Mult per Modified Coin",
+        "xMultPerUnit": 125
+      },
+      "tails": {
+        "label": "+5 Mult & +25 Pips per Modified Coin",
+        "addMultPerUnit": 500,
+        "addPipsPerUnit": 25
+      }
+    },
+    {
+      "id": "forge_medallion",
+      "name": "Forge Medallion",
+      "rarity": "Rare",
+      "cost": 8,
+      "trigger": {
+        "type": "SCALING_ALL_FIVES_OR_LOOP",
+        "permanentAddMultPerTrigger": 200,
+        "oncePerTurn": true
+      },
+      "heads": {
+        "label": "Apply stored Mult & double growth this turn",
+        "applyStoredMult": true,
+        "doubleGrowthThisTurn": true
+      },
+      "tails": {
+        "label": "Apply stored Mult & x1.25 Mult",
+        "applyStoredMult": true,
+        "xMult": 125
+      }
     }
   ],
   "coinModifiers": [
     {
       "id": "weighted",
-      "name": "Weighted",
+      "name": "Weighted (Heads)",
       "cost": 4,
       "headsChance": 0.75,
       "description": "Shifts flip odds to 75/25 in favor of Heads."
+    },
+    {
+      "id": "weighted_tails",
+      "name": "Weighted (Tails)",
+      "cost": 4,
+      "headsChance": 0.25,
+      "description": "Shifts flip odds to 75/25 in favor of Tails."
     },
     {
       "id": "double_headed",
@@ -295,11 +584,25 @@
       "description": "Copies Heads effect onto both sides (100% Heads)."
     },
     {
+      "id": "double_tailed",
+      "name": "Double-Tailed",
+      "cost": 7,
+      "headsChance": 0.0,
+      "description": "Copies Tails effect onto both sides (100% Tails)."
+    },
+    {
       "id": "magnetic",
       "name": "Magnetic",
       "cost": 5,
       "copyLeftCoin": true,
       "description": "Lands on the same face as the Coin immediately to its left."
+    },
+    {
+      "id": "polarized",
+      "name": "Polarized",
+      "cost": 5,
+      "invertLeftCoin": true,
+      "description": "Lands on the opposite face of the Coin immediately to its left."
     },
     {
       "id": "cracked",
@@ -583,6 +886,13 @@
       "name": "Sleight of Hand",
       "cost": 10,
       "effect": "+1 Discard per Round permanently."
+    },
+    {
+      "id": "double_mint",
+      "name": "Double Mint",
+      "cost": 10,
+      "maxCoinCopies": 2,
+      "effect": "Owned Coins can appear again in the Shop and Mint Grab Bags (up to 2 copies per Coin)."
     }
   ]
 }

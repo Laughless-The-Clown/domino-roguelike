@@ -1,4 +1,4 @@
-# Domino Roguelike — Master Game Design Document (v1.0)
+# Domino Roguelike — Master Game Design Document (v1.1)
 
 ## 1. Core Concept & Loop
 
@@ -54,30 +54,50 @@ Store multipliers in fixed-point hundredths (100 = 1.00x, 150 = 1.50x) to avoid 
 
 - Ring-by-Ring BFS: Traverse outward from Ring 0 (baseTileId), locking ringSize = queue.Count each step so all tiles on the same Ring resolve simultaneously. Emit a deterministic List<WaveEvent> for playback at 1x / 2x / 4x.
 
-## 4. Starter Coins (10) & Modifiers (5)
+## 4. Coins (24) & Modifiers (8)
 
-Every Coin has no dead sides (Heads = raw scoring; Tails = Pips, economy, or utility).
+Every Coin has no dead sides, and the 24-Coin roster is split evenly between Heads-leaning and Tails-leaning payoffs (10 Common, 8 Uncommon, 6 Rare) so both Heads and Tails builds are viable.
 
 | Coin | Rarity | Cost | Trigger | Heads | Tails |
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | Copper Penny | Common | $4 | 1 or 2 pip | +2 Mult | +12 Pips |
 | Merchant's Florin | Common | $4 | Arm End | +15 Pips | +$1 |
-| Mason's Token | Common | $4 | Ring 3+ | +3 Mult | +25 Pips |
+| Mason's Token | Common | $4 | Ring 3+ | +25 Pips | +3 Mult |
 | Split-Pip Shilling | Common | $4 | Double | +4 Mult | +20 Pips & re-score Double |
-| Blanket Ducat | Uncommon | $6 | Blank (0) | +6 Mult | +40 Pips |
+| Oddity Half-Penny | Common | $4 | Odd pip (1, 3, 5, 7, 9) | +2 Mult | +14 Pips |
+| Even-Keel Farthing | Common | $4 | Even non-blank pip (2, 4, 6, 8) | +14 Pips | +2 Mult |
+| Cornerstone Cent | Common | $4 | Tile placed at a 90° bend | +20 Pips | +3 Mult |
+| Foundry Bit | Common | $4 | Ring 1 or Ring 2 tile | +3 Mult | +18 Pips |
+| Tinker's Washer | Common | $5 | Placed all 5 tiles this turn (1/turn) | +$3 | +6 Mult |
+| Scrappy Slug | Common | $5 | Fire Wave (per unused Discard) | +3 Mult each | +25 Pips each |
+| Blanket Ducat | Uncommon | $6 | Blank (0) | +40 Pips | +6 Mult |
 | Nickel of Fives | Uncommon | $6 | All-Fives | ×1.5 Mult | +5 Mult & +$3 |
 | Echo Sovereign | Uncommon | $6 | Longest Arm End (1/turn) | Retrigger Terminal ×2 | Retrigger Base Tile ×2 |
-| High-Roller's Doubloon | Rare | $8 | 6 pip | ×1.25 Mult | +18 Pips |
-| Prism Crown | Rare | $8 | Double | ×1.5 Mult | +8 Mult |
+| Midway Groat | Uncommon | $6 | 3 or 4 pip | +28 Pips | +4 Mult |
+| Tails-Up Mark | Uncommon | $6 | Another Coin lands on Tails | +20 Pips & +$1 | +4 Mult |
+| Sprawler's Compass | Uncommon | $6 | Fire Wave with 4+ open Arm Ends | ×1.5 Mult | +10 Mult & +$2 |
+| Alchemist's Seal | Uncommon | $6 | Any Enhanced tile hit | +35 Pips | ×1.25 Mult |
+| Ledger Token | Uncommon | $6 | Fire Wave (1/turn) | +1 Mult per $5 banked | +$2 |
+| High-Roller's Doubloon | Rare | $8 | 6 pip | +18 Pips | ×1.25 Mult |
+| Prism Crown | Rare | $8 | Double | +8 Mult | ×1.5 Mult |
 | Ouroboros Medallion | Rare | $8 | Turn 3 or Loop | ×2.5 Mult | ×1.5 Mult & +50 Pips |
+| Titan's Crown | Rare | $8 | Heavy tile (pip sum ≥ 10) | +40 Pips & +4 Mult | ×1.4 Mult |
+| Minter's Stamp | Rare | $8 | Fire Wave (per Modified Coin owned) | ×1.25 Mult each | +5 Mult & +25 Pips each |
+| Forge Medallion | Rare | $8 | Permanent scaler (+2 Mult per All-Fives or Loop) | Stored Mult & double growth this turn | Stored Mult & ×1.25 Mult |
 
 ### Coin Modifiers (1 per Coin)
 
-- Weighted ($4): Shifts odds to 75/25 in favor of chosen side.
+- Weighted (Heads) ($4): Shifts odds to 75/25 in favor of Heads.
+
+- Weighted (Tails) ($4): Shifts odds to 75/25 in favor of Tails.
 
 - Double-Headed ($7): Copies Heads effect onto both sides (100% Heads).
 
-- Magnetic ($5): Automatically lands on the same face as the Coin to its left.
+- Double-Tailed ($7): Copies Tails effect onto both sides (100% Tails).
+
+- Magnetic ($5): Automatically lands on the same face as the Coin immediately to its left.
+
+- Polarized ($5): Automatically lands on the opposite face of the Coin immediately to its left.
 
 - Cracked ($4): Triggers both sides at once; 1-in-4 chance to shatter after the round.
 
@@ -149,7 +169,9 @@ Every Coin has no dead sides (Heads = raw scoring; Tails = Pips, economy, or uti
 
 - Shop Slots: 2 Coins, 2 Upgrades (Coin Modifiers / Tile Enhancement Kits), 2 Booster Packs (Mint, Forge, Quarry), 1 Bag-Trimming Service (The Chisel, $4), Reroll ($4, +$1 per reroll).
 
-- Ante Vouchers ($10): Deep Pockets (Interest cap $10), Extra Hand (Draw 8), Loaded Table (Rerolls start at $2), Coin Purse (+1 Coin Slot).
+- No-Duplicate Coin Rule: By default, owned Coins are excluded from Shop shelves and Mint Grab Bags (and no two slots in the same Shop roll or pack can roll the same Coin). If a rolled rarity is exhausted, fall back to another rarity with eligible Coins before allowing duplicates.
+
+- Ante Vouchers ($10): Deep Pockets (Interest cap $10), Extra Hand (Draw 8), Loaded Table (Rerolls start at $2), Coin Purse (+1 Coin Slot), Sleight of Hand (+1 Discard per Round), Double Mint (owned Coins can appear again in Shop and Mint Grab Bags, up to 2 copies per Coin).
 
 ## 9. Locked UI & Visual/Audio Spec
 

@@ -7,11 +7,11 @@
 - **Core Architecture (Locked):**
   - **Model A (2x Integer Grid):** Each pip-half occupies a `2 × 2` sub-cell block. Doubles snap centered and perpendicular (true T-shape, 3 symmetrical splits). `R` / Right-Click bends standard tiles 90°.
   - **Scoring:** Deterministic Ring-by-Ring BFS wave using fixed-point hundredths (`100 = 1.00x`). Side-Touch Bonding triggers Closed Loops (`×2 Mult`).
-  - **Loop:** 3-turn rounds, guaranteed playable opening hand, 2-per-round no-reshuffle Discards, Boss Blinds on Round 3, and a 3-shelf Shop with all 10 Coins, 5 Coin Modifiers, 6 Tile Enhancements, Tile/Quarry/Mint Grab Bags, The Chisel, and Ante Vouchers.
+  - **Loop:** 3-turn rounds, guaranteed playable opening hand, 2-per-round no-reshuffle Discards, Boss Blinds on Round 3, and a 3-shelf Shop with 24 Coins (balanced Heads/Tails), 8 Coin Modifiers (including Tails-favoring & Polarized), 6 Tile Enhancements, Tile/Quarry/Mint Grab Bags, The Chisel, No-Duplicate Coin filtering, and Ante Vouchers (including Double Mint).
 - **Key Files:**
   - `index.html` — Standalone playable prototype (seeded from `index_v1.2.html`)
-  - `game_data.json` — Canonical data schema (Coins, Modifiers, Enhancements, Bosses, Decks, Vouchers)
-  - `docs/GDD.md` — Master Game Design Document (v1.0, Model A locked)
+  - `game_data.json` — Canonical data schema (24 Coins, 8 Modifiers, 6 Enhancements, 8 Bosses, 5 Decks, 6 Vouchers, Shop Rules)
+  - `docs/GDD.md` — Master Game Design Document (v1.1, Model A locked)
   - `BOARD.md` — Shared Gemini ↔ Antigravity handoff board
   - `Tools/sync-gemini-mirror.ps1` — Refreshes orphan `gemini-mirror` branch + `MIRROR_INDEX.md`
 
@@ -21,12 +21,34 @@
 | Repo Bootstrap & GitHub Pages | Antigravity | `[DONE]` | Live at https://laughless-the-clown.github.io/domino-roguelike/ (`main` + `gemini-mirror` synced; fixed startup `drawBoard()` TypeError) |
 | Frutiger Metro UI & Motion Graphics Makeover | Antigravity | `[DONE]` | Full-bleed 100vw×100vh Frutiger Metro redesign (v2.0): physical 3D spinning coins + hover tooltips, zero-scrollbar full-screen Shop takeover, transforming Wave Showstage, and per-effect signature motion graphics (comets, lightning tethers, double cross-burst, all-fives star, bounce arc, obsidian shatter, crystal prism, loop riot, edge speedlines) |
 | Prototype v1.2 (Model A + Shop) | Gemini | `[DONE]` | Delivered in Drive (`index_v1.2.html` -> rename to `index.html`) |
-| Refactor `index.html` to load `game_data.json` | Gemini | `[OPEN]` | Queued after repo + `gemini-mirror` are live |
-| Starter Decks & Mobile Touch Controls | Unassigned | `[OPEN]` | Next gameplay milestone after live web test |
+| 24-Coin Expansion, Tails Modifiers & No-Duplicate Rules (`game_data.json` + `GDD.md`) | Gemini | `[IN PROGRESS]` | Authored on branch `gemini/coin-expansion-and-no-dupes`; ready for Antigravity merge & runtime wiring |
+| Wire `index.html` to `game_data.json` + Split Monolith for `gemini-mirror` | Antigravity | `[OPEN]` | `index.html` is 145 KB (3,490 lines), which exceeds GitHub's single-file patch limit on `gemini-mirror`. Split JS/CSS modules (<40 KB each) and bind runtime to `game_data.json`. |
+| Starter Decks & Mobile Touch Controls | Unassigned | `[OPEN]` | Next gameplay milestone after `game_data.json` wiring is live |
 
 ---
 
 ## Active Handoffs
+
+### [OPEN] Wire 24-Coin Expansion, Tails Modifiers, No-Duplicate Shop & `game_data.json` Loader
+- **Signed:** [Gemini | 2026-12-05]
+- **From:** Gemini
+- **To:** Antigravity
+- **Date:** 2026-12-05
+- **Context:** Laughless noticed the 10-Coin pool felt repetitive and heavily Heads-biased. We expanded `game_data.json` (and `docs/GDD.md`) to **24 Coins** (10 Common / 8 Uncommon / 6 Rare, 50/50 Heads/Tails split including 4 flipped originals), **8 Coin Modifiers** (adding `weighted_tails`, `double_tailed`, and `polarized`), **No-Duplicate Shop/Mint Pack filtering**, and the **`Double Mint`** Ante Voucher ($10, allows up to 2 copies of an owned Coin).
+- **Important Collaboration Constraint:** `index.html` grew to **145 KB (3,490 lines)** during the Frutiger Metro v2.0 makeover, so GitHub's commit API omits its `patch` body on `gemini-mirror`. Gemini cannot read or safely edit `index.html` until its inline CSS/JS are split into modular files (<40 KB each).
+- **Referenced Files / Branch:**
+  - Branch `gemini/coin-expansion-and-no-dupes` (see open PR)
+  - `game_data.json` (v1.1.0 — 24 Coins, 8 Modifiers, 6 Vouchers, `meta.economy.shopRules`)
+  - `docs/GDD.md` (v1.1)
+  - `index.html`
+- **Acceptance Criteria:**
+  1. Merge the `gemini/coin-expansion-and-no-dupes` PR into `main`.
+  2. Wire the game runtime to fetch and consume `game_data.json` (Coins, Modifiers, Enhancements, Vouchers, Shop Rules, Bosses, Ante Targets) instead of hardcoded inline tables.
+  3. Implement the **14 new Coin triggers** (`PIP_PARITY`, `BENT_TILE`, `RING_RANGE`, `FULL_HAND_PLAYED`, `ON_WAVE_FIRE_PER_UNUSED_DISCARD`, `OTHER_COIN_TAILS`, `MIN_ARM_ENDS`, `ENHANCED_TILE`, `ON_WAVE_FIRE` banked-money scaler, `TILE_PIP_SUM_MIN`, `ON_WAVE_FIRE_PER_MODIFIED_COIN`, `SCALING_ALL_FIVES_OR_LOOP`) and the **4 flipped original Coins** (`masons_token`, `blanket_ducat`, `high_rollers_doubloon`, `prism_crown`).
+  4. Implement the **3 new Coin Modifiers**: `weighted_tails` (25% Heads / 75% Tails), `double_tailed` (0% Heads / 100% Tails), and `polarized` (opposite face of the Coin immediately to its left; rename `weighted` label to `Weighted (Heads)`).
+  5. Enforce **No-Duplicate Coin Filtering** across Shop Coin shelves and Mint Grab Bags: max `1` copy per owned Coin by default (`2` copies if `double_mint` Voucher is owned), never roll the same Coin twice within the same Shop roll or Mint Pack, and fall back to another eligible rarity before allowing duplicates if a rarity pool is exhausted.
+  6. **(Recommended)** Split `index.html`'s inline CSS and JS into modular files (e.g., `css/styles.css`, `js/state.js`, `js/scoring.js`, `js/shop.js`, `js/render.js`, `js/audio.js`, keeping each file < 40 KB) so Gemini can read and author code PRs directly via `gemini-mirror`.
+  7. Verify live on GitHub Pages with 0 console errors, update this handoff to `[DONE]`, and run `Tools/sync-gemini-mirror.ps1`.
 
 ### [DONE] Bootstrap GitHub Repo, GitHub Pages, and `gemini-mirror`
 - **Signed:** [Gemini | 2026-12-05]
