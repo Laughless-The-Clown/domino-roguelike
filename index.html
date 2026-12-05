@@ -1,0 +1,1839 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Domino Roguelike — Prototype v1.2 (Remodeled Shop, All 10 Coins & Tile Grab Bags)</title>
+<style>
+  :root {
+    --bg: #0f1720;
+    --panel: #16212e;
+    --panel-border: #263649;
+    --felt: #132a24;
+    --text: #e8eef5;
+    --muted: #8fa3b8;
+    --gold: #f5b942;
+    --blue: #4ea8de;
+    --red: #ef476f;
+    --magenta: #e040fb;
+    --green: #06d6a0;
+    --purple: #b57bff;
+    --ivory: #f7f3e8;
+    --ivory-edge: #d8ceb8;
+    --pip: #1b2430;
+  }
+  * { box-sizing: border-box; user-select: none; }
+  body {
+    margin: 0; padding: 0; background: var(--bg); color: var(--text);
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    height: 100vh; display: flex; flex-direction: column; overflow: hidden;
+  }
+
+  /* Top Coin Tray */
+  #top-bar {
+    height: 94px; background: var(--panel); border-bottom: 1px solid var(--panel-border);
+    display: flex; align-items: center; justify-content: space-between; padding: 8px 16px; gap: 12px;
+  }
+  #coin-tray { display: flex; gap: 8px; align-items: center; flex: 1; overflow-x: auto; }
+  .coin-slot {
+    width: 146px; min-width: 136px; height: 76px; border-radius: 10px; background: #101924;
+    border: 1px dashed #2e4157; display: flex; flex-direction: column;
+    justify-content: center; align-items: center; padding: 6px; position: relative;
+    transition: transform 0.2s, border-color 0.2s, box-shadow 0.2s;
+  }
+  .coin-slot.filled { border-style: solid; background: #1b2838; cursor: default; }
+  .coin-slot.common { border-color: #6c8aa6; }
+  .coin-slot.uncommon { border-color: #06d6a0; }
+  .coin-slot.rare { border-color: #f5b942; }
+  .coin-slot.apply-target { cursor: pointer; box-shadow: 0 0 14px var(--gold); border-color: var(--gold); }
+  .coin-slot.flipping { transform: translateY(-10px) scale(1.08); box-shadow: 0 0 18px var(--gold); }
+  .coin-slot.hit-heads { box-shadow: 0 0 16px var(--red); border-color: var(--red); }
+  .coin-slot.hit-tails { box-shadow: 0 0 16px var(--blue); border-color: var(--blue); }
+  .coin-slot.hit-both { box-shadow: 0 0 18px var(--magenta); border-color: var(--magenta); }
+  .coin-name { font-size: 11px; font-weight: 700; text-align: center; line-height: 1.15; }
+  .coin-trig { font-size: 9.5px; color: var(--muted); text-align: center; margin-top: 2px; }
+  .coin-fx { font-size: 9.5px; margin-top: 3px; text-align: center; line-height: 1.15; }
+  .coin-fx .h { color: #ff7b9c; font-weight: 600; }
+  .coin-fx .t { color: #7cc4fa; font-weight: 600; }
+  .coin-badge {
+    position: absolute; top: -6px; right: -6px; font-size: 8.5px; font-weight: 800;
+    padding: 2px 5px; border-radius: 6px; background: var(--gold); color: #111;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.4);
+  }
+  .coin-badge.mag { background: #5ce1e6; color: #091d22; }
+  .coin-badge.crk { background: #ef476f; color: #fff; }
+  .coin-badge.gld { background: #ffd166; color: #241a02; }
+  .top-controls { display: flex; gap: 8px; }
+  button {
+    background: #233447; color: var(--text); border: 1px solid #354c66;
+    border-radius: 8px; padding: 8px 12px; font-size: 12px; font-weight: 600;
+    cursor: pointer; transition: background 0.15s, transform 0.1s;
+  }
+  button:hover:not(:disabled) { background: #2d435b; }
+  button:active:not(:disabled) { transform: scale(0.97); }
+  button:disabled { opacity: 0.42; cursor: not-allowed; }
+  button.primary { background: var(--green); color: #082019; border-color: #05b586; }
+  button.primary:hover:not(:disabled) { background: #1de4af; }
+  button.danger { background: var(--red); color: #fff; border-color: #d6325b; }
+  button.gold { background: var(--gold); color: #1b1404; border-color: #d99f2b; }
+  button.purple { background: var(--purple); color: #190929; border-color: #9a57f5; }
+
+  /* Main Area */
+  #main { flex: 1; display: flex; min-height: 0; position: relative; }
+  #sidebar {
+    width: 244px; background: var(--panel); border-right: 1px solid var(--panel-border);
+    padding: 12px; display: flex; flex-direction: column; gap: 10px; overflow-y: auto;
+  }
+  .card {
+    background: #101924; border: 1px solid var(--panel-border); border-radius: 10px; padding: 10px;
+  }
+  .blind-header { display: flex; justify-content: space-between; align-items: center; font-weight: 700; font-size: 13px; }
+  .boss-banner {
+    margin-top: 6px; padding: 6px 8px; border-radius: 6px; background: rgba(239,71,111,0.16);
+    border: 1px solid var(--red); font-size: 11px; color: #ff9bb3;
+  }
+  .progress-wrap { height: 10px; background: #1e2d3d; border-radius: 6px; overflow: hidden; margin: 8px 0 4px; }
+  .progress-fill { height: 100%; background: linear-gradient(90deg, var(--blue), var(--green)); width: 0%; transition: width 0.3s; }
+  .score-row { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); }
+  .score-row strong { color: var(--text); font-size: 14px; }
+
+  .equation { display: flex; align-items: center; justify-content: center; gap: 8px; padding: 8px 0; }
+  .eq-box {
+    flex: 1; text-align: center; padding: 8px 6px; border-radius: 8px; font-weight: 800; font-size: 18px;
+  }
+  .eq-pips { background: rgba(78,168,222,0.18); border: 1px solid var(--blue); color: #8ad0ff; }
+  .eq-mult { background: rgba(239,71,111,0.18); border: 1px solid var(--red); color: #ff8aa6; }
+
+  .stat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; font-size: 12px; }
+  .stat-item { background: #152231; border-radius: 6px; padding: 6px 8px; }
+  .stat-label { font-size: 10px; color: var(--muted); }
+  .stat-val { font-size: 14px; font-weight: 700; margin-top: 2px; }
+  .stat-val.money { color: var(--gold); }
+  .stat-val.fives-ok { color: var(--green); }
+
+  #log {
+    flex: 1; min-height: 80px; font-size: 11px; color: var(--muted);
+    overflow-y: auto; display: flex; flex-direction: column; gap: 3px;
+  }
+  #log div { padding: 2px 0; border-bottom: 1px solid rgba(255,255,255,0.04); }
+
+  #board-wrap { flex: 1; position: relative; background: radial-gradient(circle at center, #18362e 0%, #0d1d19 100%); overflow: hidden; }
+  canvas { display: block; width: 100%; height: 100%; }
+  #hint-pill {
+    position: absolute; top: 10px; left: 50%; transform: translateX(-50%);
+    background: rgba(15,23,32,0.88); border: 1px solid var(--panel-border);
+    padding: 5px 12px; border-radius: 20px; font-size: 12px; color: var(--muted); pointer-events: none;
+  }
+
+  /* Bottom Hand Tray */
+  #bottom-bar {
+    height: 126px; background: var(--panel); border-top: 1px solid var(--panel-border);
+    display: flex; align-items: center; justify-content: space-between; padding: 8px 16px; gap: 14px;
+  }
+  #hand-tray { display: flex; gap: 9px; align-items: center; flex: 1; justify-content: center; overflow-x: auto; padding: 6px 0; }
+  .hand-tile {
+    width: 56px; min-width: 56px; height: 100px; border-radius: 8px; background: var(--ivory);
+    border: 2px solid var(--ivory-edge); display: flex; flex-direction: column;
+    position: relative; cursor: pointer; transition: transform 0.15s, box-shadow 0.15s, opacity 0.15s;
+    box-shadow: 0 4px 8px rgba(0,0,0,0.4);
+  }
+  .hand-tile.playable { box-shadow: 0 0 12px rgba(6,214,160,0.55); border-color: var(--green); }
+  .hand-tile.unplayable { opacity: 0.48; }
+  .hand-tile.selected { transform: translateY(-10px) scale(1.06); box-shadow: 0 0 16px var(--gold); border-color: var(--gold); opacity: 1; }
+  .hand-tile.discard-sel { transform: translateY(-10px); box-shadow: 0 0 16px var(--red); border-color: var(--red); opacity: 1; }
+  .hand-tile.enh-gold_inlaid { box-shadow: 0 0 12px var(--gold); border-color: var(--gold); }
+  .hand-tile.enh-crystal { box-shadow: 0 0 12px #5ce1e6; border-color: #5ce1e6; }
+  .hand-tile.enh-obsidian { background: #2c303a; border-color: #6b7280; }
+  .hand-tile.enh-bounce { border-color: #06d6a0; }
+  .hand-tile.enh-wild_pip { border-color: #c77dff; }
+  .hand-tile.enh-charged { box-shadow: 0 0 12px #ff9f1c; border-color: #ff9f1c; }
+  .enh-tag {
+    position: absolute; top: -8px; left: 50%; transform: translateX(-50%);
+    font-size: 8.5px; font-weight: 800; padding: 1px 5px; border-radius: 4px;
+    background: #111; color: var(--gold); white-space: nowrap; z-index: 2;
+  }
+  .hand-actions { display: flex; flex-direction: column; gap: 6px; min-width: 150px; }
+
+  /* === REMODELED SHOP OVERLAY === */
+  #overlay {
+    position: absolute; inset: 0; background: rgba(8,13,20,0.90);
+    display: none; align-items: center; justify-content: center; z-index: 20; padding: 14px;
+  }
+  #overlay.show { display: flex; }
+  .shop-modal {
+    width: 900px; max-width: 98%; max-height: 96%; overflow-y: auto;
+    background: linear-gradient(180deg, #182534 0%, #111a24 100%);
+    border: 2px solid #2e4359; border-radius: 16px;
+    padding: 16px 20px; display: flex; flex-direction: column; gap: 12px;
+    box-shadow: 0 18px 48px rgba(0,0,0,0.65);
+  }
+  .shop-top-header {
+    display: flex; justify-content: space-between; align-items: center;
+    border-bottom: 1px solid #26384c; padding-bottom: 10px;
+  }
+  .shop-title { font-size: 20px; font-weight: 800; letter-spacing: 0.4px; display: flex; align-items: center; gap: 10px; }
+  .bank-pill {
+    background: rgba(245,185,66,0.16); border: 1px solid var(--gold); color: var(--gold);
+    padding: 5px 12px; border-radius: 20px; font-size: 15px; font-weight: 800;
+  }
+  .payout-receipt {
+    display: flex; gap: 14px; flex-wrap: wrap; align-items: center; justify-content: space-between;
+    background: #0d151e; border: 1px solid #243447; border-radius: 10px; padding: 8px 14px; font-size: 12px;
+  }
+  .shelf {
+    background: #0f1822; border: 1px solid #233345; border-radius: 12px; padding: 10px 12px;
+    display: flex; flex-direction: column; gap: 8px;
+  }
+  .shelf-header {
+    display: flex; justify-content: space-between; align-items: center;
+    font-size: 11px; font-weight: 800; letter-spacing: 0.8px; text-transform: uppercase; color: var(--muted);
+  }
+  .shelf-row-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+  .shelf-row-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  @media (max-width: 820px) {
+    .shelf-row-4, .shelf-row-3 { grid-template-columns: repeat(2, 1fr); }
+  }
+
+  /* Tactile Coin & Upgrade Cards */
+  .item-card {
+    background: #172332; border: 1px solid #2c4057; border-radius: 10px;
+    padding: 10px; display: flex; flex-direction: column; justify-content: space-between; gap: 8px;
+    position: relative; transition: transform 0.15s, border-color 0.15s;
+  }
+  .item-card:hover { transform: translateY(-2px); border-color: #466485; }
+  .item-card.common { border-top: 3px solid #6c8aa6; }
+  .item-card.uncommon { border-top: 3px solid var(--green); }
+  .item-card.rare { border-top: 3px solid var(--gold); }
+  .item-card.upgrade { border-top: 3px solid var(--purple); }
+  .item-card.bag {
+    background: linear-gradient(145deg, #1b2839 0%, #131c28 100%);
+    border: 1px solid #3c5470; border-top: 3px solid var(--gold);
+  }
+  .item-card.bag.mint { border-top-color: var(--blue); }
+  .item-card.bag.forge { border-top-color: var(--purple); }
+  .item-card.voucher { border-top: 3px solid var(--red); background: #1c1926; }
+  .item-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 6px; }
+  .item-name { font-weight: 800; font-size: 12.5px; line-height: 1.2; }
+  .item-tag {
+    font-size: 9px; font-weight: 800; padding: 2px 5px; border-radius: 4px;
+    background: rgba(255,255,255,0.08); color: var(--muted); white-space: nowrap;
+  }
+  .item-desc { font-size: 11px; color: var(--muted); line-height: 1.3; }
+  .coin-emblem {
+    width: 34px; height: 34px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+    font-weight: 900; font-size: 14px; border: 2px solid var(--gold); background: rgba(245,185,66,0.14); color: var(--gold);
+    flex-shrink: 0;
+  }
+  .bag-emblem {
+    font-size: 20px; width: 34px; height: 34px; border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    background: rgba(245,185,66,0.14); border: 1px solid rgba(245,185,66,0.4); flex-shrink: 0;
+  }
+
+  /* Grab Bag Opening Modal */
+  .pack-reveal {
+    display: flex; flex-direction: column; align-items: center; gap: 14px; padding: 8px 4px;
+  }
+  .pick-tiles { display: flex; gap: 14px; justify-content: center; flex-wrap: wrap; padding: 8px; }
+  .draft-tile-wrap {
+    display: flex; flex-direction: column; align-items: center; gap: 6px;
+    background: #101924; border: 1px solid #293c52; border-radius: 10px; padding: 10px 12px;
+    cursor: pointer; transition: transform 0.15s, border-color 0.15s, box-shadow 0.15s;
+  }
+  .draft-tile-wrap:hover { transform: translateY(-4px); border-color: var(--gold); box-shadow: 0 0 14px rgba(245,185,66,0.35); }
+  .draft-tile-wrap.picked { border-color: var(--green); box-shadow: 0 0 16px rgba(6,214,160,0.45); }
+  .draft-meta { font-size: 10px; color: var(--muted); text-align: center; max-width: 96px; }
+  .shop-footer {
+    display: flex; justify-content: space-between; align-items: center; gap: 10px;
+    border-top: 1px solid #26384c; padding-top: 10px;
+  }
+</style>
+</head>
+<body>
+
+<div id="top-bar">
+  <div id="coin-tray"></div>
+  <div class="top-controls">
+    <button id="btn-speed">Speed: 1x</button>
+    <button id="btn-center">Center (Space)</button>
+    <button id="btn-new" class="danger">New Run</button>
+  </div>
+</div>
+
+<div id="main">
+  <div id="sidebar">
+    <div class="card">
+      <div class="blind-header">
+        <span id="lbl-blind">Ante 1 · Small Blind</span>
+        <span id="lbl-turn">Turn 1/3</span>
+      </div>
+      <div id="boss-banner" class="boss-banner" style="display:none;"></div>
+      <div class="progress-wrap"><div id="prog-fill" class="progress-fill"></div></div>
+      <div class="score-row">
+        <span>Round Score</span>
+        <span><strong id="lbl-score">0</strong> / <span id="lbl-target">1,000</span></span>
+      </div>
+    </div>
+
+    <div class="card">
+      <div style="font-size:11px;color:var(--muted);text-align:center;">LIVE WAVE EQUATION</div>
+      <div class="equation">
+        <div id="eq-pips" class="eq-box eq-pips">0</div>
+        <div style="font-weight:800;color:var(--muted);">×</div>
+        <div id="eq-mult" class="eq-box eq-mult">1.00</div>
+      </div>
+    </div>
+
+    <div class="stat-grid">
+      <div class="stat-item"><div class="stat-label">Placements</div><div id="lbl-place" class="stat-val">5 / 5</div></div>
+      <div class="stat-item"><div class="stat-label">Money</div><div id="lbl-money" class="stat-val money">$4</div></div>
+      <div class="stat-item"><div class="stat-label">Discards Left</div><div id="lbl-discards" class="stat-val">2 / 2</div></div>
+      <div class="stat-item"><div class="stat-label">Bag Remaining</div><div id="lbl-bag" class="stat-val">20</div></div>
+      <div class="stat-item" style="grid-column:span 2;">
+        <div class="stat-label">Exposed Arm-End Sum (All-Fives = +5 Mult)</div>
+        <div id="lbl-fives" class="stat-val">0</div>
+      </div>
+    </div>
+
+    <div class="card" style="flex:1;display:flex;flex-direction:column;min-height:110px;">
+      <div style="font-size:11px;color:var(--muted);margin-bottom:4px;">WAVE LOG</div>
+      <div id="log"></div>
+    </div>
+  </div>
+
+  <div id="board-wrap">
+    <canvas id="board"></canvas>
+    <div id="hint-pill">Model A (2x Grid): Doubles snap centered T-style (3 splits). Press R to bend standard tiles 90°.</div>
+
+    <div id="overlay">
+      <div class="shop-modal" id="modal-body"></div>
+    </div>
+  </div>
+</div>
+
+<div id="bottom-bar">
+  <div class="hand-actions">
+    <button id="btn-rotate">Bend 90° (R)</button>
+    <button id="btn-discard">Discard Mode (2)</button>
+  </div>
+  <div id="hand-tray"></div>
+  <div class="hand-actions">
+    <button id="btn-fire" class="primary">Fire Wave</button>
+    <button id="btn-confirm-discard" class="danger" style="display:none;">Confirm Discard (0/3)</button>
+  </div>
+</div>
+
+<script>
+// === CANONICAL GAME DATA (v1.2 — Full 10 Coins, 5 Modifiers, 6 Enhancements, Grab Bags, Vouchers) ===
+const ANTE_TARGETS = [
+  { ante: 1, small: 1000, big: 1500, boss: 2000 },
+  { ante: 2, small: 3000, big: 4500, boss: 6000 },
+  { ante: 3, small: 8500, big: 12500, boss: 17000 },
+  { ante: 4, small: 25000, big: 37500, boss: 50000 },
+  { ante: 5, small: 75000, big: 110000, boss: 150000 },
+  { ante: 6, small: 220000, big: 330000, boss: 450000 },
+  { ante: 7, small: 650000, big: 950000, boss: 1300000 },
+  { ante: 8, small: 1800000, big: 2700000, boss: 3600000 }
+];
+
+const COIN_POOL = [
+  { id: 'copper_penny', name: 'Copper Penny', icon: '¢', rarity: 'Common', cost: 4, trigger: '1 or 2 pip', headsText: '+2 Mult', tailsText: '+12 Pips' },
+  { id: 'merchants_florin', name: "Merchant's Florin", icon: 'ƒ', rarity: 'Common', cost: 4, trigger: 'Arm End', headsText: '+15 Pips', tailsText: '+$1' },
+  { id: 'masons_token', name: "Mason's Token", icon: '▲', rarity: 'Common', cost: 4, trigger: 'Ring 3+', headsText: '+3 Mult', tailsText: '+25 Pips' },
+  { id: 'split_pip_shilling', name: 'Split-Pip Shilling', icon: '❖', rarity: 'Common', cost: 4, trigger: 'Double', headsText: '+4 Mult', tailsText: '+20P & Re-score' },
+  { id: 'blanket_ducat', name: 'Blanket Ducat', icon: '◎', rarity: 'Uncommon', cost: 6, trigger: 'Blank (0)', headsText: '+6 Mult', tailsText: '+40 Pips' },
+  { id: 'nickel_of_fives', name: 'Nickel of Fives', icon: '5', rarity: 'Uncommon', cost: 6, trigger: 'All-Fives', headsText: 'x1.5 Mult', tailsText: '+5M & +$3' },
+  { id: 'echo_sovereign', name: 'Echo Sovereign', icon: '◈', rarity: 'Uncommon', cost: 6, trigger: 'Longest End (1/T)', headsText: 'Retrig End ×2', tailsText: 'Retrig Base ×2' },
+  { id: 'high_rollers_doubloon', name: "High-Roller's Doubloon", icon: '6', rarity: 'Rare', cost: 8, trigger: '6 pip', headsText: 'x1.25 Mult', tailsText: '+18 Pips' },
+  { id: 'prism_crown', name: 'Prism Crown', icon: '♛', rarity: 'Rare', cost: 8, trigger: 'Double', headsText: 'x1.5 Mult', tailsText: '+8 Mult' },
+  { id: 'ouroboros_medallion', name: 'Ouroboros Medallion', icon: '∞', rarity: 'Rare', cost: 8, trigger: 'Turn 3 / Loop', headsText: 'x2.5 Mult', tailsText: 'x1.5M & +50P' }
+];
+
+const COIN_MODIFIERS = [
+  { id: 'weighted', name: 'Weighted', cost: 4, badge: '75% H', badgeCls: '', desc: 'Shifts odds to 75/25 in favor of Heads.' },
+  { id: 'double_headed', name: 'Double-Headed', cost: 7, badge: '100% H', badgeCls: '', desc: 'Copies Heads onto both sides (100% Heads).' },
+  { id: 'magnetic', name: 'Magnetic', cost: 5, badge: 'MAG', badgeCls: 'mag', desc: 'Automatically matches the face of the Coin to its left.' },
+  { id: 'cracked', name: 'Cracked', cost: 4, badge: 'BOTH', badgeCls: 'crk', desc: 'Triggers BOTH sides; 1-in-4 shatter after round.' },
+  { id: 'gilded', name: 'Gilded', cost: 5, badge: '+$1', badgeCls: 'gld', desc: 'Generates +$1 every time this Coin flips.' }
+];
+
+const ENHANCEMENTS = [
+  { id: 'gold_inlaid', name: 'Gold-Inlaid Kit', cost: 4, desc: '+$2 whenever the scoring wave passes through.' },
+  { id: 'obsidian', name: 'Obsidian Kit', cost: 4, desc: '+40 Pips & +4 Mult, stops wave past it.' },
+  { id: 'crystal', name: 'Crystal Kit', cost: 5, desc: 'x1.5 Mult when hit (1-in-4 shatter after Turn 3).' },
+  { id: 'bounce', name: 'Bounce Kit', cost: 5, desc: 'At Arm End, reflects wave back to re-score parent.' },
+  { id: 'wild_pip', name: 'Wild-Pip Kit', cost: 5, desc: 'Converts pipB into a Wild (★) matching any number.' },
+  { id: 'charged', name: 'Charged Kit', cost: 5, desc: 'Forces a random Coin to flip immediately when hit.' }
+];
+
+const VOUCHERS = [
+  { id: 'deep_pockets', name: 'Deep Pockets', cost: 10, desc: 'Raises Interest cap from $5 to $10 ($50 banked).' },
+  { id: 'extra_hand', name: 'Extra Hand', cost: 10, desc: 'Draw up to 8 tiles per turn instead of 7.' },
+  { id: 'loaded_table', name: 'Loaded Table', cost: 10, desc: 'Shop rerolls start at $2 instead of $4.' },
+  { id: 'coin_purse', name: 'Coin Purse', cost: 10, desc: '+1 Coin Slot permanently (up to 6).' },
+  { id: 'sleight_of_hand', name: 'Sleight of Hand', cost: 10, desc: '+1 Discard per Round permanently.' }
+];
+
+const BOSS_BLINDS = [
+  { id: 'bottleneck', name: 'The Bottleneck', desc: 'Wave stops completely after Ring 3.' },
+  { id: 'monolith', name: 'The Monolith', desc: 'Doubles do not split and grant +0 Mult.' },
+  { id: 'counterfeit', name: 'The Counterfeit', desc: 'All Coins are forced to land on Tails.' },
+  { id: 'tarnish', name: 'The Tarnish', desc: 'Each Coin can only trigger once per turn.' },
+  { id: 'anchor', name: 'The Anchor', desc: 'Max 3 tile placements per turn instead of 5.' },
+  { id: 'dampener', name: 'The Dampener', desc: 'Wave loses -1 Mult per Ring past Ring 1.' }
+];
+
+const DIRS = [
+  { dx: 1, dy: 0 },  // 0: East
+  { dx: 0, dy: -1 }, // 1: North
+  { dx: -1, dy: 0 }, // 2: West
+  { dx: 0, dy: 1 }   // 3: South
+];
+
+const AudioFX = (() => {
+  let ctx = null;
+  const scale = [261.63, 293.66, 329.63, 392.00, 440.00, 523.25, 587.33, 659.25, 783.99];
+  function init() { if (!ctx) ctx = new (window.AudioContext || window.webkitAudioContext)(); }
+  function tone(freq, dur, type='sine', vol=0.12) {
+    try {
+      init();
+      const o = ctx.createOscillator(), g = ctx.createGain();
+      o.type = type; o.frequency.value = freq;
+      g.gain.setValueAtTime(vol, ctx.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + dur);
+      o.connect(g); g.connect(ctx.destination);
+      o.start(); o.stop(ctx.currentTime + dur);
+    } catch {}
+  }
+  return {
+    clack(step=0) { tone(180 + step * 22, 0.06, 'triangle', 0.18); },
+    ring(r) { tone(scale[r % scale.length], 0.22, 'sine', 0.14); },
+    coin(heads) { tone(heads ? 880 : 620, 0.14, 'triangle', 0.12); },
+    loop() { tone(140, 0.35, 'sawtooth', 0.12); tone(523.25, 0.35, 'sine', 0.14); },
+    bagOpen() { tone(330, 0.08, 'triangle', 0.14); setTimeout(() => tone(523, 0.14, 'sine', 0.14), 70); }
+  };
+})();
+
+// === 2x INTEGER GRID HELPERS (MODEL A) ===
+function subCellsOfHalf(cx, cy) {
+  return [
+    { x: cx - 1, y: cy - 1 }, { x: cx, y: cy - 1 },
+    { x: cx - 1, y: cy     }, { x: cx, y: cy     }
+  ];
+}
+function isHalfFree(cx, cy) {
+  for (const sc of subCellsOfHalf(cx, cy)) {
+    if (state.subGrid.has(`${sc.x},${sc.y}`)) return false;
+  }
+  return true;
+}
+function occupyHalf(cx, cy, nodeId, pip) {
+  for (const sc of subCellsOfHalf(cx, cy)) {
+    state.subGrid.set(`${sc.x},${sc.y}`, { nodeId, pip });
+  }
+}
+
+// === GAME STATE ===
+let nextTileUid = 100;
+let state = {};
+let animState = { running: false, activeRing: -1, popups: [], loopFlash: 0 };
+let camera = { x: 0, y: 0, zoom: 1, dragging: false, lastX: 0, lastY: 0 };
+let hoveredSocketIdx = -1;
+let rotateOffset = 0;
+
+const canvas = document.getElementById('board');
+const ctx = canvas.getContext('2d');
+
+function createDeck() {
+  const deck = [];
+  let uid = 1;
+  for (let a = 0; a <= 6; a++) {
+    for (let b = a; b <= 6; b++) {
+      deck.push({ uid: uid++, pipA: a, pipB: b, enhancement: 'none' });
+    }
+  }
+  return deck;
+}
+
+function shuffle(arr) {
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
+
+function cloneCoin(template, preModId = 'none') {
+  const c = {
+    ...template,
+    instanceId: Math.random().toString(36).slice(2, 8),
+    modifier: preModId,
+    headsChance: preModId === 'double_headed' ? 1.0 : preModId === 'weighted' ? 0.75 : 0.5,
+    lastFace: null
+  };
+  return c;
+}
+
+function startNewRun() {
+  state = {
+    ante: 1,
+    blindIndex: 0,
+    activeBoss: null,
+    money: 4,
+    speed: 1,
+    maxCoinSlots: 5,
+    handSize: 7,
+    maxDiscards: 2,
+    interestCap: 5,
+    rerollBaseCost: 4,
+    ownedVouchers: [],
+    anteVoucher: null,
+    masterBag: createDeck(),
+    coins: [cloneCoin(COIN_POOL[0]), cloneCoin(COIN_POOL[3])],
+    shop: null,
+    pendingModifier: null
+  };
+  rollAnteVoucher();
+  startBlind();
+}
+
+function rollAnteVoucher() {
+  const avail = VOUCHERS.filter(v => !state.ownedVouchers.includes(v.id));
+  state.anteVoucher = avail.length > 0 ? { ...avail[Math.floor(Math.random() * avail.length)], sold: false } : null;
+}
+
+function getTargetScore(ante, blindIdx) {
+  const row = ANTE_TARGETS[Math.min(ante - 1, ANTE_TARGETS.length - 1)];
+  return blindIdx === 0 ? row.small : blindIdx === 1 ? row.big : row.boss;
+}
+
+function startBlind() {
+  state.activeBoss = state.blindIndex === 2 ? BOSS_BLINDS[Math.floor(Math.random() * BOSS_BLINDS.length)] : null;
+  state.targetScore = getTargetScore(state.ante, state.blindIndex);
+  state.turn = 1;
+  state.maxPlacements = state.activeBoss?.id === 'anchor' ? 3 : 5;
+  state.placementsLeft = state.maxPlacements;
+  state.discardsLeft = state.maxDiscards;
+  state.discardMode = false;
+  state.selectedDiscardUids = [];
+  state.roundScore = 0;
+  state.livePips = 0;
+  state.liveMult = 100;
+  state.boardNodes = [];
+  state.subGrid = new Map();
+  state.openSockets = [];
+  state.selectedHandUid = null;
+  state.shop = null;
+  state.pendingModifier = null;
+
+  const pool = state.masterBag.map(t => ({ ...t }));
+  const baseIdx = pool.findIndex(t => t.pipA === 3 && t.pipB === 3);
+  const baseTile = baseIdx >= 0 ? pool.splice(baseIdx, 1)[0] : { uid: 999, pipA: 3, pipB: 3, enhancement: 'none' };
+  state.bag = shuffle(pool);
+  state.discardPile = [];
+  state.hand = [];
+
+  const baseNode = {
+    id: 0, uid: baseTile.uid, pipA: 3, pipB: 3, isDouble: true,
+    enhancement: baseTile.enhancement,
+    cells: [{ x: 0, y: -1, pip: 3 }, { x: 0, y: 1, pip: 3 }],
+    neighbors: [], ring: 0
+  };
+  state.boardNodes.push(baseNode);
+  occupyHalf(0, -1, 0, 3);
+  occupyHalf(0, 1, 0, 3);
+
+  state.openSockets = [
+    { parentId: 0, x:  2, y:  0, dir: 0, reqPip: 3 },
+    { parentId: 0, x: -2, y:  0, dir: 2, reqPip: 3 },
+    { parentId: 0, x:  0, y: -3, dir: 1, reqPip: 3 },
+    { parentId: 0, x:  0, y:  3, dir: 3, reqPip: 3 }
+  ];
+
+  drawToHand(state.handSize);
+  ensureOpeningHandPlayable();
+
+  document.getElementById('overlay').classList.remove('show');
+  clearLog();
+  addLog(`Started Ante ${state.ante} ${['Small','Big','Boss'][state.blindIndex]} Blind (Target: ${state.targetScore.toLocaleString()})`);
+  if (state.activeBoss) addLog(`Boss Debuff: ${state.activeBoss.name} — ${state.activeBoss.desc}`);
+
+  autoSelectPlayable();
+  centerCamera();
+  renderAll();
+}
+
+function drawToHand(targetSize) {
+  while (state.hand.length < targetSize && state.bag.length > 0) {
+    state.hand.push(state.bag.pop());
+  }
+}
+
+function ensureOpeningHandPlayable() {
+  const hasMatch = state.hand.some(t => t.pipA === 3 || t.pipB === 3 || t.enhancement === 'wild_pip');
+  if (hasMatch) return;
+  const bagIdx = state.bag.findIndex(t => t.pipA === 3 || t.pipB === 3 || t.enhancement === 'wild_pip');
+  if (bagIdx >= 0 && state.hand.length > 0) {
+    const swapOut = state.hand[0];
+    state.hand[0] = state.bag[bagIdx];
+    state.bag[bagIdx] = swapOut;
+    shuffle(state.bag);
+  }
+}
+
+// High-pip matching: 7 (Lucky) connects to 6, 7, or Wild; 8 & 9 connect to self or Wild
+function pipsMatch(incoming, required) {
+  if (incoming === -1 || required === -1) return true;
+  if (incoming === required) return true;
+  if ((incoming === 7 && required === 6) || (incoming === 6 && required === 7)) return true;
+  return false;
+}
+function getTilePips(t) {
+  return [t.pipA, t.enhancement === 'wild_pip' ? -1 : t.pipB];
+}
+
+function getLegalPlacements(tile, socket) {
+  const [pA, pB] = getTilePips(tile);
+  const isDouble = (pA === pB && pA >= 0);
+  const allowSplit = isDouble && state.activeBoss?.id !== 'monolith';
+
+  if (allowSplit) {
+    if (!pipsMatch(pA, socket.reqPip)) return [];
+    const perpDir = (socket.dir + 1) % 4;
+    const pVec = DIRS[perpDir];
+    const c1 = { x: socket.x + pVec.dx, y: socket.y + pVec.dy, pip: pA };
+    const c2 = { x: socket.x - pVec.dx, y: socket.y - pVec.dy, pip: pB };
+    if (isHalfFree(c1.x, c1.y) && isHalfFree(c2.x, c2.y)) {
+      return [{ c1, c2, dir: socket.dir, perpDir, isDouble: true, isCenteredT: true }];
+    }
+    return [];
+  }
+
+  const orientations = [];
+  if (pipsMatch(pA, socket.reqPip)) orientations.push({ near: pA, far: pB });
+  if (pA !== pB && pipsMatch(pB, socket.reqPip)) orientations.push({ near: pB, far: pA });
+  if (orientations.length === 0) return [];
+
+  const dirList = [socket.dir, (socket.dir + 1) % 4, (socket.dir + 3) % 4];
+  const results = [];
+  for (const ori of orientations) {
+    for (const d of dirList) {
+      const c1 = { x: socket.x, y: socket.y, pip: ori.near };
+      const c2 = { x: socket.x + 2 * DIRS[d].dx, y: socket.y + 2 * DIRS[d].dy, pip: ori.far };
+      if (isHalfFree(c1.x, c1.y) && isHalfFree(c2.x, c2.y)) {
+        results.push({ c1, c2, dir: d, isDouble, isCenteredT: false });
+      }
+    }
+  }
+  return results;
+}
+
+function isTilePlayable(tile) {
+  if (state.placementsLeft <= 0 || animState.running) return false;
+  return state.openSockets.some(s => getLegalPlacements(tile, s).length > 0);
+}
+
+function autoSelectPlayable() {
+  if (state.discardMode) return;
+  const current = state.hand.find(t => t.uid === state.selectedHandUid);
+  if (current && isTilePlayable(current)) return;
+  const next = state.hand.find(t => isTilePlayable(t));
+  state.selectedHandUid = next ? next.uid : null;
+  rotateOffset = 0;
+}
+
+function findSideTouchBonds(cells, parentId) {
+  const bonds = new Set();
+  for (const c of cells) {
+    for (const sc of subCellsOfHalf(c.x, c.y)) {
+      for (const d of DIRS) {
+        const hit = state.subGrid.get(`${sc.x + d.dx},${sc.y + d.dy}`);
+        if (hit && hit.nodeId !== parentId) {
+          if (pipsMatch(c.pip, hit.pip)) bonds.add(hit.nodeId);
+        }
+      }
+    }
+  }
+  return [...bonds];
+}
+
+function placeTileOnSocket(socketIdx) {
+  if (animState.running || state.placementsLeft <= 0 || state.discardMode) return;
+  const tile = state.hand.find(t => t.uid === state.selectedHandUid);
+  if (!tile) return;
+  const socket = state.openSockets[socketIdx];
+  const legal = getLegalPlacements(tile, socket);
+  if (legal.length === 0) return;
+
+  const chosen = legal[rotateOffset % legal.length];
+  const newId = state.boardNodes.length;
+  const countsAsDouble = chosen.isDouble || chosen.c1.pip === 9 || chosen.c2.pip === 9;
+  const node = {
+    id: newId, uid: tile.uid, pipA: chosen.c1.pip, pipB: chosen.c2.pip,
+    isDouble: countsAsDouble, physicalDouble: chosen.isDouble, enhancement: tile.enhancement,
+    cells: [chosen.c1, chosen.c2], neighbors: [socket.parentId], ring: 0
+  };
+
+  state.boardNodes[socket.parentId].neighbors.push(newId);
+  const bonds = findSideTouchBonds(node.cells, socket.parentId);
+  for (const bId of bonds) {
+    if (!node.neighbors.includes(bId)) {
+      node.neighbors.push(bId);
+      state.boardNodes[bId].neighbors.push(newId);
+    }
+  }
+
+  state.boardNodes.push(node);
+  occupyHalf(chosen.c1.x, chosen.c1.y, newId, chosen.c1.pip);
+  occupyHalf(chosen.c2.x, chosen.c2.y, newId, chosen.c2.pip);
+
+  state.openSockets = state.openSockets.filter((s, idx) =>
+    idx !== socketIdx && isHalfFree(s.x, s.y)
+  );
+
+  const addSock = (x, y, dir, reqPip) => {
+    if (isHalfFree(x, y) && !state.openSockets.some(s => s.x === x && s.y === y)) {
+      state.openSockets.push({ parentId: newId, x, y, dir, reqPip });
+    }
+  };
+
+  if (chosen.isCenteredT) {
+    const fwd = DIRS[chosen.dir];
+    const p1Dir = chosen.perpDir;
+    const p2Dir = (chosen.perpDir + 2) % 4;
+    addSock(socket.x + 2 * fwd.dx, socket.y + 2 * fwd.dy, chosen.dir, chosen.c1.pip);
+    addSock(chosen.c1.x + 2 * DIRS[p1Dir].dx, chosen.c1.y + 2 * DIRS[p1Dir].dy, p1Dir, chosen.c1.pip);
+    addSock(chosen.c2.x + 2 * DIRS[p2Dir].dx, chosen.c2.y + 2 * DIRS[p2Dir].dy, p2Dir, chosen.c2.pip);
+  } else {
+    const fwd = DIRS[chosen.dir];
+    addSock(chosen.c2.x + 2 * fwd.dx, chosen.c2.y + 2 * fwd.dy, chosen.dir, chosen.c2.pip);
+  }
+
+  state.hand = state.hand.filter(t => t.uid !== tile.uid);
+  state.placementsLeft--;
+  AudioFX.clack(state.maxPlacements - state.placementsLeft);
+
+  if (bonds.length > 0) addLog(`Side-Touch Bond formed! Closed Loop ready (×2 Mult).`);
+  autoSelectPlayable();
+  renderAll();
+}
+
+function getExposedArmEndSum() {
+  let sum = 0;
+  for (const n of state.boardNodes) {
+    if (n.id === 0) continue;
+    if (n.neighbors.length <= 1) {
+      const p = n.cells[1].pip;
+      if (p > 0) sum += p;
+    }
+  }
+  return sum;
+}
+
+// === RING-BY-RING BFS SCORING WAVE ===
+async function fireWave() {
+  if (animState.running) return;
+  animState.running = true;
+  state.discardMode = false;
+  state.selectedDiscardUids = [];
+  state.livePips = 0;
+  state.liveMult = 100;
+  const delay = () => new Promise(r => setTimeout(r, 340 / state.speed));
+
+  const visited = new Set([0]);
+  const parent = new Map([[0, -1]]);
+  let frontier = [0];
+  let ring = 0;
+  let maxRing = 0;
+  let loopTriggered = false;
+  const coinsUsedThisTurn = new Set();
+  const armEndNodes = [];
+
+  addLog(`--- Turn ${state.turn} Wave Fired ---`);
+
+  while (frontier.length > 0) {
+    if (state.activeBoss?.id === 'bottleneck' && ring > 3) {
+      addLog(`The Bottleneck stops the wave after Ring 3!`);
+      break;
+    }
+    animState.activeRing = ring;
+    maxRing = ring;
+    AudioFX.ring(ring);
+
+    if (state.activeBoss?.id === 'dampener' && ring > 1) {
+      state.liveMult = Math.max(100, state.liveMult - 100);
+    }
+
+    const nextFrontier = [];
+    for (const id of frontier) {
+      const node = state.boardNodes[id];
+      node.ring = ring;
+      await scoreTile(node, coinsUsedThisTurn);
+
+      if (node.isDouble && state.activeBoss?.id !== 'monolith') {
+        state.liveMult += 200;
+        spawnPopup(node, '+2 Mult', '#f5b942');
+      }
+
+      await triggerCoinsForTile(node, ring, coinsUsedThisTurn);
+
+      if (node.enhancement === 'obsidian') {
+        armEndNodes.push(node);
+        continue;
+      }
+
+      let children = 0;
+      for (const nb of node.neighbors) {
+        if (nb === parent.get(id)) continue;
+        if (visited.has(nb)) {
+          if (!loopTriggered) {
+            loopTriggered = true;
+            state.liveMult = Math.floor((state.liveMult * 200) / 100);
+            animState.loopFlash = 24;
+            AudioFX.loop();
+            spawnPopup(node, 'LOOP ×2!', '#e040fb');
+            addLog(`Closed Loop triggered! ×2 Mult`);
+            await triggerCoinsForEvent('LOOP', node, ring, coinsUsedThisTurn);
+          }
+        } else {
+          visited.add(nb);
+          parent.set(nb, id);
+          nextFrontier.push(nb);
+          children++;
+        }
+      }
+
+      if (children === 0 && id !== 0) {
+        armEndNodes.push(node);
+        // Heavy 8 Capstone Bonus
+        if (node.cells[1].pip === 8) {
+          state.liveMult += 300;
+          spawnPopup(node, 'HEAVY 8 +3M', '#f5b942');
+        }
+        await triggerCoinsForEvent('ARM_END', node, ring, coinsUsedThisTurn);
+        if (node.enhancement === 'bounce' && parent.get(id) >= 0) {
+          const prev = state.boardNodes[parent.get(id)];
+          await scoreTile(prev, coinsUsedThisTurn);
+          spawnPopup(prev, 'BOUNCE!', '#06d6a0');
+        }
+      }
+    }
+
+    renderAll();
+    await delay();
+    frontier = nextFrontier;
+    ring++;
+  }
+
+  // Echo Sovereign: Longest Arm End (once per turn)
+  if (armEndNodes.length > 0) {
+    const longestEnd = armEndNodes.reduce((a, b) => (b.ring > a.ring ? b : a), armEndNodes[0]);
+    await triggerCoinsForEvent('LONGEST_ARM_END', longestEnd, longestEnd.ring, coinsUsedThisTurn);
+  }
+
+  if (maxRing > 0) {
+    state.liveMult += maxRing * 100;
+    addLog(`Ring Depth (${maxRing}): +${maxRing} Mult`);
+  }
+  const fivesSum = getExposedArmEndSum();
+  if (fivesSum > 0 && fivesSum % 5 === 0) {
+    state.liveMult += 500;
+    addLog(`All-Fives Terminal (${fivesSum}): +5 Mult`);
+    await triggerCoinsForEvent('ALL_FIVES', state.boardNodes[0], maxRing, coinsUsedThisTurn);
+  }
+  if (state.turn === 3) {
+    await triggerCoinsForEvent('TURN_3', state.boardNodes[0], maxRing, coinsUsedThisTurn);
+  }
+
+  const turnScore = Math.floor((state.livePips * state.liveMult) / 100);
+  state.roundScore += turnScore;
+  addLog(`Turn ${state.turn} Score: ${state.livePips} × ${(state.liveMult/100).toFixed(2)} = ${turnScore.toLocaleString()}`);
+  animState.activeRing = -1;
+  animState.running = false;
+  renderAll();
+
+  if (state.roundScore >= state.targetScore) {
+    handleEndOfRoundShatters();
+    openShop();
+  } else if (state.turn >= 3) {
+    handleEndOfRoundShatters();
+    openGameOver();
+  } else {
+    state.turn++;
+    state.placementsLeft = state.maxPlacements;
+    drawToHand(state.handSize);
+    autoSelectPlayable();
+    renderAll();
+  }
+}
+
+async function scoreTile(node, usedSet) {
+  const p = (node.pipA > 0 ? node.pipA : 0) + (node.pipB > 0 ? node.pipB : 0);
+  state.livePips += p;
+  spawnPopup(node, `+${p}`, '#4ea8de');
+  if (node.enhancement === 'gold_inlaid') {
+    state.money += 2;
+    spawnPopup(node, '+$2', '#f5b942');
+  } else if (node.enhancement === 'obsidian') {
+    state.livePips += 40;
+    state.liveMult += 400;
+    spawnPopup(node, '+40P +4M', '#9ca3af');
+  } else if (node.enhancement === 'crystal') {
+    state.liveMult = Math.floor((state.liveMult * 150) / 100);
+    spawnPopup(node, '×1.5', '#5ce1e6');
+  } else if (node.enhancement === 'charged' && state.coins.length > 0) {
+    const randIdx = Math.floor(Math.random() * state.coins.length);
+    spawnPopup(node, 'CHARGED!', '#ff9f1c');
+    await flipCoin(randIdx, node, usedSet);
+  }
+}
+
+async function triggerCoinsForTile(node, ring, usedSet) {
+  for (let i = 0; i < state.coins.length; i++) {
+    const coin = state.coins[i];
+    if (state.activeBoss?.id === 'tarnish' && usedSet.has(coin.instanceId)) continue;
+    let match = false;
+    if (coin.id === 'copper_penny' && ([1,2].includes(node.pipA) || [1,2].includes(node.pipB))) match = true;
+    if (coin.id === 'masons_token' && ring >= 3) match = true;
+    if ((coin.id === 'split_pip_shilling' || coin.id === 'prism_crown') && node.isDouble) match = true;
+    if (coin.id === 'blanket_ducat' && (node.pipA === 0 || node.pipB === 0)) match = true;
+    if (coin.id === 'high_rollers_doubloon' && (node.pipA === 6 || node.pipB === 6)) match = true;
+    if (match) await flipCoin(i, node, usedSet);
+  }
+}
+
+async function triggerCoinsForEvent(evt, node, ring, usedSet) {
+  for (let i = 0; i < state.coins.length; i++) {
+    const coin = state.coins[i];
+    if (state.activeBoss?.id === 'tarnish' && usedSet.has(coin.instanceId)) continue;
+    let match = false;
+    if (evt === 'ARM_END' && coin.id === 'merchants_florin') match = true;
+    if (evt === 'ALL_FIVES' && coin.id === 'nickel_of_fives') match = true;
+    if (evt === 'LONGEST_ARM_END' && coin.id === 'echo_sovereign') match = true;
+    if ((evt === 'LOOP' || evt === 'TURN_3') && coin.id === 'ouroboros_medallion') match = true;
+    if (match) await flipCoin(i, node, usedSet);
+  }
+}
+
+async function flipCoin(coinIdx, node, usedSet) {
+  const coin = state.coins[coinIdx];
+  usedSet.add(coin.instanceId);
+  const forceTails = state.activeBoss?.id === 'counterfeit';
+
+  let triggerH = false, triggerT = false;
+  if (coin.modifier === 'cracked') {
+    triggerH = true; triggerT = true;
+    coin.lastFace = 'B';
+  } else if (coin.modifier === 'magnetic' && coinIdx > 0 && state.coins[coinIdx - 1].lastFace) {
+    const leftFace = state.coins[coinIdx - 1].lastFace;
+    triggerH = leftFace === 'H' || leftFace === 'B';
+    triggerT = leftFace === 'T';
+    coin.lastFace = triggerH ? 'H' : 'T';
+  } else {
+    const isHeads = forceTails ? false : (Math.random() < coin.headsChance);
+    triggerH = isHeads; triggerT = !isHeads;
+    coin.lastFace = isHeads ? 'H' : 'T';
+  }
+
+  if (coin.modifier === 'gilded') {
+    state.money += 1;
+  }
+
+  AudioFX.coin(triggerH);
+
+  // Apply Heads & Tails effects
+  if (triggerH) {
+    if (coin.id === 'copper_penny') state.liveMult += 200;
+    if (coin.id === 'merchants_florin') state.livePips += 15;
+    if (coin.id === 'masons_token') state.liveMult += 300;
+    if (coin.id === 'split_pip_shilling') state.liveMult += 400;
+    if (coin.id === 'blanket_ducat') state.liveMult += 600;
+    if (coin.id === 'nickel_of_fives') state.liveMult = Math.floor(state.liveMult * 150 / 100);
+    if (coin.id === 'echo_sovereign') {
+      const p = (node.pipA > 0 ? node.pipA : 0) + (node.pipB > 0 ? node.pipB : 0);
+      state.livePips += p * 2;
+      spawnPopup(node, `ECHO +${p*2}`, '#06d6a0');
+    }
+    if (coin.id === 'high_rollers_doubloon') state.liveMult = Math.floor(state.liveMult * 125 / 100);
+    if (coin.id === 'prism_crown') state.liveMult = Math.floor(state.liveMult * 150 / 100);
+    if (coin.id === 'ouroboros_medallion') state.liveMult = Math.floor(state.liveMult * 250 / 100);
+  }
+  if (triggerT) {
+    if (coin.id === 'copper_penny') state.livePips += 12;
+    if (coin.id === 'merchants_florin') state.money += 1;
+    if (coin.id === 'masons_token') state.livePips += 25;
+    if (coin.id === 'split_pip_shilling') {
+      const p = (node.pipA > 0 ? node.pipA : 0) + (node.pipB > 0 ? node.pipB : 0);
+      state.livePips += 20 + p;
+    }
+    if (coin.id === 'blanket_ducat') state.livePips += 40;
+    if (coin.id === 'nickel_of_fives') { state.liveMult += 500; state.money += 3; }
+    if (coin.id === 'echo_sovereign') {
+      const base = state.boardNodes[0];
+      state.livePips += 12;
+      spawnPopup(base, 'BASE ECHO +12', '#4ea8de');
+    }
+    if (coin.id === 'high_rollers_doubloon') state.livePips += 18;
+    if (coin.id === 'prism_crown') state.liveMult += 800;
+    if (coin.id === 'ouroboros_medallion') { state.liveMult = Math.floor(state.liveMult * 150 / 100); state.livePips += 50; }
+  }
+
+  renderCoins(coin.instanceId);
+  updateScoreUI();
+  await new Promise(r => setTimeout(r, 165 / state.speed));
+}
+
+function handleEndOfRoundShatters() {
+  for (const node of state.boardNodes) {
+    if (node.enhancement === 'crystal' && Math.random() < 0.25) {
+      state.masterBag = state.masterBag.filter(t => t.uid !== node.uid);
+      addLog(`Crystal tile (${node.pipA}-${node.pipB}) shattered permanently!`);
+    }
+  }
+  state.coins = state.coins.filter(c => {
+    if (c.modifier === 'cracked' && Math.random() < 0.25) {
+      addLog(`Cracked Coin (${c.name}) shattered after the round!`);
+      return false;
+    }
+    return true;
+  });
+}
+
+// === REMODELED SHOP & TILE GRAB BAGS ===
+function openShop() {
+  const blindPay = [3, 4, 5][state.blindIndex];
+  const unusedTurns = Math.max(0, 3 - state.turn);
+  const earlyPay = unusedTurns * 2;
+  const interest = Math.min(state.interestCap, Math.floor(state.money / 5));
+  const totalPay = blindPay + earlyPay + interest;
+  state.money += totalPay;
+
+  state.shop = {
+    payout: { blindPay, earlyPay, interest, totalPay },
+    rerollCost: state.rerollBaseCost,
+    chiselUsed: false,
+    activeModalView: null // null | 'pick_enh' | 'chisel' | 'grab_bag' | 'mint_bag'
+  };
+  rollMainStock();
+  rollGrabBags();
+  renderShop();
+  renderCoins();
+  updateScoreUI();
+  document.getElementById('overlay').classList.add('show');
+}
+
+function rollMainStock() {
+  const shuffledCoins = shuffle([...COIN_POOL]);
+  const mod = COIN_MODIFIERS[Math.floor(Math.random() * COIN_MODIFIERS.length)];
+  const enh = ENHANCEMENTS[Math.floor(Math.random() * ENHANCEMENTS.length)];
+  state.shop.coins = [
+    { ...shuffledCoins[0], sold: false },
+    { ...shuffledCoins[1], sold: false }
+  ];
+  state.shop.mod = { ...mod, sold: false };
+  state.shop.enh = { ...enh, sold: false };
+}
+
+function rollGrabBags() {
+  // Always stock 1 Tile Grab Bag (Standard/Jumbo/Mega) + 1 Coin Mint Bag + 1 Quarry High-Pip Bag
+  const tierRoll = Math.random();
+  const tileBag = tierRoll < 0.5
+    ? { id: 'tile_std', kind: 'tile_bag', name: 'Tile Grab Bag', icon: '🎒', cost: 4, choices: 3, picks: 1, desc: 'Rip open 3 random enhanced dominoes. Pick 1 to add to your bag.' }
+    : tierRoll < 0.85
+    ? { id: 'tile_jmb', kind: 'tile_bag', name: 'Jumbo Tile Grab Bag', icon: '🎒', cost: 6, choices: 5, picks: 1, desc: 'Rip open 5 random enhanced dominoes. Pick 1 to add to your bag.' }
+    : { id: 'tile_mga', kind: 'tile_bag', name: 'Mega Tile Grab Bag', icon: '🎒', cost: 8, choices: 5, picks: 2, desc: 'Rip open 5 random enhanced dominoes. Pick 2 to add to your bag.' };
+
+  const quarryBag = {
+    id: 'quarry_bag', kind: 'quarry_bag', name: 'Quarry High-Pip Bag', icon: '💎', cost: 6, choices: 3, picks: 1,
+    desc: 'Draft rare 7 (Lucky), 8 (Heavy), or 9 (Crown) tiles & Double-Sevens.'
+  };
+  const mintBag = {
+    id: 'mint_bag', kind: 'mint_bag', name: 'Coin Mint Grab Bag', icon: '🪙', cost: 5, choices: 3, picks: 1,
+    desc: 'Pick 1 of 3 Coins (35% chance to arrive pre-modified!).'
+  };
+
+  state.shop.bags = [
+    { ...tileBag, sold: false },
+    { ...quarryBag, sold: false },
+    { ...mintBag, sold: false }
+  ];
+}
+
+function generateGrabBagTiles(bag) {
+  const out = [];
+  const enhIds = ['none', 'gold_inlaid', 'crystal', 'obsidian', 'bounce', 'wild_pip', 'charged'];
+  for (let i = 0; i < bag.choices; i++) {
+    let pipA, pipB, enh;
+    if (bag.kind === 'quarry_bag') {
+      if (Math.random() < 0.25) {
+        pipA = 7; pipB = 7; // Double-Seven!
+      } else {
+        pipA = [3, 4, 5, 6][Math.floor(Math.random() * 4)];
+        pipB = [7, 8, 9][Math.floor(Math.random() * 3)];
+      }
+      enh = Math.random() < 0.45 ? enhIds[1 + Math.floor(Math.random() * (enhIds.length - 1))] : 'none';
+    } else {
+      pipA = Math.floor(Math.random() * 7);
+      pipB = Math.floor(Math.random() * 7);
+      enh = Math.random() < 0.78 ? enhIds[1 + Math.floor(Math.random() * (enhIds.length - 1))] : 'none';
+    }
+    out.push({ uid: nextTileUid++, pipA, pipB, enhancement: enh });
+  }
+  return out;
+}
+
+function renderShop() {
+  const modal = document.getElementById('modal-body');
+  const p = state.shop.payout;
+  const view = state.shop.activeModalView;
+
+  // Sub-view 1: Apply Tile Enhancement Kit
+  if (view && view.type === 'pick_enh') {
+    modal.innerHTML = `
+      <div class="shop-top-header">
+        <div class="shop-title">Apply ${view.enh.name}</div>
+        <div class="bank-pill">Bank: $${state.money}</div>
+      </div>
+      <div style="font-size:13px;color:var(--muted);">Pick 1 of these 5 tiles from your bag to permanently enhance (${view.enh.desc}):</div>
+      <div class="pick-tiles" id="pick-row"></div>
+    `;
+    const row = document.getElementById('pick-row');
+    for (const t of view.sample) {
+      const wrap = document.createElement('div');
+      wrap.className = 'draft-tile-wrap';
+      wrap.appendChild(createHandTileDOM(t, false));
+      const meta = document.createElement('div');
+      meta.className = 'draft-meta';
+      meta.textContent = `${t.pipA}-${t.pipB}`;
+      wrap.appendChild(meta);
+      wrap.onclick = () => {
+        const real = state.masterBag.find(m => m.uid === t.uid);
+        if (real) real.enhancement = view.enh.id;
+        state.shop.activeModalView = null;
+        renderShop();
+      };
+      row.appendChild(wrap);
+    }
+    return;
+  }
+
+  // Sub-view 2: The Chisel (Shatter 1 tile)
+  if (view && view.type === 'chisel') {
+    modal.innerHTML = `
+      <div class="shop-top-header">
+        <div class="shop-title">The Chisel — Trim Your Bag (${state.masterBag.length} tiles)</div>
+        <button onclick="cancelShopView()">Back</button>
+      </div>
+      <div style="font-size:13px;color:var(--muted);">Pick 1 tile to permanently shatter and remove from your bag (keep your bag lean!):</div>
+      <div class="pick-tiles" id="pick-row"></div>
+    `;
+    const row = document.getElementById('pick-row');
+    for (const t of view.sample) {
+      const wrap = document.createElement('div');
+      wrap.className = 'draft-tile-wrap';
+      wrap.appendChild(createHandTileDOM(t, false));
+      const meta = document.createElement('div');
+      meta.className = 'draft-meta';
+      meta.textContent = `Shatter ${t.pipA}-${t.pipB}`;
+      wrap.appendChild(meta);
+      wrap.onclick = () => {
+        state.masterBag = state.masterBag.filter(m => m.uid !== t.uid);
+        state.shop.activeModalView = null;
+        renderShop();
+      };
+      row.appendChild(wrap);
+    }
+    return;
+  }
+
+  // Sub-view 3: Tile Grab Bag / Quarry Bag Opening
+  if (view && view.type === 'tile_draft') {
+    modal.innerHTML = `
+      <div class="shop-top-header">
+        <div class="shop-title">${view.bag.icon} ${view.bag.name}</div>
+        <span style="color:var(--gold);font-weight:700;">Pick ${view.picksLeft} tile(s) to add to your bag</span>
+      </div>
+      <div class="pack-reveal">
+        <div class="pick-tiles" id="pick-row"></div>
+        <button onclick="cancelShopView()">Skip Remaining</button>
+      </div>
+    `;
+    const row = document.getElementById('pick-row');
+    for (const t of view.options) {
+      const wrap = document.createElement('div');
+      wrap.className = 'draft-tile-wrap';
+      wrap.appendChild(createHandTileDOM(t, false));
+      const meta = document.createElement('div');
+      meta.className = 'draft-meta';
+      const highNote = t.pipA === 7 && t.pipB === 7 ? 'Double-7 Prism'
+        : (t.pipB === 7 ? 'Lucky 7 (matches 6/7)' : t.pipB === 8 ? 'Heavy 8 (+3M End)' : t.pipB === 9 ? 'Crown 9 (Double)' : 'Standard');
+      meta.innerHTML = `<strong>${t.pipA}-${t.pipB}</strong><br>${t.enhancement !== 'none' ? t.enhancement.replace('_',' ') : highNote}`;
+      wrap.appendChild(meta);
+      wrap.onclick = () => {
+        state.masterBag.push(t);
+        view.options = view.options.filter(o => o.uid !== t.uid);
+        view.picksLeft--;
+        if (view.picksLeft <= 0 || view.options.length === 0) state.shop.activeModalView = null;
+        renderShop();
+      };
+      row.appendChild(wrap);
+    }
+    return;
+  }
+
+  // Sub-view 4: Coin Mint Grab Bag Opening
+  if (view && view.type === 'mint_draft') {
+    modal.innerHTML = `
+      <div class="shop-top-header">
+        <div class="shop-title">🪙 Coin Mint Grab Bag</div>
+        <span style="color:var(--gold);font-weight:700;">Pick 1 Coin (Slots: ${state.coins.length}/${state.maxCoinSlots})</span>
+      </div>
+      <div class="shelf-row-3">
+        ${view.options.map((c, idx) => `
+          <div class="item-card ${c.rarity.toLowerCase()}">
+            <div class="item-top">
+              <div class="coin-emblem">${c.icon}</div>
+              <div style="flex:1;">
+                <div class="item-name">${c.name}</div>
+                <div class="item-tag" style="display:inline-block;margin-top:2px;">${c.rarity}${c.preMod !== 'none' ? ' · ' + c.preMod.toUpperCase() : ''}</div>
+              </div>
+            </div>
+            <div class="item-desc"><strong>On ${c.trigger}</strong><br>H: ${c.headsText} · T: ${c.tailsText}</div>
+            <button class="primary" ${state.coins.length >= state.maxCoinSlots ? 'disabled' : ''} onclick="pickMintCoin(${idx})">Take Coin</button>
+          </div>
+        `).join('')}
+      </div>
+      <div style="text-align:center;"><button onclick="cancelShopView()">Skip Pack</button></div>
+    `;
+    return;
+  }
+
+  // Main Remodeled Shop View
+  const v = state.anteVoucher;
+  modal.innerHTML = `
+    <div class="shop-top-header">
+      <div class="shop-title">
+        <span>Between-Round Shop</span>
+        <span style="font-size:12px;color:var(--muted);font-weight:600;">Ante ${state.ante} · Bag: ${state.masterBag.length} tiles</span>
+      </div>
+      <div class="bank-pill">Bank: $${state.money}</div>
+    </div>
+
+    <div class="payout-receipt">
+      <span>Blind Clear: <strong>+$${p.blindPay}</strong></span>
+      <span>Early Clear: <strong>+$${p.earlyPay}</strong></span>
+      <span>Interest (cap $${state.interestCap}): <strong>+$${p.interest}</strong></span>
+      <span style="color:var(--green);">Total Earned: <strong>+$${p.totalPay}</strong></span>
+    </div>
+
+    ${state.pendingModifier ? `<div class="boss-banner" style="border-color:var(--gold);color:var(--gold);background:rgba(245,185,66,0.12);margin-top:0;">Click any Coin in the Top Tray above to apply <strong>${state.pendingModifier.name}</strong> (${state.pendingModifier.desc})!</div>` : ''}
+
+    <!-- SHELF 1: COINS & UPGRADES -->
+    <div class="shelf">
+      <div class="shelf-header">
+        <span>Shelf 1 · Coins & Upgrades (All 10 Coins & 5 Modifiers in Pool)</span>
+        <span>Coin Slots: ${state.coins.length} / ${state.maxCoinSlots}</span>
+      </div>
+      <div class="shelf-row-4">
+        ${state.shop.coins.map((c, i) => `
+          <div class="item-card ${c.rarity.toLowerCase()}">
+            <div class="item-top">
+              <div class="coin-emblem">${c.icon}</div>
+              <div style="flex:1;">
+                <div class="item-name">${c.name}</div>
+                <div class="item-tag" style="display:inline-block;margin-top:2px;">${c.rarity}</div>
+              </div>
+            </div>
+            <div class="item-desc"><strong>On ${c.trigger}</strong><br><span style="color:#ff8aa6;">H: ${c.headsText}</span><br><span style="color:#7cc4fa;">T: ${c.tailsText}</span></div>
+            <button class="gold" ${c.sold || state.money < c.cost || state.coins.length >= state.maxCoinSlots ? 'disabled' : ''} onclick="buyShopCoin(${i})">${c.sold ? 'Sold' : 'Buy $'+c.cost}</button>
+          </div>
+        `).join('')}
+
+        <div class="item-card upgrade">
+          <div class="item-top">
+            <div class="item-name">${state.shop.mod.name}</div>
+            <div class="item-tag">Coin Mod</div>
+          </div>
+          <div class="item-desc">${state.shop.mod.desc}</div>
+          <button class="purple" ${state.shop.mod.sold || state.money < state.shop.mod.cost || state.coins.length === 0 ? 'disabled' : ''} onclick="buyShopMod()">${state.shop.mod.sold ? 'Sold' : 'Buy $'+state.shop.mod.cost}</button>
+        </div>
+
+        <div class="item-card upgrade">
+          <div class="item-top">
+            <div class="item-name">${state.shop.enh.name}</div>
+            <div class="item-tag">Tile Kit</div>
+          </div>
+          <div class="item-desc">${state.shop.enh.desc}</div>
+          <button class="purple" ${state.shop.enh.sold || state.money < state.shop.enh.cost ? 'disabled' : ''} onclick="buyShopEnh()">${state.shop.enh.sold ? 'Sold' : 'Buy $'+state.shop.enh.cost}</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- SHELF 2: TILE GRAB BAGS & MINT PACKS -->
+    <div class="shelf">
+      <div class="shelf-header">
+        <span>Shelf 2 · Tile Grab Bags & Mint Packs</span>
+        <span>Rip open to draft new tiles or rigged coins</span>
+      </div>
+      <div class="shelf-row-3">
+        ${state.shop.bags.map((b, i) => `
+          <div class="item-card bag ${b.kind === 'mint_bag' ? 'mint' : b.kind === 'quarry_bag' ? 'forge' : ''}">
+            <div class="item-top">
+              <div class="bag-emblem">${b.icon}</div>
+              <div style="flex:1;">
+                <div class="item-name">${b.name}</div>
+                <div class="item-tag" style="display:inline-block;margin-top:2px;">Pick ${b.picks} of ${b.choices}</div>
+              </div>
+            </div>
+            <div class="item-desc">${b.desc}</div>
+            <button class="gold" ${b.sold || state.money < b.cost ? 'disabled' : ''} onclick="buyGrabBag(${i})">${b.sold ? 'Opened' : 'Open $'+b.cost}</button>
+          </div>
+        `).join('')}
+      </div>
+    </div>
+
+    <!-- SHELF 3: SERVICES & ANTE VOUCHER -->
+    <div class="shelf">
+      <div class="shelf-header">
+        <span>Shelf 3 · Table Services & Ante Voucher</span>
+      </div>
+      <div class="shelf-row-3">
+        <div class="item-card">
+          <div class="item-top"><div class="item-name">The Chisel</div><div class="item-tag">1 / Shop</div></div>
+          <div class="item-desc">Permanently shatter 1 weak tile from your bag to boost draw consistency.</div>
+          <button ${state.shop.chiselUsed || state.money < 4 || state.masterBag.length <= 12 ? 'disabled' : ''} onclick="buyChisel()">${state.shop.chiselUsed ? 'Used' : 'Trim Tile ($4)'}</button>
+        </div>
+        <div class="item-card">
+          <div class="item-top"><div class="item-name">Reroll Main Stock</div><div class="item-tag">+$1 / use</div></div>
+          <div class="item-desc">Refreshes the 2 Coins, Coin Modifier, and Tile Enhancement Kit on Shelf 1.</div>
+          <button ${state.money < state.shop.rerollCost ? 'disabled' : ''} onclick="rerollShop()">Reroll ($${state.shop.rerollCost})</button>
+        </div>
+        ${v ? `
+          <div class="item-card voucher">
+            <div class="item-top"><div class="item-name">${v.name}</div><div class="item-tag">Voucher</div></div>
+            <div class="item-desc">${v.desc}</div>
+            <button class="danger" ${v.sold || state.money < v.cost ? 'disabled' : ''} onclick="buyVoucher()">${v.sold ? 'Owned' : 'Buy $'+v.cost}</button>
+          </div>
+        ` : `<div class="item-card"><div class="item-name">All Vouchers Owned!</div></div>`}
+      </div>
+    </div>
+
+    <div class="shop-footer">
+      <span style="font-size:12px;color:var(--muted);">Tip: You can also sell owned Coins from the Top Tray for 50% cash.</span>
+      <button class="primary" style="padding:10px 22px;font-size:13px;" onclick="advanceBlind()">Next Blind →</button>
+    </div>
+  `;
+}
+
+window.cancelShopView = () => { state.shop.activeModalView = null; renderShop(); };
+
+window.buyShopCoin = (i) => {
+  const c = state.shop.coins[i];
+  if (c.sold || state.money < c.cost || state.coins.length >= state.maxCoinSlots) return;
+  state.money -= c.cost;
+  c.sold = true;
+  state.coins.push(cloneCoin(c));
+  renderCoins(); renderShop(); updateScoreUI();
+};
+
+window.buyShopMod = () => {
+  const m = state.shop.mod;
+  if (m.sold || state.money < m.cost || state.coins.length === 0) return;
+  state.money -= m.cost;
+  m.sold = true;
+  state.pendingModifier = m;
+  renderCoins(); renderShop(); updateScoreUI();
+};
+
+window.buyShopEnh = () => {
+  const e = state.shop.enh;
+  if (e.sold || state.money < e.cost) return;
+  state.money -= e.cost;
+  e.sold = true;
+  state.shop.activeModalView = { type: 'pick_enh', enh: e, sample: shuffle([...state.masterBag]).slice(0, 5) };
+  renderShop(); updateScoreUI();
+};
+
+window.buyGrabBag = (i) => {
+  const b = state.shop.bags[i];
+  if (b.sold || state.money < b.cost) return;
+  state.money -= b.cost;
+  b.sold = true;
+  AudioFX.bagOpen();
+
+  if (b.kind === 'mint_bag') {
+    const picks = shuffle([...COIN_POOL]).slice(0, b.choices).map(c => {
+      const preMod = Math.random() < 0.35 ? ['weighted', 'gilded', 'magnetic'][Math.floor(Math.random() * 3)] : 'none';
+      return { ...c, preMod };
+    });
+    state.shop.activeModalView = { type: 'mint_draft', bag: b, options: picks };
+  } else {
+    state.shop.activeModalView = {
+      type: 'tile_draft', bag: b, picksLeft: b.picks, options: generateGrabBagTiles(b)
+    };
+  }
+  renderShop(); updateScoreUI();
+};
+
+window.pickMintCoin = (idx) => {
+  const view = state.shop.activeModalView;
+  if (!view || state.coins.length >= state.maxCoinSlots) return;
+  const c = view.options[idx];
+  state.coins.push(cloneCoin(c, c.preMod));
+  state.shop.activeModalView = null;
+  renderCoins(); renderShop(); updateScoreUI();
+};
+
+window.buyChisel = () => {
+  if (state.shop.chiselUsed || state.money < 4 || state.masterBag.length <= 12) return;
+  state.money -= 4;
+  state.shop.chiselUsed = true;
+  state.shop.activeModalView = { type: 'chisel', sample: shuffle([...state.masterBag]).slice(0, 5) };
+  renderShop(); updateScoreUI();
+};
+
+window.buyVoucher = () => {
+  const v = state.anteVoucher;
+  if (!v || v.sold || state.money < v.cost) return;
+  state.money -= v.cost;
+  v.sold = true;
+  state.ownedVouchers.push(v.id);
+  if (v.id === 'deep_pockets') state.interestCap = 10;
+  if (v.id === 'extra_hand') state.handSize = 8;
+  if (v.id === 'loaded_table') { state.rerollBaseCost = 2; state.shop.rerollCost = Math.min(state.shop.rerollCost, 2); }
+  if (v.id === 'coin_purse') state.maxCoinSlots = Math.min(6, state.maxCoinSlots + 1);
+  if (v.id === 'sleight_of_hand') state.maxDiscards += 1;
+  renderCoins(); renderShop(); updateScoreUI();
+};
+
+window.rerollShop = () => {
+  if (state.money < state.shop.rerollCost) return;
+  state.money -= state.shop.rerollCost;
+  state.shop.rerollCost++;
+  rollMainStock();
+  renderShop(); updateScoreUI();
+};
+
+window.advanceBlind = () => {
+  state.pendingModifier = null;
+  state.blindIndex++;
+  if (state.blindIndex > 2) {
+    state.blindIndex = 0;
+    state.ante++;
+    rollAnteVoucher();
+  }
+  startBlind();
+};
+
+function openGameOver() {
+  const modal = document.getElementById('modal-body');
+  modal.innerHTML = `
+    <h2 style="color:var(--red);margin:0;">Run Ended — Ante ${state.ante}</h2>
+    <div style="font-size:14px;">Final Round Score: <strong>${state.roundScore.toLocaleString()}</strong> / ${state.targetScore.toLocaleString()}</div>
+    <button class="primary" onclick="startNewRun()">Start New Run</button>
+  `;
+  document.getElementById('overlay').classList.add('show');
+}
+
+// === RENDERING ===
+function renderAll() {
+  renderCoins();
+  renderHand();
+  updateScoreUI();
+  drawBoard();
+}
+
+function renderCoins(flippingId = null) {
+  const tray = document.getElementById('coin-tray');
+  tray.innerHTML = '';
+  for (let i = 0; i < state.maxCoinSlots; i++) {
+    const c = state.coins[i];
+    const slot = document.createElement('div');
+    if (!c) {
+      slot.className = 'coin-slot';
+      slot.innerHTML = `<span style="font-size:11px;color:#415870;">Empty Coin Slot</span>`;
+    } else {
+      slot.className = `coin-slot filled ${c.rarity.toLowerCase()}`;
+      if (flippingId === c.instanceId) {
+        const cls = c.lastFace === 'B' ? 'hit-both' : c.lastFace === 'H' ? 'hit-heads' : 'hit-tails';
+        slot.classList.add('flipping', cls);
+      }
+      if (state.pendingModifier) {
+        slot.classList.add('apply-target');
+        slot.onclick = () => {
+          c.modifier = state.pendingModifier.id;
+          c.headsChance = c.modifier === 'double_headed' ? 1.0 : c.modifier === 'weighted' ? 0.75 : 0.5;
+          state.pendingModifier = null;
+          renderCoins(); renderShop();
+        };
+      }
+      const modDef = COIN_MODIFIERS.find(m => m.id === c.modifier);
+      const badge = modDef ? `<div class="coin-badge ${modDef.badgeCls}">${modDef.badge}</div>` : '';
+      const sellBtn = state.shop && !state.pendingModifier
+        ? `<button style="position:absolute;bottom:-8px;right:4px;padding:1px 6px;font-size:9px;" onclick="sellCoin(${i})">Sell $${Math.floor(c.cost/2)}</button>` : '';
+      slot.innerHTML = `${badge}<div class="coin-name">${c.icon} ${c.name}</div><div class="coin-trig">On ${c.trigger}</div><div class="coin-fx"><span class="h">H:${c.headsText}</span> · <span class="t">T:${c.tailsText}</span></div>${sellBtn}`;
+    }
+    tray.appendChild(slot);
+  }
+}
+
+window.sellCoin = (idx) => {
+  const c = state.coins.splice(idx, 1)[0];
+  state.money += Math.floor(c.cost / 2);
+  renderCoins(); renderShop(); updateScoreUI();
+};
+
+function drawMiniPipSVG(pip, darkBg=false) {
+  const col = darkBg ? '#f3f4f6' : (pip >= 7 ? '#b91c1c' : '#1b2430');
+  if (pip === -1) return `<svg width="48" height="44" viewBox="0 0 48 44"><text x="24" y="30" text-anchor="middle" font-size="24" fill="#c77dff" font-weight="bold">★</text></svg>`;
+  const coords = {
+    0: [],
+    1: [[24,22]],
+    2: [[12,11],[36,33]],
+    3: [[12,11],[24,22],[36,33]],
+    4: [[12,11],[36,11],[12,33],[36,33]],
+    5: [[12,11],[36,11],[24,22],[12,33],[36,33]],
+    6: [[12,9],[36,9],[12,22],[36,22],[12,35],[36,35]],
+    7: [[12,9],[36,9],[12,22],[24,22],[36,22],[12,35],[36,35]],
+    8: [[12,9],[24,9],[36,9],[12,22],[36,22],[12,35],[24,35],[36,35]],
+    9: [[12,9],[24,9],[36,9],[12,22],[24,22],[36,22],[12,35],[24,35],[36,35]]
+  }[pip] || [];
+  const r = pip >= 7 ? 3.4 : 4.2;
+  return `<svg width="48" height="44" viewBox="0 0 48 44">${coords.map(([x,y]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${col}"/>`).join('')}</svg>`;
+}
+
+function createHandTileDOM(tile, interactive=true) {
+  const [pA, pB] = getTilePips(tile);
+  const el = document.createElement('div');
+  el.className = 'hand-tile';
+  if (tile.enhancement !== 'none') el.classList.add(`enh-${tile.enhancement}`);
+  const dark = tile.enhancement === 'obsidian';
+  const tag = tile.enhancement !== 'none' ? `<div class="enh-tag">${tile.enhancement.replace('_',' ').toUpperCase()}</div>` : '';
+  el.innerHTML = `
+    ${tag}
+    <div style="flex:1;display:flex;align-items:center;justify-content:center;border-bottom:2px solid ${dark ? '#525b6c' : '#c6baa2'};">${drawMiniPipSVG(pA, dark)}</div>
+    <div style="flex:1;display:flex;align-items:center;justify-content:center;">${drawMiniPipSVG(pB, dark)}</div>
+  `;
+  if (interactive) {
+    if (state.discardMode) {
+      if (state.selectedDiscardUids.includes(tile.uid)) el.classList.add('discard-sel');
+      el.onclick = () => {
+        const idx = state.selectedDiscardUids.indexOf(tile.uid);
+        if (idx >= 0) state.selectedDiscardUids.splice(idx, 1);
+        else if (state.selectedDiscardUids.length < 3) state.selectedDiscardUids.push(tile.uid);
+        renderHand();
+      };
+    } else {
+      const playable = isTilePlayable(tile);
+      el.classList.add(playable ? 'playable' : 'unplayable');
+      if (state.selectedHandUid === tile.uid) el.classList.add('selected');
+      el.onclick = () => {
+        state.selectedHandUid = tile.uid;
+        rotateOffset = 0;
+        renderHand();
+        drawBoard();
+      };
+    }
+  }
+  return el;
+}
+
+function renderHand() {
+  const tray = document.getElementById('hand-tray');
+  tray.innerHTML = '';
+  for (const t of state.hand) tray.appendChild(createHandTileDOM(t, true));
+
+  const btnDisc = document.getElementById('btn-discard');
+  const btnConf = document.getElementById('btn-confirm-discard');
+  const btnFire = document.getElementById('btn-fire');
+  btnDisc.textContent = state.discardMode ? 'Cancel Discard' : `Discard Mode (${state.discardsLeft})`;
+  btnDisc.disabled = animState.running || (!state.discardMode && (state.discardsLeft <= 0 || state.bag.length === 0));
+  btnConf.style.display = state.discardMode ? 'block' : 'none';
+  btnConf.textContent = `Confirm Discard (${state.selectedDiscardUids.length}/3)`;
+  btnConf.disabled = state.selectedDiscardUids.length === 0;
+  btnFire.disabled = animState.running || state.discardMode;
+}
+
+function updateScoreUI() {
+  document.getElementById('lbl-blind').textContent = `Ante ${state.ante} · ${['Small','Big','Boss'][state.blindIndex]} Blind`;
+  document.getElementById('lbl-turn').textContent = `Turn ${state.turn}/3`;
+  document.getElementById('lbl-score').textContent = state.roundScore.toLocaleString();
+  document.getElementById('lbl-target').textContent = state.targetScore.toLocaleString();
+  document.getElementById('prog-fill').style.width = `${Math.min(100, (state.roundScore / state.targetScore) * 100)}%`;
+  document.getElementById('eq-pips').textContent = state.livePips;
+  document.getElementById('eq-mult').textContent = (state.liveMult / 100).toFixed(2);
+  document.getElementById('lbl-place').textContent = `${state.placementsLeft} / ${state.maxPlacements}`;
+  document.getElementById('lbl-money').textContent = `$${state.money}`;
+  document.getElementById('lbl-discards').textContent = `${state.discardsLeft} / ${state.maxDiscards}`;
+  document.getElementById('lbl-bag').textContent = state.bag.length;
+
+  const fives = getExposedArmEndSum();
+  const fivesEl = document.getElementById('lbl-fives');
+  fivesEl.textContent = fives > 0 && fives % 5 === 0 ? `${fives} ✓ (+5 Mult!)` : `${fives}`;
+  fivesEl.className = 'stat-val' + (fives > 0 && fives % 5 === 0 ? ' fives-ok' : '');
+
+  const bb = document.getElementById('boss-banner');
+  if (state.activeBoss) {
+    bb.style.display = 'block';
+    bb.innerHTML = `<strong>${state.activeBoss.name}:</strong> ${state.activeBoss.desc}`;
+  } else bb.style.display = 'none';
+}
+
+function spawnPopup(node, text, color) {
+  const cx = (node.cells[0].x + node.cells[1].x) / 2;
+  const cy = (node.cells[0].y + node.cells[1].y) / 2;
+  animState.popups.push({ gx: cx, gy: cy, text, color, life: 45 });
+}
+
+// === CANVAS DRAWING (Model A: 2x Grid) ===
+const UNIT = 28;
+function resizeCanvas() {
+  canvas.width = canvas.clientWidth;
+  canvas.height = canvas.clientHeight;
+  drawBoard();
+}
+window.addEventListener('resize', resizeCanvas);
+
+function centerCamera() {
+  camera.x = canvas.width / 2;
+  camera.y = canvas.height / 2;
+  camera.zoom = 1;
+  drawBoard();
+}
+
+function worldToScreen(gx, gy) {
+  return { x: camera.x + gx * UNIT * camera.zoom, y: camera.y + gy * UNIT * camera.zoom };
+}
+
+function drawDominoOnCanvas(c1, c2, enhancement='none', alpha=1, glowColor=null) {
+  const p1 = worldToScreen(c1.x, c1.y);
+  const p2 = worldToScreen(c2.x, c2.y);
+  const halfPx = 2 * UNIT * camera.zoom;
+  const minX = Math.min(p1.x, p2.x) - halfPx * 0.46;
+  const minY = Math.min(p1.y, p2.y) - halfPx * 0.46;
+  const w = (c1.x === c2.x ? 1 : 2) * halfPx - halfPx * 0.08;
+  const h = (c1.y === c2.y ? 1 : 2) * halfPx - halfPx * 0.08;
+
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  if (glowColor) { ctx.shadowColor = glowColor; ctx.shadowBlur = 18; }
+  ctx.fillStyle = enhancement === 'obsidian' ? '#2c303a' : '#f7f3e8';
+  ctx.strokeStyle = enhancement === 'gold_inlaid' ? '#f5b942'
+                  : enhancement === 'crystal' ? '#5ce1e6'
+                  : enhancement === 'bounce' ? '#06d6a0'
+                  : enhancement === 'wild_pip' ? '#c77dff'
+                  : enhancement === 'charged' ? '#ff9f1c' : '#c8beaa';
+  ctx.lineWidth = glowColor ? 3.5 : 2;
+  ctx.beginPath();
+  ctx.roundRect(minX, minY, w, h, 8 * camera.zoom);
+  ctx.fill();
+  ctx.stroke();
+  ctx.shadowBlur = 0;
+
+  ctx.strokeStyle = enhancement === 'obsidian' ? '#525b6c' : '#bfb49d';
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  if (c1.x === c2.x) {
+    const midY = (p1.y + p2.y) / 2;
+    ctx.moveTo(minX + 6, midY); ctx.lineTo(minX + w - 6, midY);
+  } else {
+    const midX = (p1.x + p2.x) / 2;
+    ctx.moveTo(midX, minY + 6); ctx.lineTo(midX, minY + h - 6);
+  }
+  ctx.stroke();
+
+  drawCanvasPips(p1.x, p1.y, c1.pip, halfPx, enhancement === 'obsidian');
+  drawCanvasPips(p2.x, p2.y, c2.pip, halfPx, enhancement === 'obsidian');
+  ctx.restore();
+}
+
+function drawCanvasPips(cx, cy, pip, sz, dark) {
+  if (pip === -1) {
+    ctx.fillStyle = '#c77dff';
+    ctx.font = `bold ${Math.round(sz * 0.45)}px sans-serif`;
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText('★', cx, cy + 1);
+    return;
+  }
+  const d = sz * 0.25, r = sz * (pip >= 7 ? 0.068 : 0.085);
+  const pts = {
+    0: [], 1: [[0,0]], 2: [[-d,-d],[d,d]], 3: [[-d,-d],[0,0],[d,d]],
+    4: [[-d,-d],[d,-d],[-d,d],[d,d]], 5: [[-d,-d],[d,-d],[0,0],[-d,d],[d,d]],
+    6: [[-d,-d],[d,-d],[-d,0],[d,0],[-d,d],[d,d]],
+    7: [[-d,-d],[d,-d],[-d,0],[0,0],[d,0],[-d,d],[d,d]],
+    8: [[-d,-d],[0,-d],[d,-d],[-d,0],[d,0],[-d,d],[0,d],[d,d]],
+    9: [[-d,-d],[0,-d],[d,-d],[-d,0],[0,0],[d,0],[-d,d],[0,d],[d,d]]
+  }[pip] || [];
+  ctx.fillStyle = dark ? '#f3f4f6' : (pip >= 7 ? '#b91c1c' : '#1b2430');
+  for (const [ox, oy] of pts) {
+    ctx.beginPath();
+    ctx.arc(cx + ox, cy + oy, r, 0, Math.PI * 2);
+    ctx.fill();
+  }
+}
+
+function drawBoard() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  ctx.fillStyle = 'rgba(255,255,255,0.05)';
+  const step = 2 * UNIT * camera.zoom;
+  const offX = ((camera.x % step) + step) % step;
+  const offY = ((camera.y % step) + step) % step;
+  for (let x = offX; x < canvas.width; x += step) {
+    for (let y = offY; y < canvas.height; y += step) {
+      ctx.fillRect(x - 1, y - 1, 2, 2);
+    }
+  }
+
+  for (const node of state.boardNodes) {
+    let glow = null;
+    if (animState.activeRing === node.ring && animState.running) glow = node.isDouble ? '#f5b942' : '#4ea8de';
+    if (animState.loopFlash > 0) glow = '#e040fb';
+    drawDominoOnCanvas(node.cells[0], node.cells[1], node.enhancement, 1, glow);
+  }
+
+  const selTile = !state.discardMode ? state.hand.find(t => t.uid === state.selectedHandUid) : null;
+  if (selTile && state.placementsLeft > 0 && !animState.running) {
+    state.openSockets.forEach((s, idx) => {
+      const legal = getLegalPlacements(selTile, s);
+      if (legal.length === 0) return;
+      const pt = worldToScreen(s.x, s.y);
+      ctx.save();
+      ctx.strokeStyle = idx === hoveredSocketIdx ? '#f5b942' : '#06d6a0';
+      ctx.fillStyle = idx === hoveredSocketIdx ? 'rgba(245,185,66,0.25)' : 'rgba(6,214,160,0.18)';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.arc(pt.x, pt.y, 16 * camera.zoom, 0, Math.PI * 2);
+      ctx.fill(); ctx.stroke();
+      ctx.restore();
+
+      if (idx === hoveredSocketIdx) {
+        const chosen = legal[rotateOffset % legal.length];
+        const bonds = findSideTouchBonds([chosen.c1, chosen.c2], s.parentId);
+        const loopPreview = bonds.length > 0;
+        drawDominoOnCanvas(chosen.c1, chosen.c2, selTile.enhancement, 0.65, loopPreview ? '#e040fb' : '#06d6a0');
+        if (loopPreview) {
+          ctx.save();
+          ctx.fillStyle = '#e040fb';
+          ctx.font = 'bold 14px sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText('SIDE-TOUCH LOOP ×2!', pt.x, pt.y - 30 * camera.zoom);
+          ctx.restore();
+        }
+      }
+    });
+  }
+
+  for (let i = animState.popups.length - 1; i >= 0; i--) {
+    const p = animState.popups[i];
+    const pt = worldToScreen(p.gx, p.gy);
+    ctx.save();
+    ctx.globalAlpha = Math.min(1, p.life / 20);
+    ctx.fillStyle = p.color;
+    ctx.font = 'bold 15px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(p.text, pt.x, pt.y - (45 - p.life) * 0.9);
+    ctx.restore();
+    p.life--;
+    if (p.life <= 0) animState.popups.splice(i, 1);
+  }
+  if (animState.loopFlash > 0) animState.loopFlash--;
+}
+
+function animLoop() {
+  if (animState.popups.length > 0 || animState.loopFlash > 0) drawBoard();
+  requestAnimationFrame(animLoop);
+}
+
+// === INPUTS ===
+canvas.addEventListener('mousemove', (e) => {
+  const rect = canvas.getBoundingClientRect();
+  const sx = e.clientX - rect.left, sy = e.clientY - rect.top;
+  if (camera.dragging) {
+    camera.x += e.clientX - camera.lastX;
+    camera.y += e.clientY - camera.lastY;
+    camera.lastX = e.clientX; camera.lastY = e.clientY;
+    drawBoard();
+    return;
+  }
+  const selTile = !state.discardMode ? state.hand.find(t => t.uid === state.selectedHandUid) : null;
+  let bestIdx = -1, bestDist = 36 * camera.zoom;
+  if (selTile) {
+    state.openSockets.forEach((s, idx) => {
+      if (getLegalPlacements(selTile, s).length === 0) return;
+      const pt = worldToScreen(s.x, s.y);
+      const d = Math.hypot(pt.x - sx, pt.y - sy);
+      if (d < bestDist) { bestDist = d; bestIdx = idx; }
+    });
+  }
+  if (bestIdx !== hoveredSocketIdx) {
+    hoveredSocketIdx = bestIdx;
+    drawBoard();
+  }
+});
+
+canvas.addEventListener('mousedown', (e) => {
+  if (e.button === 1 || e.button === 2) {
+    camera.dragging = true; camera.lastX = e.clientX; camera.lastY = e.clientY;
+    return;
+  }
+  if (hoveredSocketIdx >= 0) placeTileOnSocket(hoveredSocketIdx);
+  else { camera.dragging = true; camera.lastX = e.clientX; camera.lastY = e.clientY; }
+});
+window.addEventListener('mouseup', () => camera.dragging = false);
+canvas.addEventListener('contextmenu', (e) => { e.preventDefault(); rotateOffset++; drawBoard(); });
+canvas.addEventListener('wheel', (e) => {
+  e.preventDefault();
+  camera.zoom = Math.max(0.45, Math.min(1.8, camera.zoom * (e.deltaY < 0 ? 1.1 : 0.9)));
+  drawBoard();
+}, { passive: false });
+
+window.addEventListener('keydown', (e) => {
+  if (e.key === 'r' || e.key === 'R') { rotateOffset++; drawBoard(); }
+  if (e.code === 'Space') { e.preventDefault(); centerCamera(); }
+});
+
+document.getElementById('btn-rotate').onclick = () => { rotateOffset++; drawBoard(); };
+document.getElementById('btn-fire').onclick = fireWave;
+document.getElementById('btn-center').onclick = centerCamera;
+document.getElementById('btn-new').onclick = startNewRun;
+document.getElementById('btn-speed').onclick = () => {
+  state.speed = state.speed === 1 ? 2 : state.speed === 2 ? 4 : 1;
+  document.getElementById('btn-speed').textContent = `Speed: ${state.speed}x`;
+};
+document.getElementById('btn-discard').onclick = () => {
+  state.discardMode = !state.discardMode;
+  state.selectedDiscardUids = [];
+  if (!state.discardMode) autoSelectPlayable();
+  renderHand(); drawBoard();
+};
+document.getElementById('btn-confirm-discard').onclick = () => {
+  const count = state.selectedDiscardUids.length;
+  if (count === 0 || state.discardsLeft <= 0) return;
+  for (const uid of state.selectedDiscardUids) {
+    const idx = state.hand.findIndex(t => t.uid === uid);
+    if (idx >= 0) state.discardPile.push(state.hand.splice(idx, 1)[0]);
+  }
+  state.discardsLeft--;
+  drawToHand(state.handSize);
+  state.discardMode = false;
+  state.selectedDiscardUids = [];
+  addLog(`Discarded ${count} tile(s) (no reshuffle). Bag left: ${state.bag.length}`);
+  autoSelectPlayable();
+  renderAll();
+};
+
+function addLog(msg) {
+  const el = document.getElementById('log');
+  const d = document.createElement('div');
+  d.textContent = msg;
+  el.prepend(d);
+}
+function clearLog() { document.getElementById('log').innerHTML = ''; }
+
+resizeCanvas();
+startNewRun();
+animLoop();
+</script>
+</body>
+</html>
