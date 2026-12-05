@@ -3,190 +3,663 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>Domino Roguelike — Prototype v1.2 (Remodeled Shop, All 10 Coins & Tile Grab Bags)</title>
+<title>Domino Roguelike — Frutiger Metro Edition (v1.2)</title>
 <style>
+  /* =========================================================
+     FRUTIGER METRO DESIGN SYSTEM — DYNAMIC BLIND THEMES
+     Inspired by mid-2000s vector pop: sunbursts, concentric
+     target rings, halftone dots, outlined stars, glossy ink
+     ========================================================= */
   :root {
-    --bg: #0f1720;
-    --panel: #16212e;
-    --panel-border: #263649;
-    --felt: #132a24;
-    --text: #e8eef5;
-    --muted: #8fa3b8;
-    --gold: #f5b942;
-    --blue: #4ea8de;
-    --red: #ef476f;
-    --magenta: #e040fb;
-    --green: #06d6a0;
-    --purple: #b57bff;
-    --ivory: #f7f3e8;
-    --ivory-edge: #d8ceb8;
-    --pip: #1b2430;
+    --accent: #00c8ff;
+    --accent-2: #0077ff;
+    --accent-3: #b8ff1a;
+    --hot: #ff1e7a;
+    --gold: #ffd400;
+    --ink: #090c12;
+    --ink-panel: #101622;
+    --ink-card: #141c2b;
+    --ink-soft: #1c273b;
+    --text: #f5f9ff;
+    --muted: #93acc7;
+    --blue: #00c8ff;
+    --red: #ff245b;
+    --magenta: #ff2ea6;
+    --green: #00e699;
+    --purple: #b56bff;
+    --ivory: #fbf8f0;
+    --ivory-edge: #0a0d14;
+    --pip: #0e131c;
+    --shadow-hard: 3px 3px 0px #06080d;
+    --shadow-hard-lg: 5px 5px 0px #06080d;
+    --radius-fm: 12px;
   }
+
+  /* Dynamic Blind / Shop Themes */
+  body[data-theme="small"] {
+    --accent: #00d0ff;
+    --accent-2: #0077ff;
+    --accent-3: #b8ff1a;
+    --hot: #ff1e7a;
+  }
+  body[data-theme="big"] {
+    --accent: #b8ff1a;
+    --accent-2: #35c700;
+    --accent-3: #00e5ff;
+    --hot: #ff2e93;
+  }
+  body[data-theme="boss"] {
+    --accent: #ff224e;
+    --accent-2: #ff627d;
+    --accent-3: #ffd400;
+    --hot: #ff0055;
+  }
+  body[data-theme="shop"] {
+    --accent: #ff3ca6;
+    --accent-2: #00d8ff;
+    --accent-3: #c6ff00;
+    --hot: #ff1e7a;
+  }
+
   * { box-sizing: border-box; user-select: none; }
+
   body {
-    margin: 0; padding: 0; background: var(--bg); color: var(--text);
-    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    margin: 0; padding: 0;
+    background: var(--ink);
+    color: var(--text);
+    font-family: 'Trebuchet MS', 'Segoe UI', system-ui, -apple-system, sans-serif;
     height: 100vh; display: flex; flex-direction: column; overflow: hidden;
+    transition: background 0.35s ease;
   }
 
-  /* Top Coin Tray */
+  /* =========================================================
+     TOP COIN TRAY — FRUTIGER METRO HEADER BAR
+     ========================================================= */
   #top-bar {
-    height: 94px; background: var(--panel); border-bottom: 1px solid var(--panel-border);
-    display: flex; align-items: center; justify-content: space-between; padding: 8px 16px; gap: 12px;
+    height: 98px;
+    background:
+      radial-gradient(circle, rgba(255,255,255,0.08) 1.5px, transparent 1.6px) 0 0 / 10px 10px,
+      linear-gradient(100deg, var(--ink-panel) 0%, #111a2a 62%, color-mix(in srgb, var(--accent) 26%, #0b1019) 100%);
+    border-bottom: 3px solid var(--accent);
+    box-shadow: 0 4px 0 #06080d, 0 8px 24px rgba(0,0,0,0.45);
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 8px 16px; gap: 14px;
+    position: relative; z-index: 10;
+    transition: border-color 0.35s ease;
   }
-  #coin-tray { display: flex; gap: 8px; align-items: center; flex: 1; overflow-x: auto; }
+  #top-bar::after {
+    content: '';
+    position: absolute; inset: 0 0 auto 0; height: 4px;
+    background: repeating-linear-gradient(
+      -55deg,
+      var(--accent) 0 14px,
+      #ffffff 14px 20px,
+      var(--ink) 20px 34px
+    );
+    opacity: 0.9;
+    pointer-events: none;
+  }
+
+  #coin-tray {
+    display: flex; gap: 10px; align-items: center; flex: 1;
+    overflow-x: auto; overflow-y: visible; padding: 8px 4px 4px;
+  }
   .coin-slot {
-    width: 146px; min-width: 136px; height: 76px; border-radius: 10px; background: #101924;
-    border: 1px dashed #2e4157; display: flex; flex-direction: column;
-    justify-content: center; align-items: center; padding: 6px; position: relative;
-    transition: transform 0.2s, border-color 0.2s, box-shadow 0.2s;
+    width: 152px; min-width: 140px; height: 74px;
+    border-radius: 12px;
+    background: rgba(9, 13, 21, 0.72);
+    border: 2px dashed rgba(255,255,255,0.22);
+    display: flex; flex-direction: column;
+    justify-content: center; align-items: center; padding: 6px 8px;
+    position: relative;
+    transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1), border-color 0.2s, box-shadow 0.2s;
   }
-  .coin-slot.filled { border-style: solid; background: #1b2838; cursor: default; }
-  .coin-slot.common { border-color: #6c8aa6; }
-  .coin-slot.uncommon { border-color: #06d6a0; }
-  .coin-slot.rare { border-color: #f5b942; }
-  .coin-slot.apply-target { cursor: pointer; box-shadow: 0 0 14px var(--gold); border-color: var(--gold); }
-  .coin-slot.flipping { transform: translateY(-10px) scale(1.08); box-shadow: 0 0 18px var(--gold); }
-  .coin-slot.hit-heads { box-shadow: 0 0 16px var(--red); border-color: var(--red); }
-  .coin-slot.hit-tails { box-shadow: 0 0 16px var(--blue); border-color: var(--blue); }
-  .coin-slot.hit-both { box-shadow: 0 0 18px var(--magenta); border-color: var(--magenta); }
-  .coin-name { font-size: 11px; font-weight: 700; text-align: center; line-height: 1.15; }
-  .coin-trig { font-size: 9.5px; color: var(--muted); text-align: center; margin-top: 2px; }
+  .coin-slot.filled {
+    border-style: solid;
+    border-width: 2.5px;
+    background:
+      linear-gradient(180deg, rgba(255,255,255,0.14) 0%, rgba(255,255,255,0.02) 48%, rgba(0,0,0,0.2) 100%),
+      var(--ink-card);
+    box-shadow: var(--shadow-hard);
+    cursor: default;
+  }
+  .coin-slot.filled:hover {
+    transform: translateY(-4px) rotate(-1.5deg) scale(1.04);
+    box-shadow: 5px 6px 0 #06080d, 0 0 18px color-mix(in srgb, var(--accent) 45%, transparent);
+    z-index: 4;
+  }
+  .coin-slot.common { border-color: #7cc4ff; }
+  .coin-slot.uncommon { border-color: #b8ff1a; }
+  .coin-slot.rare { border-color: #ffd400; }
+  .coin-slot.apply-target {
+    cursor: pointer;
+    border-color: var(--gold);
+    box-shadow: 0 0 0 3px #090c12, 0 0 20px var(--gold);
+    animation: targetPulse 0.8s ease-in-out infinite alternate;
+  }
+  @keyframes targetPulse {
+    from { transform: scale(1.02) rotate(-1deg); }
+    to { transform: scale(1.08) rotate(1.5deg); }
+  }
+
+  /* Over-the-top Frutiger Metro Coin Flip Trigger */
+  .coin-slot.flipping {
+    animation: coinFlipPop 0.36s cubic-bezier(0.22, 1.6, 0.36, 1) forwards;
+    z-index: 12;
+  }
+  @keyframes coinFlipPop {
+    0%   { transform: translateY(0) scale(1) rotate(0deg); }
+    35%  { transform: translateY(-14px) scale(1.22) rotate(-7deg); }
+    70%  { transform: translateY(-8px) scale(1.14) rotate(4deg); }
+    100% { transform: translateY(-6px) scale(1.1) rotate(-2deg); }
+  }
+  .coin-slot.hit-heads {
+    border-color: #ff245b;
+    background: linear-gradient(135deg, #4b0d24 0%, #1c0b16 100%);
+    box-shadow: 0 0 0 3px #fff, 0 0 24px #ff245b;
+  }
+  .coin-slot.hit-tails {
+    border-color: #00d0ff;
+    background: linear-gradient(135deg, #09354d 0%, #0b1826 100%);
+    box-shadow: 0 0 0 3px #fff, 0 0 24px #00d0ff;
+  }
+  .coin-slot.hit-both {
+    border-color: #c6ff00;
+    background: linear-gradient(135deg, #40104a 0%, #152b0d 100%);
+    box-shadow: 0 0 0 3px #fff, 0 0 26px #ff2ea6;
+  }
+  .coin-pop-tag {
+    position: absolute; bottom: -16px; left: 50%; transform: translateX(-50%) skewX(-8deg);
+    background: var(--gold); color: #090c12; border: 2px solid #090c12;
+    font-size: 10px; font-weight: 900; padding: 1px 7px; border-radius: 6px;
+    white-space: nowrap; box-shadow: 2px 2px 0 #090c12;
+    animation: popTagRise 0.45s cubic-bezier(0.22, 1.5, 0.36, 1) forwards;
+    pointer-events: none; z-index: 20;
+  }
+  .coin-pop-tag.h { background: #ff245b; color: #fff; }
+  .coin-pop-tag.t { background: #00d0ff; color: #06131c; }
+  .coin-pop-tag.b { background: #c6ff00; color: #090c12; }
+  @keyframes popTagRise {
+    0%   { opacity: 0; transform: translateX(-50%) translateY(6px) scale(0.6) skewX(-8deg); }
+    40%  { opacity: 1; transform: translateX(-50%) translateY(-4px) scale(1.18) skewX(-8deg); }
+    100% { opacity: 1; transform: translateX(-50%) translateY(-2px) scale(1.0) skewX(-8deg); }
+  }
+
+  .coin-name { font-size: 11.5px; font-weight: 900; text-align: center; line-height: 1.15; letter-spacing: -0.01em; }
+  .coin-trig { font-size: 9.5px; color: var(--muted); text-align: center; margin-top: 2px; font-weight: 700; }
   .coin-fx { font-size: 9.5px; margin-top: 3px; text-align: center; line-height: 1.15; }
-  .coin-fx .h { color: #ff7b9c; font-weight: 600; }
-  .coin-fx .t { color: #7cc4fa; font-weight: 600; }
+  .coin-fx .h { color: #ff77a0; font-weight: 800; }
+  .coin-fx .t { color: #6ae2ff; font-weight: 800; }
   .coin-badge {
-    position: absolute; top: -6px; right: -6px; font-size: 8.5px; font-weight: 800;
-    padding: 2px 5px; border-radius: 6px; background: var(--gold); color: #111;
-    box-shadow: 0 2px 4px rgba(0,0,0,0.4);
+    position: absolute; top: -8px; right: -6px; font-size: 8.5px; font-weight: 900;
+    padding: 2px 6px; border-radius: 6px; background: var(--gold); color: #090c12;
+    border: 2px solid #090c12; box-shadow: 2px 2px 0 #090c12; transform: skewX(-8deg);
   }
-  .coin-badge.mag { background: #5ce1e6; color: #091d22; }
-  .coin-badge.crk { background: #ef476f; color: #fff; }
-  .coin-badge.gld { background: #ffd166; color: #241a02; }
-  .top-controls { display: flex; gap: 8px; }
+  .coin-badge.mag { background: #00e5ff; color: #06131c; }
+  .coin-badge.crk { background: #ff245b; color: #fff; }
+  .coin-badge.gld { background: #ffd400; color: #090c12; }
+
+  /* =========================================================
+     CHUNKY FRUTIGER METRO BUTTONS
+     ========================================================= */
+  .top-controls { display: flex; gap: 8px; align-items: center; }
   button {
-    background: #233447; color: var(--text); border: 1px solid #354c66;
-    border-radius: 8px; padding: 8px 12px; font-size: 12px; font-weight: 600;
-    cursor: pointer; transition: background 0.15s, transform 0.1s;
+    position: relative;
+    background:
+      linear-gradient(180deg, rgba(255,255,255,0.22) 0%, rgba(255,255,255,0.03) 48%, rgba(0,0,0,0.16) 100%),
+      #1e2d44;
+    color: var(--text);
+    border: 2.5px solid #090c12;
+    border-radius: 10px;
+    padding: 8px 13px;
+    font-family: inherit; font-size: 12px; font-weight: 900; letter-spacing: 0.02em;
+    text-transform: uppercase;
+    cursor: pointer;
+    box-shadow: var(--shadow-hard), inset 0 1px 0 rgba(255,255,255,0.35);
+    transition: transform 0.16s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.16s, filter 0.15s;
   }
-  button:hover:not(:disabled) { background: #2d435b; }
-  button:active:not(:disabled) { transform: scale(0.97); }
-  button:disabled { opacity: 0.42; cursor: not-allowed; }
-  button.primary { background: var(--green); color: #082019; border-color: #05b586; }
-  button.primary:hover:not(:disabled) { background: #1de4af; }
-  button.danger { background: var(--red); color: #fff; border-color: #d6325b; }
-  button.gold { background: var(--gold); color: #1b1404; border-color: #d99f2b; }
-  button.purple { background: var(--purple); color: #190929; border-color: #9a57f5; }
+  button:hover:not(:disabled) {
+    transform: translateY(-2px) scale(1.04);
+    box-shadow: 5px 5px 0 #06080d, inset 0 1px 0 rgba(255,255,255,0.5);
+    filter: brightness(1.12);
+  }
+  button:active:not(:disabled) {
+    transform: translateY(2px) scale(0.96);
+    box-shadow: 1px 1px 0 #06080d;
+  }
+  button:disabled { opacity: 0.38; cursor: not-allowed; filter: grayscale(0.5); }
 
-  /* Main Area */
+  button.primary {
+    background:
+      repeating-linear-gradient(-45deg, rgba(255,255,255,0.16) 0 8px, transparent 8px 16px),
+      linear-gradient(180deg, #c8ff29 0%, #6ce600 100%);
+    color: #071204;
+    border-color: #090c12;
+    font-size: 13px;
+  }
+  button.primary.ready-pulse {
+    animation: fireReadyPulse 1.15s ease-in-out infinite;
+  }
+  @keyframes fireReadyPulse {
+    0%, 100% { box-shadow: 3px 3px 0 #06080d, 0 0 0 0 rgba(184,255,26,0.75); transform: scale(1); }
+    50%      { box-shadow: 4px 4px 0 #06080d, 0 0 22px 4px rgba(184,255,26,0.7); transform: scale(1.05); }
+  }
+  button.danger {
+    background: linear-gradient(180deg, #ff4778 0%, #e0104a 100%);
+    color: #fff;
+  }
+  button.gold {
+    background: linear-gradient(180deg, #ffe24a 0%, #f0aa00 100%);
+    color: #140d00;
+  }
+  button.purple {
+    background: linear-gradient(180deg, #d18cff 0%, #8f3dff 100%);
+    color: #fff;
+  }
+
+  /* =========================================================
+     MAIN LAYOUT & FRUTIGER METRO SIDEBAR HUD
+     ========================================================= */
   #main { flex: 1; display: flex; min-height: 0; position: relative; }
+
   #sidebar {
-    width: 244px; background: var(--panel); border-right: 1px solid var(--panel-border);
-    padding: 12px; display: flex; flex-direction: column; gap: 10px; overflow-y: auto;
+    width: 274px;
+    background:
+      radial-gradient(circle, color-mix(in srgb, var(--accent) 16%, transparent) 1.6px, transparent 1.8px) 0 0 / 12px 12px,
+      linear-gradient(180deg, #0f1624 0%, #0a0f18 100%);
+    border-right: 3px solid var(--accent);
+    box-shadow: 4px 0 0 #06080d;
+    padding: 10px 12px; display: flex; flex-direction: column; gap: 9px;
+    overflow-y: auto; z-index: 6;
+    transition: border-color 0.35s ease;
   }
+
   .card {
-    background: #101924; border: 1px solid var(--panel-border); border-radius: 10px; padding: 10px;
+    background: linear-gradient(180deg, #162033 0%, #0f1624 100%);
+    border: 2.5px solid #090c12;
+    outline: 1.5px solid rgba(255,255,255,0.12);
+    outline-offset: -3px;
+    border-radius: var(--radius-fm);
+    padding: 10px 11px;
+    box-shadow: var(--shadow-hard);
+    position: relative;
+    overflow: hidden;
   }
-  .blind-header { display: flex; justify-content: space-between; align-items: center; font-weight: 700; font-size: 13px; }
+
+  /* Blind Header Card */
+  .blind-card {
+    border-top: 4px solid var(--accent);
+  }
+  .blind-header {
+    display: flex; justify-content: space-between; align-items: center;
+    font-weight: 900; font-size: 13px; letter-spacing: 0.01em;
+  }
+  #lbl-blind {
+    display: inline-block;
+    background: var(--accent); color: #080d14;
+    padding: 2px 8px; border-radius: 6px;
+    border: 2px solid #090c12;
+    transform: skewX(-7deg);
+    box-shadow: 2px 2px 0 #090c12;
+    font-size: 12px; font-weight: 900;
+    transition: background 0.35s ease;
+  }
+  body[data-theme="boss"] #lbl-blind { color: #fff; }
+  #lbl-turn {
+    font-size: 12px; font-weight: 900; color: #fff;
+    background: #1f2e45; padding: 2px 7px; border-radius: 6px;
+    border: 2px solid #090c12;
+  }
+
   .boss-banner {
-    margin-top: 6px; padding: 6px 8px; border-radius: 6px; background: rgba(239,71,111,0.16);
-    border: 1px solid var(--red); font-size: 11px; color: #ff9bb3;
+    margin-top: 7px; padding: 6px 8px; border-radius: 8px;
+    background: repeating-linear-gradient(-45deg, rgba(255,34,78,0.22) 0 8px, rgba(255,34,78,0.1) 8px 16px);
+    border: 2px solid #ff224e; font-size: 11px; color: #ffd4de; font-weight: 700;
   }
-  .progress-wrap { height: 10px; background: #1e2d3d; border-radius: 6px; overflow: hidden; margin: 8px 0 4px; }
-  .progress-fill { height: 100%; background: linear-gradient(90deg, var(--blue), var(--green)); width: 0%; transition: width 0.3s; }
-  .score-row { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); }
-  .score-row strong { color: var(--text); font-size: 14px; }
 
-  .equation { display: flex; align-items: center; justify-content: center; gap: 8px; padding: 8px 0; }
+  .progress-wrap {
+    height: 14px; background: #090d16; border: 2px solid #06080d;
+    border-radius: 999px; overflow: hidden; margin: 9px 0 6px;
+    box-shadow: inset 0 2px 4px rgba(0,0,0,0.65);
+  }
+  .progress-fill {
+    height: 100%; width: 0%;
+    background:
+      repeating-linear-gradient(-55deg, rgba(255,255,255,0.28) 0 8px, transparent 8px 16px),
+      linear-gradient(90deg, var(--accent) 0%, var(--accent-3) 100%);
+    background-size: 28px 100%, 100% 100%;
+    animation: stripeSlide 0.7s linear infinite;
+    transition: width 0.35s cubic-bezier(0.22, 1.4, 0.36, 1);
+    border-radius: 999px;
+  }
+  @keyframes stripeSlide {
+    from { background-position: 0 0, 0 0; }
+    to   { background-position: 28px 0, 0 0; }
+  }
+
+  .score-row { display: flex; justify-content: space-between; align-items: baseline; font-size: 11.5px; color: var(--muted); font-weight: 700; }
+  .score-row strong {
+    color: #fff; font-size: 18px; font-weight: 900; font-variant-numeric: tabular-nums;
+    text-shadow: 2px 2px 0 #06080d;
+    display: inline-block; transition: transform 0.15s;
+  }
+  .score-row strong.score-bump {
+    animation: scoreSlam 0.42s cubic-bezier(0.22, 1.6, 0.36, 1);
+    color: var(--accent-3);
+  }
+  @keyframes scoreSlam {
+    0%   { transform: scale(1); }
+    40%  { transform: scale(1.42) rotate(-4deg); }
+    100% { transform: scale(1); }
+  }
+
+  /* =========================================================
+     BALATRO-INSPIRED FRUTIGER METRO EQUATION & COMBO STAGE
+     ========================================================= */
+  .eq-card {
+    background:
+      radial-gradient(circle at 88% 18%, color-mix(in srgb, var(--accent) 22%, transparent) 0 22px, transparent 23px),
+      radial-gradient(circle at 88% 18%, transparent 0 28px, color-mix(in srgb, var(--accent) 26%, transparent) 28px 32px, transparent 33px),
+      linear-gradient(160deg, #162136 0%, #0d1320 100%);
+    border: 2.5px solid #090c12;
+    padding: 9px 10px 10px;
+    transition: box-shadow 0.25s, border-color 0.25s;
+  }
+  .eq-card.heat-1 {
+    border-color: var(--accent);
+    box-shadow: var(--shadow-hard), 0 0 18px color-mix(in srgb, var(--accent) 45%, transparent);
+  }
+  .eq-card.heat-2 {
+    border-color: var(--accent-3);
+    box-shadow: var(--shadow-hard), 0 0 24px color-mix(in srgb, var(--accent-3) 55%, transparent);
+    animation: eqCardVibe 0.35s ease-in-out infinite alternate;
+  }
+  .eq-card.heat-3 {
+    border-color: #ff2ea6;
+    box-shadow: var(--shadow-hard), 0 0 30px rgba(255,46,166,0.75), inset 0 0 20px rgba(184,255,26,0.22);
+    animation: eqCardOverdrive 0.22s ease-in-out infinite alternate;
+  }
+  @keyframes eqCardVibe {
+    from { transform: translateY(0) rotate(-0.4deg); }
+    to   { transform: translateY(-1.5px) rotate(0.4deg); }
+  }
+  @keyframes eqCardOverdrive {
+    from { transform: translate(-1px, -1px) rotate(-0.8deg) scale(1.01); }
+    to   { transform: translate(1px, 1px) rotate(0.8deg) scale(1.025); }
+  }
+
+  .eq-header-row {
+    display: flex; justify-content: space-between; align-items: center;
+    margin-bottom: 6px;
+  }
+  .eq-label {
+    font-size: 10px; font-weight: 900; letter-spacing: 0.08em;
+    color: var(--muted); text-transform: uppercase;
+  }
+  #combo-badge {
+    font-size: 9.5px; font-weight: 900; padding: 1px 7px; border-radius: 999px;
+    background: var(--accent-3); color: #090c12; border: 2px solid #090c12;
+    transform: skewX(-8deg); display: none; box-shadow: 2px 2px 0 #090c12;
+  }
+  #combo-badge.show { display: inline-block; animation: comboBadgePop 0.25s cubic-bezier(0.22,1.6,0.36,1); }
+  @keyframes comboBadgePop {
+    from { transform: scale(0.5) skewX(-8deg); }
+    to   { transform: scale(1) skewX(-8deg); }
+  }
+
+  .equation {
+    display: flex; align-items: center; justify-content: center; gap: 6px; padding: 2px 0 4px;
+  }
   .eq-box {
-    flex: 1; text-align: center; padding: 8px 6px; border-radius: 8px; font-weight: 800; font-size: 18px;
+    flex: 1; text-align: center; padding: 8px 6px;
+    border-radius: 10px; font-weight: 900; font-size: 22px;
+    font-variant-numeric: tabular-nums;
+    border: 2.5px solid #090c12;
+    box-shadow: 3px 3px 0 #06080d, inset 0 2px 0 rgba(255,255,255,0.45);
+    transform: skewX(-7deg);
+    position: relative;
+    transition: transform 0.14s cubic-bezier(0.34, 1.56, 0.64, 1);
   }
-  .eq-pips { background: rgba(78,168,222,0.18); border: 1px solid var(--blue); color: #8ad0ff; }
-  .eq-mult { background: rgba(239,71,111,0.18); border: 1px solid var(--red); color: #ff8aa6; }
+  .eq-pips {
+    background: linear-gradient(180deg, #2ee2ff 0%, #008cff 100%);
+    color: #06121f;
+    text-shadow: 0 1px 0 rgba(255,255,255,0.45);
+  }
+  .eq-mult {
+    background: linear-gradient(180deg, #ff4785 0%, #d90b4f 100%);
+    color: #ffffff;
+    text-shadow: 2px 2px 0 #4a0019;
+  }
+  .eq-x {
+    font-weight: 900; font-size: 20px; color: var(--accent-3);
+    text-shadow: 2px 2px 0 #06080d;
+    padding: 0 2px;
+  }
 
+  .eq-box.punch-pips { animation: punchPips 0.28s cubic-bezier(0.22, 1.7, 0.36, 1); }
+  .eq-box.punch-mult { animation: punchMult 0.30s cubic-bezier(0.22, 1.7, 0.36, 1); }
+  @keyframes punchPips {
+    0%   { transform: skewX(-7deg) scale(1); filter: brightness(1); }
+    35%  { transform: skewX(-10deg) scale(1.28) rotate(-5deg); filter: brightness(1.45); }
+    100% { transform: skewX(-7deg) scale(1); filter: brightness(1); }
+  }
+  @keyframes punchMult {
+    0%   { transform: skewX(-7deg) scale(1); filter: brightness(1); }
+    35%  { transform: skewX(-4deg) scale(1.32) rotate(5deg); filter: brightness(1.45); }
+    100% { transform: skewX(-7deg) scale(1); filter: brightness(1); }
+  }
+
+  #eq-total-bar {
+    margin-top: 6px;
+    background: #090d16; border: 2px solid #06080d; border-radius: 8px;
+    padding: 4px 8px;
+    display: flex; justify-content: space-between; align-items: center;
+    font-size: 11px; font-weight: 800; color: var(--muted);
+  }
+  #eq-total-val {
+    font-size: 16px; font-weight: 900; color: var(--gold);
+    font-variant-numeric: tabular-nums;
+    text-shadow: 2px 2px 0 #06080d;
+  }
+
+  /* Stat Grid */
   .stat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; font-size: 12px; }
-  .stat-item { background: #152231; border-radius: 6px; padding: 6px 8px; }
-  .stat-label { font-size: 10px; color: var(--muted); }
-  .stat-val { font-size: 14px; font-weight: 700; margin-top: 2px; }
-  .stat-val.money { color: var(--gold); }
-  .stat-val.fives-ok { color: var(--green); }
+  .stat-item {
+    background: linear-gradient(180deg, #182438 0%, #111929 100%);
+    border: 2px solid #090c12;
+    border-radius: 9px; padding: 6px 8px;
+    box-shadow: 2px 2px 0 #06080d;
+  }
+  .stat-label { font-size: 9.5px; font-weight: 800; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+  .stat-val { font-size: 14.5px; font-weight: 900; margin-top: 2px; font-variant-numeric: tabular-nums; }
+  .stat-val.money { color: var(--gold); text-shadow: 1px 1px 0 #06080d; }
+  .stat-val.fives-ok { color: #b8ff1a; text-shadow: 0 0 10px rgba(184,255,26,0.6); }
 
   #log {
-    flex: 1; min-height: 80px; font-size: 11px; color: var(--muted);
+    flex: 1; min-height: 70px; font-size: 11px; color: #b7cce3;
     overflow-y: auto; display: flex; flex-direction: column; gap: 3px;
   }
-  #log div { padding: 2px 0; border-bottom: 1px solid rgba(255,255,255,0.04); }
+  #log div {
+    padding: 3px 6px; border-radius: 5px;
+    background: rgba(255,255,255,0.03);
+    border-left: 3px solid var(--accent);
+    line-height: 1.25;
+  }
 
-  #board-wrap { flex: 1; position: relative; background: radial-gradient(circle at center, #18362e 0%, #0d1d19 100%); overflow: hidden; }
+  /* =========================================================
+     BOARD ARENA & FLOATING BANNER CALLOUTS
+     ========================================================= */
+  #board-wrap {
+    flex: 1; position: relative;
+    background: #0a101b;
+    overflow: hidden;
+  }
   canvas { display: block; width: 100%; height: 100%; }
+
   #hint-pill {
-    position: absolute; top: 10px; left: 50%; transform: translateX(-50%);
-    background: rgba(15,23,32,0.88); border: 1px solid var(--panel-border);
-    padding: 5px 12px; border-radius: 20px; font-size: 12px; color: var(--muted); pointer-events: none;
+    position: absolute; top: 10px; left: 50%; transform: translateX(-50%) skewX(-6deg);
+    background: rgba(9, 13, 21, 0.9);
+    border: 2px solid var(--accent);
+    box-shadow: 3px 3px 0 #06080d;
+    padding: 5px 14px; border-radius: 999px;
+    font-size: 11.5px; font-weight: 800; color: #e8f4ff;
+    pointer-events: none; z-index: 4;
+    white-space: nowrap;
   }
 
-  /* Bottom Hand Tray */
+  /* Giant Frutiger Metro Wave Event Banner */
+  #fx-banner {
+    position: absolute; top: 56px; left: 50%;
+    transform: translateX(-50%) skewX(-10deg) scale(0.5);
+    padding: 8px 24px;
+    border-radius: 12px;
+    border: 3px solid #090c12;
+    box-shadow: 6px 6px 0 #06080d, 0 0 32px rgba(0,0,0,0.65);
+    font-size: 22px; font-weight: 900; letter-spacing: 0.04em;
+    text-transform: uppercase;
+    pointer-events: none; opacity: 0; z-index: 15;
+    white-space: nowrap;
+  }
+  #fx-banner.show {
+    animation: bannerSlam 1.15s cubic-bezier(0.22, 1.5, 0.36, 1) forwards;
+  }
+  @keyframes bannerSlam {
+    0%   { opacity: 0; transform: translateX(-50%) translateY(-18px) skewX(-12deg) scale(0.45); }
+    16%  { opacity: 1; transform: translateX(-50%) translateY(0) skewX(-10deg) scale(1.14); }
+    30%  { opacity: 1; transform: translateX(-50%) translateY(0) skewX(-10deg) scale(1.0); }
+    80%  { opacity: 1; transform: translateX(-50%) translateY(0) skewX(-10deg) scale(1.0); }
+    100% { opacity: 0; transform: translateX(-50%) translateY(-14px) skewX(-10deg) scale(0.92); }
+  }
+
+  /* =========================================================
+     BOTTOM HAND TRAY — TACTILE FRUTIGER DOMINOES
+     ========================================================= */
   #bottom-bar {
-    height: 126px; background: var(--panel); border-top: 1px solid var(--panel-border);
-    display: flex; align-items: center; justify-content: space-between; padding: 8px 16px; gap: 14px;
+    height: 138px;
+    background:
+      radial-gradient(circle, rgba(255,255,255,0.07) 1.5px, transparent 1.6px) 0 0 / 10px 10px,
+      linear-gradient(180deg, #111929 0%, #090d16 100%);
+    border-top: 3px solid var(--accent);
+    box-shadow: 0 -4px 0 #06080d;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 8px 18px; gap: 16px;
+    position: relative; z-index: 10;
+    transition: border-color 0.35s ease;
   }
-  #hand-tray { display: flex; gap: 9px; align-items: center; flex: 1; justify-content: center; overflow-x: auto; padding: 6px 0; }
+  #hand-tray {
+    display: flex; gap: 11px; align-items: center; flex: 1;
+    justify-content: center; overflow-x: auto; padding: 18px 6px 6px;
+  }
   .hand-tile {
-    width: 56px; min-width: 56px; height: 100px; border-radius: 8px; background: var(--ivory);
-    border: 2px solid var(--ivory-edge); display: flex; flex-direction: column;
-    position: relative; cursor: pointer; transition: transform 0.15s, box-shadow 0.15s, opacity 0.15s;
-    box-shadow: 0 4px 8px rgba(0,0,0,0.4);
+    width: 58px; min-width: 58px; height: 102px;
+    border-radius: 10px;
+    background: linear-gradient(155deg, #ffffff 0%, #f4eee0 65%, #e4d9c3 100%);
+    border: 2.5px solid #090c12;
+    display: flex; flex-direction: column;
+    position: relative; cursor: pointer;
+    box-shadow: 3px 4px 0 #06080d;
+    transition: transform 0.2s cubic-bezier(0.34, 1.65, 0.64, 1), box-shadow 0.2s, opacity 0.15s;
   }
-  .hand-tile.playable { box-shadow: 0 0 12px rgba(6,214,160,0.55); border-color: var(--green); }
-  .hand-tile.unplayable { opacity: 0.48; }
-  .hand-tile.selected { transform: translateY(-10px) scale(1.06); box-shadow: 0 0 16px var(--gold); border-color: var(--gold); opacity: 1; }
-  .hand-tile.discard-sel { transform: translateY(-10px); box-shadow: 0 0 16px var(--red); border-color: var(--red); opacity: 1; }
-  .hand-tile.enh-gold_inlaid { box-shadow: 0 0 12px var(--gold); border-color: var(--gold); }
-  .hand-tile.enh-crystal { box-shadow: 0 0 12px #5ce1e6; border-color: #5ce1e6; }
-  .hand-tile.enh-obsidian { background: #2c303a; border-color: #6b7280; }
-  .hand-tile.enh-bounce { border-color: #06d6a0; }
-  .hand-tile.enh-wild_pip { border-color: #c77dff; }
-  .hand-tile.enh-charged { box-shadow: 0 0 12px #ff9f1c; border-color: #ff9f1c; }
-  .enh-tag {
-    position: absolute; top: -8px; left: 50%; transform: translateX(-50%);
-    font-size: 8.5px; font-weight: 800; padding: 1px 5px; border-radius: 4px;
-    background: #111; color: var(--gold); white-space: nowrap; z-index: 2;
+  .hand-tile:hover {
+    transform: translateY(-12px) rotate(-2deg) scale(1.08);
+    box-shadow: 5px 10px 0 #06080d, 0 0 18px color-mix(in srgb, var(--accent) 55%, transparent);
+    z-index: 5;
   }
-  .hand-actions { display: flex; flex-direction: column; gap: 6px; min-width: 150px; }
+  .hand-tile.playable {
+    box-shadow: 3px 4px 0 #06080d, 0 0 0 2px #00e699, 0 0 14px rgba(0,230,153,0.45);
+  }
+  .hand-tile.unplayable { opacity: 0.44; filter: saturate(0.6); }
+  .hand-tile.selected {
+    transform: translateY(-16px) scale(1.12) rotate(1.5deg);
+    box-shadow: 5px 12px 0 #06080d, 0 0 0 3px var(--gold), 0 0 22px rgba(255,212,0,0.75);
+    opacity: 1; z-index: 8;
+  }
+  .hand-tile.discard-sel {
+    transform: translateY(-14px) rotate(-4deg);
+    box-shadow: 5px 10px 0 #06080d, 0 0 0 3px #ff245b, 0 0 20px rgba(255,36,91,0.75);
+    opacity: 1; z-index: 8;
+  }
+  .hand-tile.enh-gold_inlaid { background: linear-gradient(155deg, #fff9d6 0%, #f5d66b 100%); }
+  .hand-tile.enh-crystal { background: linear-gradient(155deg, #e0fbff 0%, #8cebff 100%); }
+  .hand-tile.enh-obsidian { background: linear-gradient(155deg, #2d3442 0%, #141821 100%); border-color: #7c8aa3; }
+  .hand-tile.enh-bounce { background: linear-gradient(155deg, #e8fff5 0%, #9ff5d1 100%); }
+  .hand-tile.enh-wild_pip { background: linear-gradient(155deg, #f6e8ff 0%, #dab5ff 100%); }
+  .hand-tile.enh-charged { background: linear-gradient(155deg, #fff2d6 0%, #ffc466 100%); }
 
-  /* === REMODELED SHOP OVERLAY === */
+  .enh-tag {
+    position: absolute; top: -10px; left: 50%; transform: translateX(-50%) skewX(-8deg);
+    font-size: 8px; font-weight: 900; padding: 2px 5px; border-radius: 5px;
+    background: #090c12; color: var(--gold); border: 1.5px solid var(--gold);
+    white-space: nowrap; z-index: 3; box-shadow: 2px 2px 0 #06080d;
+  }
+  .hand-actions { display: flex; flex-direction: column; gap: 7px; min-width: 162px; }
+
+  /* =========================================================
+     FRUTIGER METRO SHOP & OVERLAYS
+     ========================================================= */
   #overlay {
-    position: absolute; inset: 0; background: rgba(8,13,20,0.90);
-    display: none; align-items: center; justify-content: center; z-index: 20; padding: 14px;
+    position: absolute; inset: 0;
+    background:
+      radial-gradient(circle, rgba(255,60,166,0.16) 2px, transparent 2.2px) 0 0 / 16px 16px,
+      rgba(7, 10, 18, 0.86);
+    backdrop-filter: blur(5px);
+    display: none; align-items: center; justify-content: center;
+    z-index: 25; padding: 14px;
   }
   #overlay.show { display: flex; }
+
   .shop-modal {
-    width: 900px; max-width: 98%; max-height: 96%; overflow-y: auto;
-    background: linear-gradient(180deg, #182534 0%, #111a24 100%);
-    border: 2px solid #2e4359; border-radius: 16px;
+    width: 920px; max-width: 98%; max-height: 96%; overflow-y: auto;
+    background:
+      radial-gradient(circle at 96% 6%, rgba(255,60,166,0.28) 0 44px, transparent 45px),
+      radial-gradient(circle at 96% 6%, transparent 0 54px, rgba(0,216,255,0.26) 54px 64px, transparent 65px),
+      radial-gradient(circle at 4% 96%, rgba(198,255,0,0.22) 0 38px, transparent 39px),
+      linear-gradient(170deg, #162238 0%, #0d1422 100%);
+    border: 3px solid #090c12;
+    outline: 3px solid var(--accent);
+    border-radius: 18px;
     padding: 16px 20px; display: flex; flex-direction: column; gap: 12px;
-    box-shadow: 0 18px 48px rgba(0,0,0,0.65);
+    box-shadow: 10px 10px 0 #05070c, 0 24px 60px rgba(0,0,0,0.75);
+    animation: modalPopIn 0.34s cubic-bezier(0.22, 1.5, 0.36, 1);
   }
+  @keyframes modalPopIn {
+    0%   { opacity: 0; transform: scale(0.84) translateY(24px) rotate(-1.5deg); }
+    100% { opacity: 1; transform: scale(1) translateY(0) rotate(0deg); }
+  }
+
   .shop-top-header {
     display: flex; justify-content: space-between; align-items: center;
-    border-bottom: 1px solid #26384c; padding-bottom: 10px;
+    border-bottom: 3px solid rgba(255,255,255,0.12); padding-bottom: 10px;
   }
-  .shop-title { font-size: 20px; font-weight: 800; letter-spacing: 0.4px; display: flex; align-items: center; gap: 10px; }
+  .shop-title {
+    font-size: 21px; font-weight: 900; letter-spacing: 0.02em;
+    display: flex; align-items: center; gap: 10px;
+    text-shadow: 2px 2px 0 #06080d;
+  }
   .bank-pill {
-    background: rgba(245,185,66,0.16); border: 1px solid var(--gold); color: var(--gold);
-    padding: 5px 12px; border-radius: 20px; font-size: 15px; font-weight: 800;
+    background: linear-gradient(180deg, #ffe24a 0%, #f0aa00 100%);
+    border: 2.5px solid #090c12; color: #0b0900;
+    padding: 5px 14px; border-radius: 999px;
+    font-size: 16px; font-weight: 900;
+    transform: skewX(-8deg); box-shadow: 3px 3px 0 #06080d;
   }
   .payout-receipt {
     display: flex; gap: 14px; flex-wrap: wrap; align-items: center; justify-content: space-between;
-    background: #0d151e; border: 1px solid #243447; border-radius: 10px; padding: 8px 14px; font-size: 12px;
+    background: #0a101b; border: 2px solid #090c12;
+    border-left: 5px solid #c6ff00;
+    border-radius: 10px; padding: 9px 14px; font-size: 12.5px; font-weight: 700;
+    box-shadow: 3px 3px 0 #06080d;
   }
   .shelf {
-    background: #0f1822; border: 1px solid #233345; border-radius: 12px; padding: 10px 12px;
-    display: flex; flex-direction: column; gap: 8px;
+    background: rgba(9, 14, 24, 0.72);
+    border: 2px solid rgba(255,255,255,0.12);
+    border-radius: 14px; padding: 11px 13px;
+    display: flex; flex-direction: column; gap: 9px;
   }
   .shelf-header {
     display: flex; justify-content: space-between; align-items: center;
-    font-size: 11px; font-weight: 800; letter-spacing: 0.8px; text-transform: uppercase; color: var(--muted);
+    font-size: 11px; font-weight: 900; letter-spacing: 0.08em;
+    text-transform: uppercase; color: var(--accent);
   }
   .shelf-row-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
   .shelf-row-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
@@ -194,62 +667,76 @@
     .shelf-row-4, .shelf-row-3 { grid-template-columns: repeat(2, 1fr); }
   }
 
-  /* Tactile Coin & Upgrade Cards */
   .item-card {
-    background: #172332; border: 1px solid #2c4057; border-radius: 10px;
+    background:
+      linear-gradient(180deg, rgba(255,255,255,0.1) 0%, rgba(255,255,255,0.01) 45%, rgba(0,0,0,0.18) 100%),
+      #162336;
+    border: 2.5px solid #090c12;
+    border-radius: 12px;
     padding: 10px; display: flex; flex-direction: column; justify-content: space-between; gap: 8px;
-    position: relative; transition: transform 0.15s, border-color 0.15s;
+    position: relative;
+    box-shadow: var(--shadow-hard);
+    transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.2s;
   }
-  .item-card:hover { transform: translateY(-2px); border-color: #466485; }
-  .item-card.common { border-top: 3px solid #6c8aa6; }
-  .item-card.uncommon { border-top: 3px solid var(--green); }
-  .item-card.rare { border-top: 3px solid var(--gold); }
-  .item-card.upgrade { border-top: 3px solid var(--purple); }
-  .item-card.bag {
-    background: linear-gradient(145deg, #1b2839 0%, #131c28 100%);
-    border: 1px solid #3c5470; border-top: 3px solid var(--gold);
+  .item-card:hover {
+    transform: translateY(-5px) rotate(-1deg) scale(1.03);
+    box-shadow: 6px 8px 0 #06080d, 0 0 18px color-mix(in srgb, var(--accent) 40%, transparent);
   }
-  .item-card.bag.mint { border-top-color: var(--blue); }
-  .item-card.bag.forge { border-top-color: var(--purple); }
-  .item-card.voucher { border-top: 3px solid var(--red); background: #1c1926; }
+  .item-card.common { border-top: 4px solid #00d0ff; }
+  .item-card.uncommon { border-top: 4px solid #b8ff1a; }
+  .item-card.rare { border-top: 4px solid #ffd400; }
+  .item-card.upgrade { border-top: 4px solid #c77dff; }
+  .item-card.bag { border-top: 4px solid #ffd400; }
+  .item-card.bag.mint { border-top-color: #00d0ff; }
+  .item-card.bag.forge { border-top-color: #ff3ca6; }
+  .item-card.voucher { border-top: 4px solid #ff245b; background: #1e1529; }
   .item-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 6px; }
-  .item-name { font-weight: 800; font-size: 12.5px; line-height: 1.2; }
+  .item-name { font-weight: 900; font-size: 12.5px; line-height: 1.2; }
   .item-tag {
-    font-size: 9px; font-weight: 800; padding: 2px 5px; border-radius: 4px;
-    background: rgba(255,255,255,0.08); color: var(--muted); white-space: nowrap;
+    font-size: 9px; font-weight: 900; padding: 2px 6px; border-radius: 5px;
+    background: #090c12; color: var(--accent); white-space: nowrap;
+    border: 1px solid rgba(255,255,255,0.18);
   }
-  .item-desc { font-size: 11px; color: var(--muted); line-height: 1.3; }
+  .item-desc { font-size: 11px; color: #b5cbe2; line-height: 1.3; }
   .coin-emblem {
-    width: 34px; height: 34px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
-    font-weight: 900; font-size: 14px; border: 2px solid var(--gold); background: rgba(245,185,66,0.14); color: var(--gold);
-    flex-shrink: 0;
+    width: 36px; height: 36px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+    font-weight: 900; font-size: 15px;
+    border: 3px solid #090c12;
+    box-shadow: 0 0 0 2px var(--gold), 2px 2px 0 #06080d;
+    background: radial-gradient(circle, #fff3b0 0%, #ffd400 70%, #d48a00 100%);
+    color: #090c12; flex-shrink: 0;
   }
   .bag-emblem {
-    font-size: 20px; width: 34px; height: 34px; border-radius: 8px;
+    font-size: 20px; width: 36px; height: 36px; border-radius: 10px;
     display: flex; align-items: center; justify-content: center;
-    background: rgba(245,185,66,0.14); border: 1px solid rgba(245,185,66,0.4); flex-shrink: 0;
+    background: linear-gradient(135deg, rgba(255,212,0,0.28), rgba(255,60,166,0.25));
+    border: 2px solid #090c12; box-shadow: 2px 2px 0 #06080d; flex-shrink: 0;
   }
 
-  /* Grab Bag Opening Modal */
-  .pack-reveal {
-    display: flex; flex-direction: column; align-items: center; gap: 14px; padding: 8px 4px;
-  }
+  .pack-reveal { display: flex; flex-direction: column; align-items: center; gap: 14px; padding: 8px 4px; }
   .pick-tiles { display: flex; gap: 14px; justify-content: center; flex-wrap: wrap; padding: 8px; }
   .draft-tile-wrap {
     display: flex; flex-direction: column; align-items: center; gap: 6px;
-    background: #101924; border: 1px solid #293c52; border-radius: 10px; padding: 10px 12px;
-    cursor: pointer; transition: transform 0.15s, border-color 0.15s, box-shadow 0.15s;
+    background: #101928; border: 2.5px solid #090c12; border-radius: 12px; padding: 10px 12px;
+    cursor: pointer; box-shadow: var(--shadow-hard);
+    transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.2s;
   }
-  .draft-tile-wrap:hover { transform: translateY(-4px); border-color: var(--gold); box-shadow: 0 0 14px rgba(245,185,66,0.35); }
-  .draft-tile-wrap.picked { border-color: var(--green); box-shadow: 0 0 16px rgba(6,214,160,0.45); }
-  .draft-meta { font-size: 10px; color: var(--muted); text-align: center; max-width: 96px; }
+  .draft-tile-wrap:hover {
+    transform: translateY(-7px) rotate(-2deg) scale(1.06);
+    box-shadow: 6px 9px 0 #06080d, 0 0 18px rgba(255,212,0,0.5);
+  }
+  .draft-tile-wrap.picked {
+    border-color: #b8ff1a;
+    box-shadow: 5px 6px 0 #06080d, 0 0 20px rgba(184,255,26,0.6);
+  }
+  .draft-meta { font-size: 10.5px; color: #b5cbe2; text-align: center; max-width: 100px; font-weight: 700; }
   .shop-footer {
     display: flex; justify-content: space-between; align-items: center; gap: 10px;
-    border-top: 1px solid #26384c; padding-top: 10px;
+    border-top: 2px solid rgba(255,255,255,0.12); padding-top: 10px;
   }
 </style>
 </head>
-<body>
+<body data-theme="small">
 
 <div id="top-bar">
   <div id="coin-tray"></div>
@@ -262,7 +749,7 @@
 
 <div id="main">
   <div id="sidebar">
-    <div class="card">
+    <div class="card blind-card">
       <div class="blind-header">
         <span id="lbl-blind">Ante 1 · Small Blind</span>
         <span id="lbl-turn">Turn 1/3</span>
@@ -270,40 +757,54 @@
       <div id="boss-banner" class="boss-banner" style="display:none;"></div>
       <div class="progress-wrap"><div id="prog-fill" class="progress-fill"></div></div>
       <div class="score-row">
-        <span>Round Score</span>
+        <span>ROUND SCORE</span>
         <span><strong id="lbl-score">0</strong> / <span id="lbl-target">1,000</span></span>
       </div>
     </div>
 
-    <div class="card">
-      <div style="font-size:11px;color:var(--muted);text-align:center;">LIVE WAVE EQUATION</div>
+    <div id="eq-card" class="card eq-card">
+      <div class="eq-header-row">
+        <span class="eq-label">LIVE WAVE EQUATION</span>
+        <span id="combo-badge">COMBO ×1</span>
+      </div>
       <div class="equation">
-        <div id="eq-pips" class="eq-box eq-pips">0</div>
-        <div style="font-weight:800;color:var(--muted);">×</div>
-        <div id="eq-mult" class="eq-box eq-mult">1.00</div>
+        <div style="flex:1;display:flex;flex-direction:column;gap:3px;">
+          <div style="font-size:9px;font-weight:900;letter-spacing:0.08em;color:#6ae2ff;text-align:center;">PIPS</div>
+          <div id="eq-pips" class="eq-box eq-pips">0</div>
+        </div>
+        <div class="eq-x" style="margin-top:12px;">×</div>
+        <div style="flex:1;display:flex;flex-direction:column;gap:3px;">
+          <div style="font-size:9px;font-weight:900;letter-spacing:0.08em;color:#ff77a0;text-align:center;">MULT</div>
+          <div id="eq-mult" class="eq-box eq-mult">1.00</div>
+        </div>
+      </div>
+      <div id="eq-total-bar">
+        <span>WAVE SCORE</span>
+        <span id="eq-total-val">0</span>
       </div>
     </div>
 
     <div class="stat-grid">
       <div class="stat-item"><div class="stat-label">Placements</div><div id="lbl-place" class="stat-val">5 / 5</div></div>
       <div class="stat-item"><div class="stat-label">Money</div><div id="lbl-money" class="stat-val money">$4</div></div>
-      <div class="stat-item"><div class="stat-label">Discards Left</div><div id="lbl-discards" class="stat-val">2 / 2</div></div>
-      <div class="stat-item"><div class="stat-label">Bag Remaining</div><div id="lbl-bag" class="stat-val">20</div></div>
+      <div class="stat-item"><div class="stat-label">Discards</div><div id="lbl-discards" class="stat-val">2 / 2</div></div>
+      <div class="stat-item"><div class="stat-label">Bag Left</div><div id="lbl-bag" class="stat-val">20</div></div>
       <div class="stat-item" style="grid-column:span 2;">
         <div class="stat-label">Exposed Arm-End Sum (All-Fives = +5 Mult)</div>
         <div id="lbl-fives" class="stat-val">0</div>
       </div>
     </div>
 
-    <div class="card" style="flex:1;display:flex;flex-direction:column;min-height:110px;">
-      <div style="font-size:11px;color:var(--muted);margin-bottom:4px;">WAVE LOG</div>
+    <div class="card" style="flex:1;display:flex;flex-direction:column;min-height:90px;">
+      <div class="eq-label" style="margin-bottom:5px;">WAVE LOG</div>
       <div id="log"></div>
     </div>
   </div>
 
   <div id="board-wrap">
     <canvas id="board"></canvas>
-    <div id="hint-pill">Model A (2x Grid): Doubles snap centered T-style (3 splits). Press R to bend standard tiles 90°.</div>
+    <div id="hint-pill">Model A (2x Grid) · Doubles split 3 ways · Press R or Right-Click to bend 90°</div>
+    <div id="fx-banner"></div>
 
     <div id="overlay">
       <div class="shop-modal" id="modal-body"></div>
@@ -318,7 +819,7 @@
   </div>
   <div id="hand-tray"></div>
   <div class="hand-actions">
-    <button id="btn-fire" class="primary">Fire Wave</button>
+    <button id="btn-fire" class="primary">FIRE WAVE!</button>
     <button id="btn-confirm-discard" class="danger" style="display:none;">Confirm Discard (0/3)</button>
   </div>
 </div>
@@ -392,25 +893,54 @@ const DIRS = [
 
 const AudioFX = (() => {
   let ctx = null;
-  const scale = [261.63, 293.66, 329.63, 392.00, 440.00, 523.25, 587.33, 659.25, 783.99];
+  const scale = [261.63, 293.66, 329.63, 392.00, 440.00, 523.25, 587.33, 659.25, 783.99, 880.00, 1046.50];
   function init() { if (!ctx) ctx = new (window.AudioContext || window.webkitAudioContext)(); }
-  function tone(freq, dur, type='sine', vol=0.12) {
+  function tone(freq, dur, type='sine', vol=0.12, delaySec=0) {
     try {
       init();
+      const t0 = ctx.currentTime + delaySec;
       const o = ctx.createOscillator(), g = ctx.createGain();
-      o.type = type; o.frequency.value = freq;
-      g.gain.setValueAtTime(vol, ctx.currentTime);
-      g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + dur);
+      o.type = type; o.frequency.setValueAtTime(freq, t0);
+      g.gain.setValueAtTime(vol, t0);
+      g.gain.exponentialRampToValueAtTime(0.001, t0 + dur);
       o.connect(g); g.connect(ctx.destination);
-      o.start(); o.stop(ctx.currentTime + dur);
+      o.start(t0); o.stop(t0 + dur);
     } catch {}
   }
   return {
-    clack(step=0) { tone(180 + step * 22, 0.06, 'triangle', 0.18); },
-    ring(r) { tone(scale[r % scale.length], 0.22, 'sine', 0.14); },
-    coin(heads) { tone(heads ? 880 : 620, 0.14, 'triangle', 0.12); },
-    loop() { tone(140, 0.35, 'sawtooth', 0.12); tone(523.25, 0.35, 'sine', 0.14); },
-    bagOpen() { tone(330, 0.08, 'triangle', 0.14); setTimeout(() => tone(523, 0.14, 'sine', 0.14), 70); }
+    clack(step=0) {
+      tone(200 + step * 28, 0.06, 'triangle', 0.16);
+      tone(520 + step * 45, 0.05, 'sine', 0.08, 0.015);
+    },
+    ring(r) {
+      const f = scale[r % scale.length];
+      tone(f, 0.22, 'triangle', 0.13);
+      tone(f * 1.5, 0.14, 'sine', 0.07, 0.02);
+    },
+    comboHit(step=0) {
+      const f = scale[Math.min(scale.length - 1, step)];
+      tone(f * 1.25, 0.12, 'sine', 0.10);
+    },
+    coin(heads) {
+      tone(heads ? 784 : 587.33, 0.10, 'triangle', 0.12);
+      tone(heads ? 1046.5 : 739.99, 0.14, 'sine', 0.10, 0.055);
+    },
+    loop() {
+      tone(220, 0.28, 'sawtooth', 0.09);
+      tone(523.25, 0.22, 'triangle', 0.14, 0.02);
+      tone(659.25, 0.26, 'sine', 0.14, 0.08);
+      tone(1046.5, 0.34, 'sine', 0.13, 0.15);
+    },
+    scoreSlam() {
+      tone(392.00, 0.14, 'triangle', 0.14);
+      tone(523.25, 0.18, 'triangle', 0.14, 0.06);
+      tone(783.99, 0.32, 'sine', 0.16, 0.12);
+    },
+    bagOpen() {
+      tone(330, 0.08, 'triangle', 0.14);
+      tone(523.25, 0.12, 'sine', 0.14, 0.06);
+      tone(659.25, 0.18, 'sine', 0.12, 0.12);
+    }
   };
 })();
 
@@ -433,11 +963,90 @@ function occupyHalf(cx, cy, nodeId, pip) {
   }
 }
 
-// === GAME STATE ===
+// === GAME STATE & FRUTIGER METRO MOTION STATE ===
 let nextTileUid = 100;
 let state = {};
-let animState = { running: false, activeRing: -1, popups: [], loopFlash: 0 };
+let animState = {
+  running: false,
+  activeRing: -1,
+  popups: [],
+  particles: [],
+  ripples: [],
+  loopFlash: 0,
+  shake: 0,
+  time: 0,
+  sunAngle: 0,
+  beatPulse: 0,
+  comboCount: 0,
+  comboHeat: 0,
+  prevPips: 0,
+  prevMult: 100,
+  prevScore: 0
+};
 let camera = { x: 0, y: 0, zoom: 1, dragging: false, lastX: 0, lastY: 0 };
+
+const THEME_PALETTES = {
+  small: { bg1: '#0a1628', bg2: '#060c16', ray: 'rgba(0, 208, 255, 0.09)', ring1: '#00d0ff', ring2: '#ffffff', star: '#b8ff1a' },
+  big:   { bg1: '#0f1c0b', bg2: '#070d05', ray: 'rgba(184, 255, 26, 0.09)', ring1: '#b8ff1a', ring2: '#ffffff', star: '#00e5ff' },
+  boss:  { bg1: '#240812', bg2: '#0e0307', ray: 'rgba(255, 34, 78, 0.11)', ring1: '#ff224e', ring2: '#ffd400', star: '#ffffff' },
+  shop:  { bg1: '#210a1c', bg2: '#0c0510', ray: 'rgba(255, 60, 166, 0.10)', ring1: '#ff3ca6', ring2: '#00d8ff', star: '#c6ff00' }
+};
+
+function getActiveThemeKey() {
+  if (state.shop) return 'shop';
+  return ['small', 'big', 'boss'][state.blindIndex || 0] || 'small';
+}
+
+function syncTheme() {
+  const key = getActiveThemeKey();
+  if (document.body.dataset.theme !== key) {
+    document.body.dataset.theme = key;
+  }
+}
+
+let bannerTimer = null;
+function showBanner(text, bg = '#b8ff1a', fg = '#090c12') {
+  const el = document.getElementById('fx-banner');
+  if (!el) return;
+  el.textContent = text;
+  el.style.background = bg;
+  el.style.color = fg;
+  el.classList.remove('show');
+  void el.offsetWidth;
+  el.classList.add('show');
+  if (bannerTimer) clearTimeout(bannerTimer);
+  bannerTimer = setTimeout(() => el.classList.remove('show'), 1200);
+}
+
+function triggerShake(amount = 6) {
+  animState.shake = Math.min(20, Math.max(animState.shake, amount));
+}
+
+function spawnVectorBurst(gx, gy, color = '#00d0ff', count = 10, big = false) {
+  const palette = [color, '#ffffff', '#b8ff1a', '#ff2ea6'];
+  for (let i = 0; i < count; i++) {
+    const ang = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.45;
+    const spd = (big ? 2.8 : 1.7) + Math.random() * (big ? 4.2 : 2.6);
+    animState.particles.push({
+      gx, gy,
+      vx: Math.cos(ang) * spd,
+      vy: Math.sin(ang) * spd,
+      size: (big ? 9 : 6) + Math.random() * (big ? 7 : 5),
+      rot: Math.random() * Math.PI * 2,
+      vrot: (Math.random() - 0.5) * 0.24,
+      kind: i % 3 === 0 ? 'ring' : (i % 2 === 0 ? 'star' : 'dot'),
+      color: palette[i % palette.length],
+      life: 28 + Math.floor(Math.random() * 18),
+      maxLife: 46
+    });
+  }
+}
+
+function spawnTargetRipple(gx, gy, color = '#00d0ff', maxR = 110, rings = 2) {
+  animState.ripples.push({
+    gx, gy, color, r: 8, maxR, rings, life: 28, maxLife: 28
+  });
+}
 let hoveredSocketIdx = -1;
 let rotateOffset = 0;
 
@@ -671,7 +1280,8 @@ function placeTileOnSocket(socketIdx) {
   const node = {
     id: newId, uid: tile.uid, pipA: chosen.c1.pip, pipB: chosen.c2.pip,
     isDouble: countsAsDouble, physicalDouble: chosen.isDouble, enhancement: tile.enhancement,
-    cells: [chosen.c1, chosen.c2], neighbors: [socket.parentId], ring: 0
+    cells: [chosen.c1, chosen.c2], neighbors: [socket.parentId], ring: 0,
+    spawnAnim: 1.0, hitAnim: 0
   };
 
   state.boardNodes[socket.parentId].neighbors.push(newId);
@@ -713,7 +1323,18 @@ function placeTileOnSocket(socketIdx) {
   state.placementsLeft--;
   AudioFX.clack(state.maxPlacements - state.placementsLeft);
 
-  if (bonds.length > 0) addLog(`Side-Touch Bond formed! Closed Loop ready (×2 Mult).`);
+  const cx = (node.cells[0].x + node.cells[1].x) / 2;
+  const cy = (node.cells[0].y + node.cells[1].y) / 2;
+  const pal = THEME_PALETTES[getActiveThemeKey()];
+  spawnTargetRipple(cx, cy, bonds.length > 0 ? '#ff2ea6' : pal.ring1, bonds.length > 0 ? 150 : 95, bonds.length > 0 ? 3 : 2);
+  spawnVectorBurst(cx, cy, bonds.length > 0 ? '#ff2ea6' : pal.star, bonds.length > 0 ? 16 : 9, bonds.length > 0);
+  triggerShake(bonds.length > 0 ? 7 : 3);
+  animState.beatPulse = 0.7;
+
+  if (bonds.length > 0) {
+    addLog(`Side-Touch Bond formed! Closed Loop ready (×2 Mult).`);
+    showBanner('★ SIDE-TOUCH BOND READY! ×2 ★', 'linear-gradient(90deg, #ff2ea6, #c6ff00)', '#090c12');
+  }
   autoSelectPlayable();
   renderAll();
 }
@@ -738,6 +1359,10 @@ async function fireWave() {
   state.selectedDiscardUids = [];
   state.livePips = 0;
   state.liveMult = 100;
+  animState.comboCount = 0;
+  animState.comboHeat = 0;
+  animState.prevPips = 0;
+  animState.prevMult = 100;
   const delay = () => new Promise(r => setTimeout(r, 340 / state.speed));
 
   const visited = new Set([0]);
@@ -758,7 +1383,19 @@ async function fireWave() {
     }
     animState.activeRing = ring;
     maxRing = ring;
+    animState.beatPulse = 1.0;
     AudioFX.ring(ring);
+    const baseNode = state.boardNodes[0];
+    if (baseNode) {
+      const pal = THEME_PALETTES[getActiveThemeKey()];
+      spawnTargetRipple(
+        (baseNode.cells[0].x + baseNode.cells[1].x) / 2,
+        (baseNode.cells[0].y + baseNode.cells[1].y) / 2,
+        ring % 2 === 0 ? pal.ring1 : pal.star,
+        110 + ring * 85,
+        2
+      );
+    }
 
     if (state.activeBoss?.id === 'dampener' && ring > 1) {
       state.liveMult = Math.max(100, state.liveMult - 100);
@@ -772,7 +1409,12 @@ async function fireWave() {
 
       if (node.isDouble && state.activeBoss?.id !== 'monolith') {
         state.liveMult += 200;
-        spawnPopup(node, '+2 Mult', '#f5b942');
+        animState.comboCount++;
+        node.hitAnim = 1.0;
+        spawnPopup(node, '+2 MULT!', '#ffd400');
+        spawnVectorBurst((node.cells[0].x + node.cells[1].x) / 2, (node.cells[0].y + node.cells[1].y) / 2, '#ffd400', 10, false);
+        triggerShake(5);
+        updateScoreUI();
       }
 
       await triggerCoinsForTile(node, ring, coinsUsedThisTurn);
@@ -789,10 +1431,18 @@ async function fireWave() {
           if (!loopTriggered) {
             loopTriggered = true;
             state.liveMult = Math.floor((state.liveMult * 200) / 100);
-            animState.loopFlash = 24;
+            animState.loopFlash = 34;
+            animState.comboCount += 3;
             AudioFX.loop();
-            spawnPopup(node, 'LOOP ×2!', '#e040fb');
+            const lcx = (node.cells[0].x + node.cells[1].x) / 2;
+            const lcy = (node.cells[0].y + node.cells[1].y) / 2;
+            spawnTargetRipple(lcx, lcy, '#ff2ea6', 240, 3);
+            spawnVectorBurst(lcx, lcy, '#ff2ea6', 24, true);
+            triggerShake(14);
+            spawnPopup(node, 'LOOP ×2!', '#ff2ea6');
+            showBanner('★ CLOSED LOOP ×2 MULT! ★', 'linear-gradient(90deg, #ff2ea6 0%, #c6ff00 100%)', '#090c12');
             addLog(`Closed Loop triggered! ×2 Mult`);
+            updateScoreUI();
             await triggerCoinsForEvent('LOOP', node, ring, coinsUsedThisTurn);
           }
         } else {
@@ -838,7 +1488,11 @@ async function fireWave() {
   const fivesSum = getExposedArmEndSum();
   if (fivesSum > 0 && fivesSum % 5 === 0) {
     state.liveMult += 500;
+    animState.comboCount += 2;
+    triggerShake(9);
+    showBanner(`★ ALL-FIVES (${fivesSum}) +5 MULT! ★`, 'linear-gradient(90deg, #b8ff1a, #00e5ff)', '#090c12');
     addLog(`All-Fives Terminal (${fivesSum}): +5 Mult`);
+    updateScoreUI();
     await triggerCoinsForEvent('ALL_FIVES', state.boardNodes[0], maxRing, coinsUsedThisTurn);
   }
   if (state.turn === 3) {
@@ -847,10 +1501,22 @@ async function fireWave() {
 
   const turnScore = Math.floor((state.livePips * state.liveMult) / 100);
   state.roundScore += turnScore;
+  AudioFX.scoreSlam();
+  triggerShake(turnScore >= state.targetScore * 0.5 ? 12 : 6);
+  showBanner(
+    state.roundScore >= state.targetScore
+      ? `★ BLIND CRUSHED! +${turnScore.toLocaleString()} ★`
+      : `TURN ${state.turn} SCORE: +${turnScore.toLocaleString()}!`,
+    state.roundScore >= state.targetScore
+      ? 'linear-gradient(90deg, #ffd400, #b8ff1a)'
+      : 'linear-gradient(90deg, #00d0ff, #b8ff1a)',
+    '#090c12'
+  );
   addLog(`Turn ${state.turn} Score: ${state.livePips} × ${(state.liveMult/100).toFixed(2)} = ${turnScore.toLocaleString()}`);
   animState.activeRing = -1;
   animState.running = false;
   renderAll();
+  await new Promise(r => setTimeout(r, 420 / state.speed));
 
   if (state.roundScore >= state.targetScore) {
     handleEndOfRoundShatters();
@@ -870,22 +1536,33 @@ async function fireWave() {
 async function scoreTile(node, usedSet) {
   const p = (node.pipA > 0 ? node.pipA : 0) + (node.pipB > 0 ? node.pipB : 0);
   state.livePips += p;
-  spawnPopup(node, `+${p}`, '#4ea8de');
+  node.hitAnim = 1.0;
+  animState.comboCount++;
+  const cx = (node.cells[0].x + node.cells[1].x) / 2;
+  const cy = (node.cells[0].y + node.cells[1].y) / 2;
+  AudioFX.comboHit(animState.comboCount);
+  spawnPopup(node, `+${p}`, '#00d0ff');
+  spawnVectorBurst(cx, cy, '#00d0ff', 5, false);
   if (node.enhancement === 'gold_inlaid') {
     state.money += 2;
-    spawnPopup(node, '+$2', '#f5b942');
+    spawnPopup(node, '+$2', '#ffd400');
   } else if (node.enhancement === 'obsidian') {
     state.livePips += 40;
     state.liveMult += 400;
-    spawnPopup(node, '+40P +4M', '#9ca3af');
+    triggerShake(7);
+    spawnPopup(node, '+40P +4M', '#ffffff');
+    spawnVectorBurst(cx, cy, '#ffffff', 12, true);
   } else if (node.enhancement === 'crystal') {
     state.liveMult = Math.floor((state.liveMult * 150) / 100);
-    spawnPopup(node, '×1.5', '#5ce1e6');
+    triggerShake(6);
+    spawnPopup(node, '×1.5 MULT!', '#00e5ff');
+    spawnVectorBurst(cx, cy, '#00e5ff', 12, true);
   } else if (node.enhancement === 'charged' && state.coins.length > 0) {
     const randIdx = Math.floor(Math.random() * state.coins.length);
     spawnPopup(node, 'CHARGED!', '#ff9f1c');
     await flipCoin(randIdx, node, usedSet);
   }
+  updateScoreUI();
 }
 
 async function triggerCoinsForTile(node, ring, usedSet) {
@@ -978,9 +1655,17 @@ async function flipCoin(coinIdx, node, usedSet) {
     if (coin.id === 'ouroboros_medallion') { state.liveMult = Math.floor(state.liveMult * 150 / 100); state.livePips += 50; }
   }
 
+  animState.comboCount++;
+  animState.beatPulse = Math.max(animState.beatPulse, 0.75);
+  triggerShake(triggerH && triggerT ? 8 : 4);
+  if (node) {
+    const cx = (node.cells[0].x + node.cells[1].x) / 2;
+    const cy = (node.cells[0].y + node.cells[1].y) / 2;
+    spawnVectorBurst(cx, cy, triggerH ? '#ff245b' : '#00d0ff', 8, false);
+  }
   renderCoins(coin.instanceId);
   updateScoreUI();
-  await new Promise(r => setTimeout(r, 165 / state.speed));
+  await new Promise(r => setTimeout(r, 185 / state.speed));
 }
 
 function handleEndOfRoundShatters() {
@@ -1454,9 +2139,13 @@ function renderCoins(flippingId = null) {
       slot.innerHTML = `<span style="font-size:11px;color:#415870;">Empty Coin Slot</span>`;
     } else {
       slot.className = `coin-slot filled ${c.rarity.toLowerCase()}`;
+      let popTag = '';
       if (flippingId === c.instanceId) {
         const cls = c.lastFace === 'B' ? 'hit-both' : c.lastFace === 'H' ? 'hit-heads' : 'hit-tails';
         slot.classList.add('flipping', cls);
+        const tagCls = c.lastFace === 'B' ? 'b' : c.lastFace === 'H' ? 'h' : 't';
+        const tagTxt = c.lastFace === 'B' ? `BOTH! ${c.headsText} + ${c.tailsText}` : c.lastFace === 'H' ? `HEADS! ${c.headsText}` : `TAILS! ${c.tailsText}`;
+        popTag = `<div class="coin-pop-tag ${tagCls}">${tagTxt}</div>`;
       }
       if (state.pendingModifier) {
         slot.classList.add('apply-target');
@@ -1471,7 +2160,7 @@ function renderCoins(flippingId = null) {
       const badge = modDef ? `<div class="coin-badge ${modDef.badgeCls}">${modDef.badge}</div>` : '';
       const sellBtn = state.shop && !state.pendingModifier
         ? `<button style="position:absolute;bottom:-8px;right:4px;padding:1px 6px;font-size:9px;" onclick="sellCoin(${i})">Sell $${Math.floor(c.cost/2)}</button>` : '';
-      slot.innerHTML = `${badge}<div class="coin-name">${c.icon} ${c.name}</div><div class="coin-trig">On ${c.trigger}</div><div class="coin-fx"><span class="h">H:${c.headsText}</span> · <span class="t">T:${c.tailsText}</span></div>${sellBtn}`;
+      slot.innerHTML = `${badge}<div class="coin-name">${c.icon} ${c.name}</div><div class="coin-trig">On ${c.trigger}</div><div class="coin-fx"><span class="h">H:${c.headsText}</span> · <span class="t">T:${c.tailsText}</span></div>${sellBtn}${popTag}`;
     }
     tray.appendChild(slot);
   }
@@ -1552,16 +2241,68 @@ function renderHand() {
   btnConf.textContent = `Confirm Discard (${state.selectedDiscardUids.length}/3)`;
   btnConf.disabled = state.selectedDiscardUids.length === 0;
   btnFire.disabled = animState.running || state.discardMode;
+  const placedAny = state.placementsLeft < state.maxPlacements;
+  btnFire.classList.toggle('ready-pulse', placedAny && !animState.running && !state.discardMode);
 }
 
 function updateScoreUI() {
+  syncTheme();
   document.getElementById('lbl-blind').textContent = `Ante ${state.ante} · ${['Small','Big','Boss'][state.blindIndex]} Blind`;
   document.getElementById('lbl-turn').textContent = `Turn ${state.turn}/3`;
-  document.getElementById('lbl-score').textContent = state.roundScore.toLocaleString();
+
+  const scoreEl = document.getElementById('lbl-score');
+  scoreEl.textContent = state.roundScore.toLocaleString();
+  if (state.roundScore > animState.prevScore) {
+    scoreEl.classList.remove('score-bump');
+    void scoreEl.offsetWidth;
+    scoreEl.classList.add('score-bump');
+  }
+  animState.prevScore = state.roundScore;
+
   document.getElementById('lbl-target').textContent = state.targetScore.toLocaleString();
   document.getElementById('prog-fill').style.width = `${Math.min(100, (state.roundScore / state.targetScore) * 100)}%`;
-  document.getElementById('eq-pips').textContent = state.livePips;
-  document.getElementById('eq-mult').textContent = (state.liveMult / 100).toFixed(2);
+
+  const pipsEl = document.getElementById('eq-pips');
+  const multEl = document.getElementById('eq-mult');
+  pipsEl.textContent = state.livePips;
+  multEl.textContent = (state.liveMult / 100).toFixed(2);
+
+  if (state.livePips > animState.prevPips) {
+    pipsEl.classList.remove('punch-pips');
+    void pipsEl.offsetWidth;
+    pipsEl.classList.add('punch-pips');
+  }
+  if (state.liveMult > animState.prevMult) {
+    multEl.classList.remove('punch-mult');
+    void multEl.offsetWidth;
+    multEl.classList.add('punch-mult');
+  }
+  animState.prevPips = state.livePips;
+  animState.prevMult = state.liveMult;
+
+  const liveTotal = Math.floor((state.livePips * state.liveMult) / 100);
+  const totalEl = document.getElementById('eq-total-val');
+  if (totalEl) totalEl.textContent = liveTotal.toLocaleString();
+
+  // Balatro-inspired Combo Heat escalation
+  const ratio = state.targetScore > 0 ? liveTotal / state.targetScore : 0;
+  const heat = !animState.running && liveTotal === 0 ? 0 : (ratio >= 1.0 ? 3 : ratio >= 0.45 ? 2 : (liveTotal > 0 ? 1 : 0));
+  animState.comboHeat = heat;
+  const eqCard = document.getElementById('eq-card');
+  if (eqCard) {
+    eqCard.classList.remove('heat-1', 'heat-2', 'heat-3');
+    if (heat > 0) eqCard.classList.add(`heat-${heat}`);
+  }
+  const comboBadge = document.getElementById('combo-badge');
+  if (comboBadge) {
+    if (animState.comboCount > 1 && (animState.running || liveTotal > 0)) {
+      comboBadge.textContent = heat >= 3 ? `★ OVERDRIVE ×${animState.comboCount} ★` : `COMBO ×${animState.comboCount}`;
+      comboBadge.classList.add('show');
+    } else {
+      comboBadge.classList.remove('show');
+    }
+  }
+
   document.getElementById('lbl-place').textContent = `${state.placementsLeft} / ${state.maxPlacements}`;
   document.getElementById('lbl-money').textContent = `$${state.money}`;
   document.getElementById('lbl-discards').textContent = `${state.discardsLeft} / ${state.maxDiscards}`;
@@ -1582,7 +2323,12 @@ function updateScoreUI() {
 function spawnPopup(node, text, color) {
   const cx = (node.cells[0].x + node.cells[1].x) / 2;
   const cy = (node.cells[0].y + node.cells[1].y) / 2;
-  animState.popups.push({ gx: cx, gy: cy, text, color, life: 45 });
+  const nearby = animState.popups.filter(p => Math.hypot(p.gx - cx, p.gy - cy) < 1.8).length;
+  animState.popups.push({
+    gx: cx + (nearby % 2 === 0 ? -0.25 : 0.25),
+    gy: cy - 0.45 - nearby * 0.95,
+    text, color, life: 54, maxLife: 54
+  });
 }
 
 // === CANVAS DRAWING (Model A: 2x Grid) ===
@@ -1605,7 +2351,110 @@ function worldToScreen(gx, gy) {
   return { x: camera.x + gx * UNIT * camera.zoom, y: camera.y + gy * UNIT * camera.zoom };
 }
 
-function drawDominoOnCanvas(c1, c2, enhancement='none', alpha=1, glowColor=null) {
+// === FRUTIGER METRO VECTOR PRIMITIVES ===
+function drawVectorStar(cx, cy, outerR, innerR, points, rot, fill, stroke, lineW = 2.5) {
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.rotate(rot);
+  ctx.beginPath();
+  for (let i = 0; i < points * 2; i++) {
+    const r = i % 2 === 0 ? outerR : innerR;
+    const a = (i * Math.PI) / points - Math.PI / 2;
+    const x = Math.cos(a) * r, y = Math.sin(a) * r;
+    if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+  }
+  ctx.closePath();
+  if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+  if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lineW; ctx.lineJoin = 'round'; ctx.stroke(); }
+  ctx.restore();
+}
+
+function drawBullseyeCluster(cx, cy, r, c1, c2, c3, alpha = 0.22) {
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  const bands = [
+    { rad: r, col: '#06080d' },
+    { rad: r * 0.84, col: c1 },
+    { rad: r * 0.64, col: '#06080d' },
+    { rad: r * 0.50, col: c2 },
+    { rad: r * 0.30, col: c3 }
+  ];
+  for (const b of bands) {
+    ctx.beginPath();
+    ctx.arc(cx, cy, b.rad, 0, Math.PI * 2);
+    ctx.fillStyle = b.col;
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
+function drawFrutigerBackdrop() {
+  const pal = THEME_PALETTES[getActiveThemeKey()];
+  const w = canvas.width, h = canvas.height;
+
+  // Deep ink-tinted radial backdrop so dominoes remain 100% crisp
+  const bg = ctx.createRadialGradient(w * 0.5, h * 0.5, 40, w * 0.5, h * 0.5, Math.max(w, h) * 0.78);
+  bg.addColorStop(0, pal.bg1);
+  bg.addColorStop(1, pal.bg2);
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, w, h);
+
+  // Rotating Frutiger Metro Sunburst Rays (accelerates with comboHeat!)
+  const rayCx = w * 0.5, rayCy = h * 0.5;
+  const rayR = Math.hypot(w, h) * 0.78;
+  const numRays = 16;
+  ctx.save();
+  ctx.translate(rayCx, rayCy);
+  ctx.rotate(animState.sunAngle);
+  ctx.fillStyle = pal.ray;
+  for (let i = 0; i < numRays; i++) {
+    const a1 = (i * 2 * Math.PI) / numRays;
+    const a2 = a1 + Math.PI / numRays;
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.arc(0, 0, rayR, a1, a2);
+    ctx.closePath();
+    ctx.fill();
+  }
+  ctx.restore();
+
+  // Corner Frutiger Metro Bullseye + Outlined Star Clusters (beat-reactive, non-obstructive)
+  const beat = 1 + animState.beatPulse * 0.12;
+  drawBullseyeCluster(34, h - 28, 84 * beat, pal.ring1, '#ffffff', pal.star, 0.22);
+  drawBullseyeCluster(114, h - 10, 42 * beat, pal.star, '#ffffff', pal.ring1, 0.20);
+  drawBullseyeCluster(w - 30, 32, 76 * beat, pal.ring1, pal.ring2, pal.star, 0.20);
+  drawBullseyeCluster(w - 108, 16, 36 * beat, pal.star, '#ffffff', pal.ring1, 0.18);
+
+  // Spinning outlined 5-point stars in corners
+  ctx.save();
+  ctx.globalAlpha = 0.26 + animState.beatPulse * 0.18;
+  drawVectorStar(84, h - 104, 24 * beat, 10 * beat, 5, animState.time * 0.012, '#090c12', pal.ring1, 3);
+  drawVectorStar(84, h - 104, 13 * beat, 5.5 * beat, 5, animState.time * 0.012, pal.star, '#090c12', 1.5);
+  drawVectorStar(w - 92, 92, 20 * beat, 8.5 * beat, 5, -animState.time * 0.015, '#090c12', pal.star, 3);
+  ctx.restore();
+
+  // Closed Loop full-canvas sunburst flash
+  if (animState.loopFlash > 0) {
+    const f = animState.loopFlash / 34;
+    ctx.save();
+    ctx.fillStyle = `rgba(255, 46, 166, ${f * 0.26})`;
+    ctx.fillRect(0, 0, w, h);
+    ctx.translate(w / 2, h / 2);
+    ctx.rotate(-animState.sunAngle * 3);
+    ctx.fillStyle = `rgba(198, 255, 0, ${f * 0.22})`;
+    for (let i = 0; i < 12; i++) {
+      const a1 = (i * 2 * Math.PI) / 12;
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.arc(0, 0, rayR, a1, a1 + Math.PI / 18);
+      ctx.closePath();
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+}
+
+function drawDominoOnCanvas(c1, c2, enhancement='none', alpha=1, glowColor=null, scalePop=1, tiltRad=0) {
   const p1 = worldToScreen(c1.x, c1.y);
   const p2 = worldToScreen(c2.x, c2.y);
   const halfPx = 2 * UNIT * camera.zoom;
@@ -1613,32 +2462,64 @@ function drawDominoOnCanvas(c1, c2, enhancement='none', alpha=1, glowColor=null)
   const minY = Math.min(p1.y, p2.y) - halfPx * 0.46;
   const w = (c1.x === c2.x ? 1 : 2) * halfPx - halfPx * 0.08;
   const h = (c1.y === c2.y ? 1 : 2) * halfPx - halfPx * 0.08;
+  const midX = minX + w / 2, midY = minY + h / 2;
 
   ctx.save();
   ctx.globalAlpha = alpha;
-  if (glowColor) { ctx.shadowColor = glowColor; ctx.shadowBlur = 18; }
-  ctx.fillStyle = enhancement === 'obsidian' ? '#2c303a' : '#f7f3e8';
-  ctx.strokeStyle = enhancement === 'gold_inlaid' ? '#f5b942'
-                  : enhancement === 'crystal' ? '#5ce1e6'
-                  : enhancement === 'bounce' ? '#06d6a0'
+  if (scalePop !== 1 || tiltRad !== 0) {
+    ctx.translate(midX, midY);
+    ctx.rotate(tiltRad);
+    ctx.scale(scalePop, scalePop);
+    ctx.translate(-midX, -midY);
+  }
+
+  // Hard Frutiger graphic offset shadow
+  if (alpha > 0.8) {
+    ctx.fillStyle = 'rgba(5, 8, 14, 0.72)';
+    ctx.beginPath();
+    ctx.roundRect(minX + 4 * camera.zoom, minY + 5 * camera.zoom, w, h, 9 * camera.zoom);
+    ctx.fill();
+  }
+
+  if (glowColor) { ctx.shadowColor = glowColor; ctx.shadowBlur = 22; }
+  ctx.fillStyle = enhancement === 'obsidian' ? '#232936'
+                : enhancement === 'gold_inlaid' ? '#fff4c2'
+                : enhancement === 'crystal' ? '#dcfaff'
+                : enhancement === 'bounce' ? '#e3fff2'
+                : enhancement === 'wild_pip' ? '#f5e6ff'
+                : enhancement === 'charged' ? '#fff0cf'
+                : '#fbf8f0';
+  ctx.strokeStyle = glowColor ? glowColor
+                  : enhancement === 'gold_inlaid' ? '#ffd400'
+                  : enhancement === 'crystal' ? '#00e5ff'
+                  : enhancement === 'bounce' ? '#00e699'
                   : enhancement === 'wild_pip' ? '#c77dff'
-                  : enhancement === 'charged' ? '#ff9f1c' : '#c8beaa';
-  ctx.lineWidth = glowColor ? 3.5 : 2;
+                  : enhancement === 'charged' ? '#ff9f1c' : '#090c12';
+  ctx.lineWidth = glowColor ? 3.8 : 2.6;
   ctx.beginPath();
-  ctx.roundRect(minX, minY, w, h, 8 * camera.zoom);
+  ctx.roundRect(minX, minY, w, h, 9 * camera.zoom);
   ctx.fill();
   ctx.stroke();
   ctx.shadowBlur = 0;
 
-  ctx.strokeStyle = enhancement === 'obsidian' ? '#525b6c' : '#bfb49d';
-  ctx.lineWidth = 1.5;
+  // Glossy Frutiger top highlight band
+  ctx.save();
+  ctx.beginPath();
+  ctx.roundRect(minX + 2, minY + 2, w - 4, h * 0.36, 7 * camera.zoom);
+  ctx.fillStyle = enhancement === 'obsidian' ? 'rgba(255,255,255,0.08)' : 'rgba(255,255,255,0.42)';
+  ctx.fill();
+  ctx.restore();
+
+  // Center divider line
+  ctx.strokeStyle = enhancement === 'obsidian' ? '#5c667a' : '#2a3342';
+  ctx.lineWidth = 2;
   ctx.beginPath();
   if (c1.x === c2.x) {
-    const midY = (p1.y + p2.y) / 2;
-    ctx.moveTo(minX + 6, midY); ctx.lineTo(minX + w - 6, midY);
+    const divY = (p1.y + p2.y) / 2;
+    ctx.moveTo(minX + 7, divY); ctx.lineTo(minX + w - 7, divY);
   } else {
-    const midX = (p1.x + p2.x) / 2;
-    ctx.moveTo(midX, minY + 6); ctx.lineTo(midX, minY + h - 6);
+    const divX = (p1.x + p2.x) / 2;
+    ctx.moveTo(divX, minY + 7); ctx.lineTo(divX, minY + h - 7);
   }
   ctx.stroke();
 
@@ -1655,7 +2536,7 @@ function drawCanvasPips(cx, cy, pip, sz, dark) {
     ctx.fillText('★', cx, cy + 1);
     return;
   }
-  const d = sz * 0.25, r = sz * (pip >= 7 ? 0.068 : 0.085);
+  const d = sz * 0.25, r = sz * (pip >= 7 ? 0.068 : 0.088);
   const pts = {
     0: [], 1: [[0,0]], 2: [[-d,-d],[d,d]], 3: [[-d,-d],[0,0],[d,d]],
     4: [[-d,-d],[d,-d],[-d,d],[d,d]], 5: [[-d,-d],[d,-d],[0,0],[-d,d],[d,d]],
@@ -1664,7 +2545,7 @@ function drawCanvasPips(cx, cy, pip, sz, dark) {
     8: [[-d,-d],[0,-d],[d,-d],[-d,0],[d,0],[-d,d],[0,d],[d,d]],
     9: [[-d,-d],[0,-d],[d,-d],[-d,0],[0,0],[d,0],[-d,d],[0,d],[d,d]]
   }[pip] || [];
-  ctx.fillStyle = dark ? '#f3f4f6' : (pip >= 7 ? '#b91c1c' : '#1b2430');
+  ctx.fillStyle = dark ? '#f3f4f6' : (pip >= 7 ? '#d90b4f' : '#0e131c');
   for (const [ox, oy] of pts) {
     ctx.beginPath();
     ctx.arc(cx + ox, cy + oy, r, 0, Math.PI * 2);
@@ -1676,73 +2557,219 @@ function drawBoard() {
   ctx.clearRect(0, 0, canvas.width, canvas.height);
   if (!state.boardNodes) return;
 
-  ctx.fillStyle = 'rgba(255,255,255,0.05)';
+  drawFrutigerBackdrop();
+
+  // Apply spring-damped screen shake
+  ctx.save();
+  if (animState.shake > 0.2) {
+    const sx = (Math.random() - 0.5) * animState.shake * 1.4;
+    const sy = (Math.random() - 0.5) * animState.shake * 1.4;
+    ctx.translate(sx, sy);
+  }
+
+  // Subtle 2x grid dots for spatial grounding
+  ctx.fillStyle = 'rgba(255,255,255,0.07)';
   const step = 2 * UNIT * camera.zoom;
   const offX = ((camera.x % step) + step) % step;
   const offY = ((camera.y % step) + step) % step;
   for (let x = offX; x < canvas.width; x += step) {
     for (let y = offY; y < canvas.height; y += step) {
-      ctx.fillRect(x - 1, y - 1, 2, 2);
+      ctx.beginPath();
+      ctx.arc(x, y, 1.4, 0, Math.PI * 2);
+      ctx.fill();
     }
   }
 
-  for (const node of state.boardNodes) {
-    let glow = null;
-    if (animState.activeRing === node.ring && animState.running) glow = node.isDouble ? '#f5b942' : '#4ea8de';
-    if (animState.loopFlash > 0) glow = '#e040fb';
-    drawDominoOnCanvas(node.cells[0], node.cells[1], node.enhancement, 1, glow);
+  // Expanding Frutiger Metro Concentric Target Ripples
+  for (let i = animState.ripples.length - 1; i >= 0; i--) {
+    const rp = animState.ripples[i];
+    const prog = 1 - rp.life / rp.maxLife;
+    const pt = worldToScreen(rp.gx, rp.gy);
+    const curR = (8 + (rp.maxR - 8) * (1 - Math.pow(1 - prog, 3))) * camera.zoom;
+    ctx.save();
+    ctx.globalAlpha = (1 - prog) * 0.85;
+    for (let k = 0; k < rp.rings; k++) {
+      const rr = curR - k * 14 * camera.zoom;
+      if (rr <= 2) continue;
+      ctx.beginPath();
+      ctx.arc(pt.x, pt.y, rr, 0, Math.PI * 2);
+      ctx.strokeStyle = k % 2 === 0 ? rp.color : '#ffffff';
+      ctx.lineWidth = (4.5 - k * 1.2) * (1 - prog * 0.5);
+      ctx.stroke();
+    }
+    ctx.restore();
+    rp.life--;
+    if (rp.life <= 0) animState.ripples.splice(i, 1);
   }
 
+  // Draw Board Dominoes with spring spawn & wave-hit pop animations
+  for (const node of state.boardNodes) {
+    let glow = null;
+    if (animState.activeRing === node.ring && animState.running) glow = node.isDouble ? '#ffd400' : '#00d0ff';
+    if (animState.loopFlash > 0) glow = '#ff2ea6';
+
+    let scalePop = 1, tiltRad = 0;
+    if (node.spawnAnim && node.spawnAnim > 0) {
+      const t = node.spawnAnim;
+      scalePop = 1 + Math.sin(t * Math.PI) * 0.34;
+      tiltRad = Math.sin(t * Math.PI * 2) * 0.08;
+      node.spawnAnim = Math.max(0, node.spawnAnim - 0.085);
+    }
+    if (node.hitAnim && node.hitAnim > 0) {
+      const t = node.hitAnim;
+      scalePop = Math.max(scalePop, 1 + Math.sin(t * Math.PI) * 0.24);
+      tiltRad += Math.sin(t * Math.PI * 2) * 0.11;
+      glow = glow || '#b8ff1a';
+      node.hitAnim = Math.max(0, node.hitAnim - 0.07);
+    }
+
+    drawDominoOnCanvas(node.cells[0], node.cells[1], node.enhancement, 1, glow, scalePop, tiltRad);
+  }
+
+  // Animated Pulsing Frutiger Target Sockets & Ghost Preview
   const selTile = !state.discardMode ? state.hand.find(t => t.uid === state.selectedHandUid) : null;
   if (selTile && state.placementsLeft > 0 && !animState.running) {
+    const pulse = 1 + Math.sin(animState.time * 0.12) * 0.14;
     state.openSockets.forEach((s, idx) => {
       const legal = getLegalPlacements(selTile, s);
       if (legal.length === 0) return;
       const pt = worldToScreen(s.x, s.y);
+      const isHov = idx === hoveredSocketIdx;
+      const col = isHov ? '#ffd400' : '#b8ff1a';
       ctx.save();
-      ctx.strokeStyle = idx === hoveredSocketIdx ? '#f5b942' : '#06d6a0';
-      ctx.fillStyle = idx === hoveredSocketIdx ? 'rgba(245,185,66,0.25)' : 'rgba(6,214,160,0.18)';
-      ctx.lineWidth = 2.5;
+      // Outer rotating dashed reticle
+      ctx.translate(pt.x, pt.y);
+      ctx.rotate(animState.time * (isHov ? 0.06 : 0.025));
+      ctx.strokeStyle = col;
+      ctx.lineWidth = isHov ? 3 : 2.2;
+      ctx.setLineDash([6, 5]);
       ctx.beginPath();
-      ctx.arc(pt.x, pt.y, 16 * camera.zoom, 0, Math.PI * 2);
-      ctx.fill(); ctx.stroke();
+      ctx.arc(0, 0, (isHov ? 21 : 17) * camera.zoom * pulse, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      // Inner solid bullseye dot
+      ctx.fillStyle = isHov ? 'rgba(255,212,0,0.38)' : 'rgba(184,255,26,0.24)';
+      ctx.beginPath();
+      ctx.arc(0, 0, 11 * camera.zoom, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#090c12';
+      ctx.lineWidth = 2;
+      ctx.stroke();
       ctx.restore();
 
-      if (idx === hoveredSocketIdx) {
+      if (isHov) {
         const chosen = legal[rotateOffset % legal.length];
         const bonds = findSideTouchBonds([chosen.c1, chosen.c2], s.parentId);
         const loopPreview = bonds.length > 0;
-        drawDominoOnCanvas(chosen.c1, chosen.c2, selTile.enhancement, 0.65, loopPreview ? '#e040fb' : '#06d6a0');
+        drawDominoOnCanvas(chosen.c1, chosen.c2, selTile.enhancement, 0.72, loopPreview ? '#ff2ea6' : '#b8ff1a', 1.04, 0);
         if (loopPreview) {
           ctx.save();
-          ctx.fillStyle = '#e040fb';
-          ctx.font = 'bold 14px sans-serif';
-          ctx.textAlign = 'center';
-          ctx.fillText('SIDE-TOUCH LOOP ×2!', pt.x, pt.y - 30 * camera.zoom);
+          ctx.translate(pt.x, pt.y - 36 * camera.zoom);
+          ctx.transform(1, 0, -0.15, 1, 0, 0);
+          ctx.font = '900 13px "Trebuchet MS", sans-serif';
+          const lbl = '★ SIDE-TOUCH LOOP ×2! ★';
+          const tw = ctx.measureText(lbl).width + 20;
+          ctx.fillStyle = '#090c12';
+          ctx.fillRect(-tw / 2 + 3, -12 + 3, tw, 24);
+          ctx.fillStyle = '#ff2ea6';
+          ctx.strokeStyle = '#090c12';
+          ctx.lineWidth = 2.5;
+          ctx.fillRect(-tw / 2, -12, tw, 24);
+          ctx.strokeRect(-tw / 2, -12, tw, 24);
+          ctx.fillStyle = '#ffffff';
+          ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+          ctx.fillText(lbl, 0, 1);
           ctx.restore();
         }
       }
     });
   }
 
+  // Flying Outlined 5-Point Stars & Halftone Dots
+  for (let i = animState.particles.length - 1; i >= 0; i--) {
+    const ptc = animState.particles[i];
+    const sp = worldToScreen(ptc.gx, ptc.gy);
+    const alpha = Math.min(1, ptc.life / 14);
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    if (ptc.kind === 'star') {
+      drawVectorStar(sp.x, sp.y, ptc.size, ptc.size * 0.44, 5, ptc.rot, ptc.color, '#090c12', 2);
+    } else if (ptc.kind === 'ring') {
+      ctx.beginPath();
+      ctx.arc(sp.x, sp.y, ptc.size * 0.7, 0, Math.PI * 2);
+      ctx.strokeStyle = ptc.color;
+      ctx.lineWidth = 3;
+      ctx.stroke();
+    } else {
+      ctx.beginPath();
+      ctx.arc(sp.x, sp.y, ptc.size * 0.45, 0, Math.PI * 2);
+      ctx.fillStyle = ptc.color;
+      ctx.fill();
+      ctx.strokeStyle = '#090c12';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+    }
+    ctx.restore();
+    ptc.gx += ptc.vx * 0.032;
+    ptc.gy += ptc.vy * 0.032;
+    ptc.vx *= 0.93;
+    ptc.vy *= 0.93;
+    ptc.rot += ptc.vrot;
+    ptc.life--;
+    if (ptc.life <= 0) animState.particles.splice(i, 1);
+  }
+
+  // Skewed Frutiger Metro Vector Badge Popups
   for (let i = animState.popups.length - 1; i >= 0; i--) {
     const p = animState.popups[i];
     const pt = worldToScreen(p.gx, p.gy);
+    const age = (p.maxLife || 52) - p.life;
+    const popScale = age < 7 ? 0.55 + (age / 7) * 0.65 : (age < 13 ? 1.2 - ((age - 7) / 6) * 0.2 : 1.0);
+    const rise = age * 0.85;
+
     ctx.save();
-    ctx.globalAlpha = Math.min(1, p.life / 20);
+    ctx.globalAlpha = Math.min(1, p.life / 14);
+    ctx.translate(pt.x, pt.y - rise);
+    ctx.scale(popScale, popScale);
+    ctx.transform(1, 0, -0.14, 1, 0, 0);
+    ctx.font = '900 14px "Trebuchet MS", sans-serif';
+    const tw = ctx.measureText(p.text).width + 16;
+    const th = 24;
+    // Hard offset shadow
+    ctx.fillStyle = '#06080d';
+    ctx.beginPath();
+    ctx.roundRect(-tw / 2 + 3, -th / 2 + 3, tw, th, 6);
+    ctx.fill();
+    // Vivid badge fill + bold black outline
     ctx.fillStyle = p.color;
-    ctx.font = 'bold 15px sans-serif';
-    ctx.textAlign = 'center';
-    ctx.fillText(p.text, pt.x, pt.y - (45 - p.life) * 0.9);
+    ctx.strokeStyle = '#090c12';
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.roundRect(-tw / 2, -th / 2, tw, th, 6);
+    ctx.fill();
+    ctx.stroke();
+    // High-contrast label text
+    ctx.fillStyle = (p.color === '#ff2ea6' || p.color === '#ff245b') ? '#ffffff' : '#090c12';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(p.text, 0, 1);
     ctx.restore();
+
     p.life--;
     if (p.life <= 0) animState.popups.splice(i, 1);
   }
+
+  ctx.restore(); // end shake transform
+
   if (animState.loopFlash > 0) animState.loopFlash--;
+  if (animState.shake > 0) animState.shake *= 0.84;
+  if (animState.beatPulse > 0) animState.beatPulse = Math.max(0, animState.beatPulse - 0.055);
 }
 
 function animLoop() {
-  if (animState.popups.length > 0 || animState.loopFlash > 0) drawBoard();
+  animState.time++;
+  const spinSpeed = 0.0022 + animState.comboHeat * 0.0038 + (animState.running ? 0.0025 : 0);
+  animState.sunAngle += spinSpeed;
+  drawBoard();
   requestAnimationFrame(animLoop);
 }
 

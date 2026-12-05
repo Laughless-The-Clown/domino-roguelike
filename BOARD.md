@@ -19,6 +19,7 @@
 | Area | Owner | Status | Notes |
 | :--- | :--- | :--- | :--- |
 | Repo Bootstrap & GitHub Pages | Antigravity | `[DONE]` | Live at https://laughless-the-clown.github.io/domino-roguelike/ (`main` + `gemini-mirror` synced; fixed startup `drawBoard()` TypeError) |
+| Frutiger Metro UI & Motion Graphics Makeover | Antigravity | `[DONE]` | Full Frutiger Metro aesthetic + Balatro-style combo/scoring motion graphics in `index.html` (sunbursts, bullseye shockwaves, star bursts, dynamic blind themes, equation punch & heat tiers) |
 | Prototype v1.2 (Model A + Shop) | Gemini | `[DONE]` | Delivered in Drive (`index_v1.2.html` -> rename to `index.html`) |
 | Refactor `index.html` to load `game_data.json` | Gemini | `[OPEN]` | Queued after repo + `gemini-mirror` are live |
 | Starter Decks & Mobile Touch Controls | Unassigned | `[OPEN]` | Next gameplay milestone after live web test |
