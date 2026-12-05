@@ -1178,10 +1178,26 @@ let animState = {
 let camera = { x: 0, y: 0, zoom: 1, dragging: false, lastX: 0, lastY: 0 };
 
 const THEME_PALETTES = {
-  small: { bg1: '#0a1628', bg2: '#050a14', ray: 'rgba(0, 208, 255, 0.10)', ring1: '#00d0ff', ring2: '#ffffff', star: '#b8ff1a' },
-  big:   { bg1: '#0f1d0b', bg2: '#060c04', ray: 'rgba(184, 255, 26, 0.10)', ring1: '#b8ff1a', ring2: '#ffffff', star: '#00e5ff' },
-  boss:  { bg1: '#260712', bg2: '#0d0206', ray: 'rgba(255, 34, 78, 0.12)', ring1: '#ff224e', ring2: '#ffd400', star: '#ffffff' },
-  shop:  { bg1: '#210a1c', bg2: '#0c0510', ray: 'rgba(255, 60, 166, 0.10)', ring1: '#ff3ca6', ring2: '#00d8ff', star: '#c6ff00' }
+  small: {
+    bg1: '#0a1628', bg2: '#050a14', ray: 'rgba(0, 180, 255, 0.10)',
+    ring1: '#00b4ff', ring2: '#ffffff', star: '#7ae8ff',
+    shades: ['#7ae8ff', '#00b4ff', '#0057d9'] // 3 shades of Blue + Black & White
+  },
+  big: {
+    bg1: '#0f1d0b', bg2: '#060c04', ray: 'rgba(140, 230, 0, 0.10)',
+    ring1: '#8ce600', ring2: '#ffffff', star: '#dcff66',
+    shades: ['#dcff66', '#8ce600', '#2a8000'] // 3 shades of Green + Black & White
+  },
+  boss: {
+    bg1: '#260714', bg2: '#0d0207', ray: 'rgba(255, 23, 85, 0.12)',
+    ring1: '#ff1755', ring2: '#ffffff', star: '#ff7aa8',
+    shades: ['#ff7aa8', '#ff1755', '#9e0030'] // 3 shades of Crimson/Pink + Black & White
+  },
+  shop: {
+    bg1: '#210a1c', bg2: '#0c0510', ray: 'rgba(255, 46, 147, 0.10)',
+    ring1: '#ff2e93', ring2: '#ffffff', star: '#ff99cc',
+    shades: ['#ff99cc', '#ff2e93', '#a60059'] // 3 shades of Pink + Black & White
+  }
 };
 
 function getActiveThemeKey() {
@@ -1277,48 +1293,40 @@ function spawnVictoryConfetti() {
 }
 
 // === DYNAMIC FRUTIGER METRO SCORING COLLAGE ENGINE ===
-// Leaves persistent, shifting Frutiger Metro vector shapes on the background
-// driven by each scored tile, enhancement, and coin flip!
+// Anchors large overlapping concentric circles & nested stars centered directly on
+// each spawning tile, colored strictly in the level's 3 shades + Black & White!
 function spawnCollageShape(kind, node, opts = {}) {
-  const w = canvas.width || 1280;
-  const h = canvas.height || 800;
+  if (!node || !node.cells) return;
   const pal = THEME_PALETTES[getActiveThemeKey()];
+  const [light, main, deep] = pal.shades;
 
-  // Anchor near the scored tile's screen position, fanned outward so it builds an organic collage
-  let bx = w * (0.15 + Math.random() * 0.7);
-  let by = h * (0.15 + Math.random() * 0.7);
-  if (node && node.cells) {
-    const sp = worldToScreen((node.cells[0].x + node.cells[1].x) / 2, (node.cells[0].y + node.cells[1].y) / 2);
-    const ang = Math.random() * Math.PI * 2;
-    const dist = (opts.spread ?? 160) + Math.random() * 190;
-    bx = sp.x + Math.cos(ang) * dist;
-    by = sp.y + Math.sin(ang) * dist;
-  }
-  // Keep comfortably inside viewport margins
-  bx = Math.max(40, Math.min(w - 40, bx));
-  by = Math.max(40, Math.min(h - 40, by));
+  const gx = (node.cells[0].x + node.cells[1].x) / 2;
+  const gy = (node.cells[0].y + node.cells[1].y) / 2;
 
-  const targetR = (opts.size ?? 54) * (0.82 + Math.random() * 0.42);
+  // Pick a balanced permutation of the 3 level shades + white & black
+  const variant = animState.collage.length % 3;
+  const c1 = opts.c1 || (variant === 0 ? main : variant === 1 ? light : deep);
+  const c2 = opts.c2 || (variant === 0 ? '#ffffff' : variant === 1 ? main : light);
+  const c3 = opts.c3 || (variant === 0 ? deep : variant === 1 ? '#ffffff' : main);
+
+  const shapeKind = kind === 'nested_star' ? 'nested_star' : 'bullseye';
+  const targetR = (opts.size ?? 112) * (0.92 + Math.random() * 0.22);
+
   animState.collage.push({
-    kind,
-    x: bx, y: by,
-    vx: (Math.random() - 0.5) * 0.28,
-    vy: (Math.random() - 0.5) * 0.28,
-    r: 2,
+    kind: shapeKind,
+    gx, gy,
+    r: 4,
     targetR,
     rot: opts.rot ?? (Math.random() * Math.PI * 2),
-    vrot: (Math.random() - 0.5) * (opts.spin ?? 0.008),
-    c1: opts.c1 || pal.ring1,
-    c2: opts.c2 || pal.ring2,
-    c3: opts.c3 || pal.star,
+    vrot: shapeKind === 'nested_star' ? ((Math.random() < 0.5 ? 1 : -1) * (0.004 + Math.random() * 0.005)) : 0,
+    c1, c2, c3,
     alpha: 0,
-    targetAlpha: opts.alpha ?? 0.34,
+    targetAlpha: opts.alpha ?? 0.44,
     age: 0,
     phase: Math.random() * Math.PI * 2
   });
 
-  // Cap at 52 living shapes so the collage stays lush & 60fps
-  if (animState.collage.length > 52) {
+  if (animState.collage.length > 56) {
     animState.collage.shift();
   }
 }
@@ -1697,8 +1705,7 @@ async function fireWave() {
         spawnBeamToElement(node, '#eq-mult', '#ffd400', 'comet');
         spawnPopup(node, '+2 MULT!', '#ffd400');
         spawnVectorBurst(dcx, dcy, '#ffd400', 12, false);
-        spawnCollageShape('bullseye', node, { size: 78, c1: '#ffd400', c2: '#ffffff', c3: '#ff2ea6', alpha: 0.36 });
-        spawnCollageShape('ribbon', node, { size: 110, c1: '#ffd400', c2: '#b8ff1a', alpha: 0.32 });
+        spawnCollageShape('nested_star', node, { size: 148, alpha: 0.48 });
         triggerShake(6);
         updateScoreUI();
       }
@@ -1726,9 +1733,8 @@ async function fireWave() {
             spawnBeamToElement(node, '#eq-mult', '#ff2ea6', 'lightning');
             spawnTargetRipple(lcx, lcy, '#ff2ea6', 310, 4);
             spawnVectorBurst(lcx, lcy, '#ff2ea6', 32, true);
-            spawnCollageShape('ribbon', node, { size: 165, c1: '#ff2ea6', c2: '#c6ff00', alpha: 0.42, spread: 190 });
-            spawnCollageShape('bullseye', node, { size: 115, c1: '#ff2ea6', c2: '#ffffff', c3: '#c6ff00', alpha: 0.40, spread: 210 });
-            spawnCollageShape('nested_star', node, { size: 76, c1: '#c6ff00', c2: '#ff2ea6', c3: '#ffffff', alpha: 0.42, spread: 220 });
+            spawnCollageShape('bullseye', node, { size: 210, alpha: 0.52 });
+            spawnCollageShape('nested_star', node, { size: 185, alpha: 0.54 });
             triggerShake(18);
             spawnPopup(node, 'LOOP ×2!', '#ff2ea6');
             showBanner('★ CLOSED LOOP ×2 MULT! ★', 'linear-gradient(90deg, #ff2ea6 0%, #c6ff00 100%)', '#080b12');
@@ -1753,7 +1759,7 @@ async function fireWave() {
           const hcy = (node.cells[0].y + node.cells[1].y) / 2;
           spawnEffectStamp('heavy_anvil', hcx, hcy, { color: '#ff245b', life: 34 });
           spawnBeamToElement(node, '#eq-mult', '#ffd400', 'comet');
-          spawnCollageShape('arrow_streak', node, { size: 95, c1: '#ff245b', c2: '#ffd400', alpha: 0.36 });
+          spawnCollageShape('nested_star', node, { size: 158, alpha: 0.48 });
           triggerShake(10);
           spawnPopup(node, 'HEAVY 8 +3M', '#ffd400');
         }
@@ -1796,9 +1802,7 @@ async function fireWave() {
     if (b0) {
       spawnEffectStamp('all_fives_star', (b0.cells[0].x + b0.cells[1].x) / 2, (b0.cells[0].y + b0.cells[1].y) / 2, { color: '#b8ff1a', life: 40 });
       spawnBeamToElement(b0, '#eq-mult', '#b8ff1a', 'comet');
-      for (let k = 0; k < 3; k++) {
-        spawnCollageShape('nested_star', b0, { size: 68, c1: '#b8ff1a', c2: '#00e5ff', c3: '#ffffff', alpha: 0.38, spread: 220 });
-      }
+      spawnCollageShape('nested_star', b0, { size: 215, alpha: 0.50 });
     }
     showBanner(`★ ALL-FIVES (${fivesSum}) +5 MULT! ★`, 'linear-gradient(90deg, #b8ff1a, #00e5ff)', '#080b12');
     addLog(`All-Fives Terminal (${fivesSum}): +5 Mult`);
@@ -1858,21 +1862,21 @@ async function scoreTile(node, usedSet) {
   spawnBeamToElement(node, '#eq-pips', '#00d0ff', 'comet');
   spawnVectorBurst(cx, cy, '#00d0ff', 6, false);
 
-  // Paint dynamic Frutiger Metro collage shape for every scored tile!
-  const pipScale = 44 + Math.min(48, p * 4.2);
-  spawnCollageShape(p >= 8 ? 'bullseye' : (Math.random() < 0.55 ? 'bullseye' : 'ink_drip'), node, { size: pipScale, alpha: 0.32 });
+  // Paint large overlapping Frutiger Metro circle centered directly on the scored tile!
+  const pipScale = 92 + Math.min(72, p * 6.5);
+  spawnCollageShape('bullseye', node, { size: pipScale, alpha: 0.42 });
 
   if (node.enhancement === 'gold_inlaid') {
     state.money += 2;
     spawnBeamToElement(node, '#lbl-money', '#ffd400', 'comet');
-    spawnCollageShape('asterisk', node, { size: 66, c1: '#ffd400', c2: '#ffffff', alpha: 0.38 });
+    spawnCollageShape('nested_star', node, { size: 136, alpha: 0.46 });
     spawnPopup(node, '+$2', '#ffd400');
   } else if (node.enhancement === 'obsidian') {
     state.livePips += 40;
     state.liveMult += 400;
     triggerShake(11);
     spawnEffectStamp('obsidian_crack', cx, cy, { color: '#ffffff', life: 36 });
-    spawnCollageShape('ink_drip', node, { size: 96, c1: '#05070c', c2: '#ffffff', c3: '#ff245b', alpha: 0.46 });
+    spawnCollageShape('bullseye', node, { size: 170, c1: '#06080d', c2: '#ffffff', alpha: 0.56 });
     spawnBeamToElement(node, '#eq-pips', '#ffffff', 'comet');
     spawnBeamToElement(node, '#eq-mult', '#ff245b', 'comet');
     spawnPopup(node, '+40P +4M', '#ffffff');
@@ -1881,13 +1885,13 @@ async function scoreTile(node, usedSet) {
     state.liveMult = Math.floor((state.liveMult * 150) / 100);
     triggerShake(8);
     spawnEffectStamp('crystal_prism', cx, cy, { color: '#00e5ff', life: 34 });
-    spawnCollageShape('asterisk', node, { size: 78, c1: '#00e5ff', c2: '#ffffff', alpha: 0.42 });
+    spawnCollageShape('nested_star', node, { size: 162, alpha: 0.50 });
     spawnBeamToElement(node, '#eq-mult', '#00e5ff', 'lightning');
     spawnPopup(node, '×1.5 MULT!', '#00e5ff');
     spawnVectorBurst(cx, cy, '#00e5ff', 14, true);
   } else if (node.enhancement === 'charged' && state.coins.length > 0) {
     const randIdx = Math.floor(Math.random() * state.coins.length);
-    spawnCollageShape('bolt', node, { size: 76, c1: '#ff9f1c', c2: '#c6ff00', alpha: 0.42 });
+    spawnCollageShape('nested_star', node, { size: 152, alpha: 0.48 });
     spawnPopup(node, '⚡ CHARGED!', '#ff9f1c');
     await flipCoin(randIdx, node, usedSet);
   }
@@ -1996,14 +2000,14 @@ async function flipCoin(coinIdx, node, usedSet) {
     const coinEl = document.querySelector(`#coin-tray .coin-slot[data-coin-idx="${coinIdx}"]`);
     if (coinEl) spawnBeamToElement(node, coinEl, beamCol, 'lightning');
 
-    // Coin-driven Frutiger Metro Collage Shapes (Heads = Nested Stars, Tails = Halftone/Arrows, Both = Star + Bolt!)
+    // Coin-driven Collage Shapes centered on the tile (strictly 3 level shades + Black & White!)
     if (triggerH && triggerT) {
-      spawnCollageShape('nested_star', node, { size: 74, c1: '#ff2ea6', c2: '#c6ff00', c3: '#ffffff', alpha: 0.42 });
-      spawnCollageShape('bolt', node, { size: 68, c1: '#c6ff00', c2: '#ff2ea6', alpha: 0.40 });
+      spawnCollageShape('bullseye', node, { size: 175, alpha: 0.48 });
+      spawnCollageShape('nested_star', node, { size: 155, alpha: 0.50 });
     } else if (triggerH) {
-      spawnCollageShape('nested_star', node, { size: 64, c1: '#ff245b', c2: '#ffd400', c3: '#ffffff', alpha: 0.36 });
+      spawnCollageShape('nested_star', node, { size: 142, alpha: 0.46 });
     } else {
-      spawnCollageShape(Math.random() < 0.55 ? 'halftone' : 'arrow_streak', node, { size: 78, c1: '#00d0ff', c2: '#ffffff', alpha: 0.34 });
+      spawnCollageShape('bullseye', node, { size: 150, alpha: 0.44 });
     }
   }
   updateScoreUI();
@@ -2799,40 +2803,35 @@ function drawBullseyeCluster(cx, cy, r, c1, c2, c3, alpha = 0.22) {
 
 function drawCollageLayer() {
   if (!animState.collage || animState.collage.length === 0) return;
-  const w = canvas.width, h = canvas.height;
-  const heatBoost = 1 + animState.comboHeat * 0.45;
-  const beatScale = 1 + animState.beatPulse * 0.14;
+  const heatBoost = 1 + animState.comboHeat * 0.4;
+  const beatScale = 1 + animState.beatPulse * 0.12;
 
   for (const s of animState.collage) {
     s.age++;
-    // Spring overshoot bloom-in
+    // Spring overshoot bloom-in, anchored dead-center on its spawning tile in world space!
     const bloom = s.age < 16
       ? (s.age / 16) * 1.18
       : (s.age < 26 ? 1.18 - ((s.age - 16) / 10) * 0.18 : 1.0);
-    s.r = s.targetR * bloom * beatScale * (1 + Math.sin(animState.time * 0.03 + s.phase) * 0.045);
-    s.alpha = Math.min(s.targetAlpha + animState.comboHeat * 0.055, s.alpha + 0.035);
-
-    // Gentle living drift & rotation (accelerates as combo heat rises!)
-    s.x += s.vx * heatBoost;
-    s.y += s.vy * heatBoost;
+    s.r = s.targetR * camera.zoom * bloom * beatScale * (1 + Math.sin(animState.time * 0.032 + s.phase) * 0.04);
+    s.alpha = Math.min(s.targetAlpha + animState.comboHeat * 0.06, s.alpha + 0.04);
     s.rot += s.vrot * heatBoost;
-    if (s.x < -120) s.x = w + 100;
-    if (s.x > w + 120) s.x = -100;
-    if (s.y < -120) s.y = h + 100;
-    if (s.y > h + 120) s.y = -100;
 
+    const sp = worldToScreen(s.gx, s.gy);
     ctx.save();
     ctx.globalAlpha = s.alpha;
-    ctx.translate(s.x, s.y);
+    ctx.translate(sp.x, sp.y);
     ctx.rotate(s.rot);
 
     if (s.kind === 'bullseye') {
+      // Large concentric Frutiger Metro circles (3 level shades + Black & White)
       const bands = [
-        { rad: s.r, col: '#06080d' },
-        { rad: s.r * 0.82, col: s.c1 },
-        { rad: s.r * 0.62, col: '#06080d' },
-        { rad: s.r * 0.48, col: s.c2 },
-        { rad: s.r * 0.28, col: s.c3 }
+        { rad: s.r,        col: '#06080d' },
+        { rad: s.r * 0.86, col: s.c1 },
+        { rad: s.r * 0.70, col: '#06080d' },
+        { rad: s.r * 0.58, col: s.c2 },
+        { rad: s.r * 0.42, col: '#06080d' },
+        { rad: s.r * 0.30, col: s.c3 },
+        { rad: s.r * 0.15, col: '#ffffff' }
       ];
       for (const b of bands) {
         ctx.beginPath();
@@ -2841,117 +2840,11 @@ function drawCollageLayer() {
         ctx.fill();
       }
     } else if (s.kind === 'nested_star') {
-      drawVectorStar(0, 0, s.r, s.r * 0.44, 5, 0, '#06080d', s.c1, 4.5);
-      drawVectorStar(0, 0, s.r * 0.68, s.r * 0.30, 5, 0, s.c2, '#06080d', 2.5);
-      drawVectorStar(0, 0, s.r * 0.36, s.r * 0.16, 5, 0, s.c3, null, 0);
-    } else if (s.kind === 'halftone') {
-      const cols = 6, rows = 5;
-      const gap = s.r * 0.32;
-      ctx.fillStyle = s.c1;
-      for (let gx = 0; gx < cols; gx++) {
-        for (let gy = 0; gy < rows; gy++) {
-          const taper = 1 - (gx / cols) * 0.72;
-          const dotR = Math.max(1.2, s.r * 0.11 * taper);
-          ctx.beginPath();
-          ctx.arc((gx - cols / 2) * gap, (gy - rows / 2) * gap, dotR, 0, Math.PI * 2);
-          ctx.fill();
-        }
-      }
-    } else if (s.kind === 'ribbon') {
-      ctx.lineCap = 'round';
-      ctx.strokeStyle = '#06080d';
-      ctx.lineWidth = s.r * 0.24;
-      ctx.beginPath();
-      ctx.moveTo(-s.r, s.r * 0.35);
-      ctx.bezierCurveTo(-s.r * 0.3, -s.r * 0.65, s.r * 0.35, s.r * 0.75, s.r, -s.r * 0.25);
-      ctx.stroke();
-
-      ctx.strokeStyle = s.c1;
-      ctx.lineWidth = s.r * 0.17;
-      ctx.stroke();
-
-      ctx.strokeStyle = s.c2;
-      ctx.lineWidth = s.r * 0.06;
-      ctx.stroke();
-    } else if (s.kind === 'ink_drip') {
-      // Organic Frutiger Metro bubble cluster + sleek vertical ink drips
-      ctx.rotate(-s.rot); // keep drips vertical!
-      const blobs = [
-        { ox: -s.r * 0.42, oy: 0, rr: s.r * 0.44 },
-        { ox: 0, oy: -s.r * 0.18, rr: s.r * 0.54 },
-        { ox: s.r * 0.44, oy: s.r * 0.06, rr: s.r * 0.38 }
-      ];
-      ctx.fillStyle = '#06080d';
-      ctx.strokeStyle = s.c1;
-      ctx.lineWidth = 3;
-      for (const b of blobs) {
-        ctx.beginPath();
-        ctx.arc(b.ox, b.oy, b.rr, 0, Math.PI * 2);
-        ctx.fill(); ctx.stroke();
-      }
-      // Sleek vertical drips
-      const drips = [-s.r * 0.36, -s.r * 0.05, s.r * 0.28];
-      for (let d = 0; d < drips.length; d++) {
-        const len = s.r * (0.55 + (d % 2) * 0.38);
-        ctx.beginPath();
-        ctx.roundRect(drips[d] - 3, 0, 6, len, 3);
-        ctx.fillStyle = '#06080d';
-        ctx.fill();
-        ctx.strokeStyle = s.c1;
-        ctx.lineWidth = 1.5;
-        ctx.stroke();
-      }
-    } else if (s.kind === 'bolt') {
-      const k = s.r * 0.65;
-      ctx.beginPath();
-      ctx.moveTo(0, -k);
-      ctx.lineTo(-k * 0.55, k * 0.08);
-      ctx.lineTo(-k * 0.05, k * 0.08);
-      ctx.lineTo(-k * 0.25, k);
-      ctx.lineTo(k * 0.55, -k * 0.12);
-      ctx.lineTo(k * 0.06, -k * 0.12);
-      ctx.closePath();
-      ctx.fillStyle = s.c1;
-      ctx.fill();
-      ctx.strokeStyle = '#06080d';
-      ctx.lineWidth = 3.5;
-      ctx.stroke();
-    } else if (s.kind === 'arrow_streak') {
-      for (let k = -1; k <= 1; k++) {
-        const oy = k * s.r * 0.32;
-        const len = s.r * (1.0 - Math.abs(k) * 0.18);
-        ctx.strokeStyle = k === 0 ? s.c1 : s.c2;
-        ctx.lineWidth = 4;
-        ctx.beginPath();
-        ctx.moveTo(-len * 0.6, oy);
-        ctx.lineTo(len * 0.6, oy);
-        ctx.stroke();
-        ctx.fillStyle = k === 0 ? s.c1 : s.c2;
-        ctx.beginPath();
-        ctx.moveTo(len * 0.72, oy);
-        ctx.lineTo(len * 0.45, oy - 8);
-        ctx.lineTo(len * 0.45, oy + 8);
-        ctx.closePath();
-        ctx.fill();
-      }
-    } else if (s.kind === 'asterisk') {
-      const petals = 8;
-      for (let p = 0; p < petals; p++) {
-        ctx.save();
-        ctx.rotate((p * Math.PI * 2) / petals);
-        ctx.beginPath();
-        ctx.ellipse(s.r * 0.46, 0, s.r * 0.34, s.r * 0.13, 0, 0, Math.PI * 2);
-        ctx.fillStyle = p % 2 === 0 ? s.c1 : s.c2;
-        ctx.fill();
-        ctx.strokeStyle = '#06080d';
-        ctx.lineWidth = 2;
-        ctx.stroke();
-        ctx.restore();
-      }
-      ctx.beginPath();
-      ctx.arc(0, 0, s.r * 0.18, 0, Math.PI * 2);
-      ctx.fillStyle = '#06080d';
-      ctx.fill();
+      // Large nested multi-stroke 5-point Frutiger stars (3 level shades + Black & White)
+      drawVectorStar(0, 0, s.r,        s.r * 0.44, 5, 0, '#06080d', s.c1, 6);
+      drawVectorStar(0, 0, s.r * 0.74, s.r * 0.33, 5, 0, s.c2, '#06080d', 3.5);
+      drawVectorStar(0, 0, s.r * 0.46, s.r * 0.20, 5, 0, s.c3, '#06080d', 2.5);
+      drawVectorStar(0, 0, s.r * 0.22, s.r * 0.10, 5, 0, '#ffffff', null, 0);
     }
     ctx.restore();
   }
