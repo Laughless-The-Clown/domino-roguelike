@@ -1,0 +1,806 @@
+// === FRUTIGER METRO THEME, 3D COINS, HUD & 60FPS CANVAS RENDERER ===
+const canvas = document.getElementById('board');
+const ctx = canvas.getContext('2d');
+
+const THEME_PALETTES = {
+  small: {
+    bg1: '#0a1628', bg2: '#050a14', ray: 'rgba(0, 180, 255, 0.10)',
+    ring1: '#00b4ff', ring2: '#ffffff', star: '#7ae8ff',
+    shades: ['#7ae8ff', '#00b4ff', '#0057d9'] // 3 shades of Blue + Black & White
+  },
+  big: {
+    bg1: '#0f1d0b', bg2: '#060c04', ray: 'rgba(140, 230, 0, 0.10)',
+    ring1: '#8ce600', ring2: '#ffffff', star: '#dcff66',
+    shades: ['#dcff66', '#8ce600', '#2a8000'] // 3 shades of Green + Black & White
+  },
+  boss: {
+    bg1: '#260714', bg2: '#0d0207', ray: 'rgba(255, 23, 85, 0.12)',
+    ring1: '#ff1755', ring2: '#ffffff', star: '#ff7aa8',
+    shades: ['#ff7aa8', '#ff1755', '#9e0030'] // 3 shades of Crimson/Pink + Black & White
+  },
+  shop: {
+    bg1: '#210a1c', bg2: '#0c0510', ray: 'rgba(255, 46, 147, 0.10)',
+    ring1: '#ff2e93', ring2: '#ffffff', star: '#ff99cc',
+    shades: ['#ff99cc', '#ff2e93', '#a60059'] // 3 shades of Pink + Black & White
+  }
+};
+
+function getActiveThemeKey() {
+  if (state.shop) return 'shop';
+  return ['small', 'big', 'boss'][state.blindIndex || 0] || 'small';
+}
+
+function syncTheme() {
+  const key = getActiveThemeKey();
+  if (document.body.dataset.theme !== key) document.body.dataset.theme = key;
+  const overlayShown = document.getElementById('overlay')?.classList.contains('show');
+  document.body.classList.toggle('in-shop', !!overlayShown);
+}
+
+let bannerTimer = null;
+function showBanner(text, bg = '#b8ff1a', fg = '#080b12') {
+  const el = document.getElementById('fx-banner');
+  if (!el) return;
+  el.textContent = text;
+  el.style.background = bg;
+  el.style.color = fg;
+  el.classList.remove('show');
+  void el.offsetWidth;
+  el.classList.add('show');
+  if (bannerTimer) clearTimeout(bannerTimer);
+  bannerTimer = setTimeout(() => el.classList.remove('show'), 1200);
+}
+
+function triggerShake(amount = 6) {
+  animState.shake = Math.min(24, Math.max(animState.shake, amount));
+}
+
+function spawnVectorBurst(gx, gy, color = '#00d0ff', count = 10, big = false) {
+  const palette = [color, '#ffffff', '#b8ff1a', '#ff2ea6'];
+  for (let i = 0; i < count; i++) {
+    const ang = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.45;
+    const spd = (big ? 3.2 : 1.9) + Math.random() * (big ? 4.8 : 2.8);
+    animState.particles.push({
+      gx, gy,
+      vx: Math.cos(ang) * spd,
+      vy: Math.sin(ang) * spd,
+      size: (big ? 10 : 6.5) + Math.random() * (big ? 8 : 5),
+      rot: Math.random() * Math.PI * 2,
+      vrot: (Math.random() - 0.5) * 0.28,
+      kind: i % 3 === 0 ? 'ring' : (i % 2 === 0 ? 'star' : 'dot'),
+      color: palette[i % palette.length],
+      life: 30 + Math.floor(Math.random() * 18),
+      maxLife: 48
+    });
+  }
+}
+
+function spawnTargetRipple(gx, gy, color = '#00d0ff', maxR = 115, rings = 2) {
+  animState.ripples.push({ gx, gy, color, r: 8, maxR, rings, life: 28, maxLife: 28 });
+}
+
+// Launch curved Frutiger energy comet from a board tile to any DOM HUD element (Pips, Mult, Money, or 3D Coin!)
+function spawnBeamToElement(node, elOrSelector, color = '#00d0ff', kind = 'comet') {
+  const el = typeof elOrSelector === 'string' ? document.querySelector(elOrSelector) : elOrSelector;
+  if (!el || !node) return;
+  const rect = el.getBoundingClientRect();
+  const cRect = canvas.getBoundingClientRect();
+  const tx = rect.left + rect.width / 2 - cRect.left;
+  const ty = rect.top + rect.height / 2 - cRect.top;
+  const cx = (node.cells[0].x + node.cells[1].x) / 2;
+  const cy = (node.cells[0].y + node.cells[1].y) / 2;
+  const sp = worldToScreen(cx, cy);
+  animState.beams.push({
+    sx: sp.x, sy: sp.y, tx, ty,
+    ctrlX: (sp.x + tx) / 2 + (Math.random() - 0.5) * 140,
+    ctrlY: Math.min(sp.y, ty) - 60 - Math.random() * 60,
+    color, kind, life: 22, maxLife: 22
+  });
+}
+
+// Signature per-effect geometric stamps so experienced players can read every mechanic visually!
+function spawnEffectStamp(kind, gx, gy, extra = {}) {
+  animState.stamps.push({
+    kind, gx, gy,
+    tx: extra.tx ?? gx, ty: extra.ty ?? gy,
+    color: extra.color || '#ffd400',
+    life: extra.life || 34, maxLife: extra.life || 34
+  });
+}
+
+function spawnVictoryConfetti() {
+  const colors = ['#00d0ff', '#b8ff1a', '#ff2ea6', '#ffd400', '#ffffff'];
+  for (let i = 0; i < 48; i++) {
+    const gx = (Math.random() - 0.5) * 26;
+    const gy = (Math.random() - 0.5) * 14;
+    spawnVectorBurst(gx, gy, colors[i % colors.length], 2, true);
+  }
+}
+
+// === DYNAMIC FRUTIGER METRO SCORING COLLAGE ENGINE ===
+// Anchors large overlapping concentric circles & nested stars centered directly on
+// each spawning tile, colored strictly in the level's 3 shades + Black & White!
+function spawnCollageShape(kind, node, opts = {}) {
+  if (!node || !node.cells) return;
+  const pal = THEME_PALETTES[getActiveThemeKey()];
+  const [light, main, deep] = pal.shades;
+
+  const gx = (node.cells[0].x + node.cells[1].x) / 2;
+  const gy = (node.cells[0].y + node.cells[1].y) / 2;
+
+  // Pick a balanced permutation of the 3 level shades + white & black
+  const variant = animState.collage.length % 3;
+  const c1 = opts.c1 || (variant === 0 ? main : variant === 1 ? light : deep);
+  const c2 = opts.c2 || (variant === 0 ? '#ffffff' : variant === 1 ? main : light);
+  const c3 = opts.c3 || (variant === 0 ? deep : variant === 1 ? '#ffffff' : main);
+
+  const shapeKind = kind === 'nested_star' ? 'nested_star' : 'bullseye';
+  const targetR = (opts.size ?? 112) * (0.92 + Math.random() * 0.22);
+
+  animState.collage.push({
+    kind: shapeKind,
+    gx, gy,
+    r: 4,
+    targetR,
+    rot: opts.rot ?? (Math.random() * Math.PI * 2),
+    vrot: shapeKind === 'nested_star' ? ((Math.random() < 0.5 ? 1 : -1) * (0.004 + Math.random() * 0.005)) : 0,
+    c1, c2, c3,
+    alpha: 0,
+    targetAlpha: opts.alpha ?? 0.44,
+    age: 0,
+    phase: Math.random() * Math.PI * 2
+  });
+
+  if (animState.collage.length > 56) {
+    animState.collage.shift();
+  }
+}
+
+// === CANVAS DRAWING (Model A: 2x Grid) ===
+const UNIT = 28;
+function resizeCanvas() {
+  canvas.width = canvas.clientWidth;
+  canvas.height = canvas.clientHeight;
+  drawBoard();
+}
+window.addEventListener('resize', resizeCanvas);
+
+function centerCamera() {
+  camera.x = canvas.width / 2;
+  camera.y = canvas.height / 2;
+  camera.zoom = 1;
+  drawBoard();
+}
+
+function worldToScreen(gx, gy) {
+  return { x: camera.x + gx * UNIT * camera.zoom, y: camera.y + gy * UNIT * camera.zoom };
+}
+
+// === FRUTIGER METRO VECTOR PRIMITIVES ===
+function drawVectorStar(cx, cy, outerR, innerR, points, rot, fill, stroke, lineW = 2.5) {
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.rotate(rot);
+  ctx.beginPath();
+  for (let i = 0; i < points * 2; i++) {
+    const r = i % 2 === 0 ? outerR : innerR;
+    const a = (i * Math.PI) / points - Math.PI / 2;
+    const x = Math.cos(a) * r, y = Math.sin(a) * r;
+    if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+  }
+  ctx.closePath();
+  if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+  if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lineW; ctx.lineJoin = 'round'; ctx.stroke(); }
+  ctx.restore();
+}
+
+function drawBullseyeCluster(cx, cy, r, c1, c2, c3, alpha = 0.22) {
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  const bands = [
+    { rad: r, col: '#06080d' },
+    { rad: r * 0.84, col: c1 },
+    { rad: r * 0.64, col: '#06080d' },
+    { rad: r * 0.50, col: c2 },
+    { rad: r * 0.30, col: c3 }
+  ];
+  for (const b of bands) {
+    ctx.beginPath();
+    ctx.arc(cx, cy, b.rad, 0, Math.PI * 2);
+    ctx.fillStyle = b.col;
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
+function drawCollageLayer() {
+  if (!animState.collage || animState.collage.length === 0) return;
+  const heatBoost = 1 + animState.comboHeat * 0.4;
+  const beatScale = 1 + animState.beatPulse * 0.12;
+
+  for (const s of animState.collage) {
+    s.age++;
+    // Spring overshoot bloom-in, anchored dead-center on its spawning tile in world space!
+    const bloom = s.age < 16
+      ? (s.age / 16) * 1.18
+      : (s.age < 26 ? 1.18 - ((s.age - 16) / 10) * 0.18 : 1.0);
+    s.r = s.targetR * camera.zoom * bloom * beatScale * (1 + Math.sin(animState.time * 0.032 + s.phase) * 0.04);
+    s.alpha = Math.min(s.targetAlpha + animState.comboHeat * 0.06, s.alpha + 0.04);
+    s.rot += s.vrot * heatBoost;
+
+    const sp = worldToScreen(s.gx, s.gy);
+    ctx.save();
+    ctx.globalAlpha = s.alpha;
+    ctx.translate(sp.x, sp.y);
+    ctx.rotate(s.rot);
+
+    if (s.kind === 'bullseye') {
+      // Large concentric Frutiger Metro circles (3 level shades + Black & White)
+      const bands = [
+        { rad: s.r,        col: '#06080d' },
+        { rad: s.r * 0.86, col: s.c1 },
+        { rad: s.r * 0.70, col: '#06080d' },
+        { rad: s.r * 0.58, col: s.c2 },
+        { rad: s.r * 0.42, col: '#06080d' },
+        { rad: s.r * 0.30, col: s.c3 },
+        { rad: s.r * 0.15, col: '#ffffff' }
+      ];
+      for (const b of bands) {
+        ctx.beginPath();
+        ctx.arc(0, 0, Math.max(1, b.rad), 0, Math.PI * 2);
+        ctx.fillStyle = b.col;
+        ctx.fill();
+      }
+    } else if (s.kind === 'nested_star') {
+      // Large nested multi-stroke 5-point Frutiger stars (3 level shades + Black & White)
+      drawVectorStar(0, 0, s.r,        s.r * 0.44, 5, 0, '#06080d', s.c1, 6);
+      drawVectorStar(0, 0, s.r * 0.74, s.r * 0.33, 5, 0, s.c2, '#06080d', 3.5);
+      drawVectorStar(0, 0, s.r * 0.46, s.r * 0.20, 5, 0, s.c3, '#06080d', 2.5);
+      drawVectorStar(0, 0, s.r * 0.22, s.r * 0.10, 5, 0, '#ffffff', null, 0);
+    }
+    ctx.restore();
+  }
+}
+
+function drawFrutigerBackdrop() {
+  const pal = THEME_PALETTES[getActiveThemeKey()];
+  const w = canvas.width, h = canvas.height;
+
+  // Deep ink-tinted radial backdrop so dominoes remain 100% crisp
+  const bg = ctx.createRadialGradient(w * 0.5, h * 0.5, 40, w * 0.5, h * 0.5, Math.max(w, h) * 0.78);
+  bg.addColorStop(0, pal.bg1);
+  bg.addColorStop(1, pal.bg2);
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, w, h);
+
+  // Rotating Frutiger Metro Sunburst Rays (accelerates with comboHeat!)
+  const rayCx = w * 0.5, rayCy = h * 0.5;
+  const rayR = Math.hypot(w, h) * 0.78;
+  const numRays = 16;
+  ctx.save();
+  ctx.translate(rayCx, rayCy);
+  ctx.rotate(animState.sunAngle);
+  ctx.fillStyle = pal.ray;
+  for (let i = 0; i < numRays; i++) {
+    const a1 = (i * 2 * Math.PI) / numRays;
+    const a2 = a1 + Math.PI / numRays;
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.arc(0, 0, rayR, a1, a2);
+    ctx.closePath();
+    ctx.fill();
+  }
+  ctx.restore();
+
+  // Dynamic Living Frutiger Metro Collage Built by Scored Tiles & Coins!
+  drawCollageLayer();
+
+  // Corner Frutiger Metro Bullseye + Outlined Star Clusters (beat-reactive, non-obstructive)
+  const beat = 1 + animState.beatPulse * 0.12;
+  drawBullseyeCluster(34, h - 28, 84 * beat, pal.ring1, '#ffffff', pal.star, 0.22);
+  drawBullseyeCluster(114, h - 10, 42 * beat, pal.star, '#ffffff', pal.ring1, 0.20);
+  drawBullseyeCluster(w - 30, 32, 76 * beat, pal.ring1, pal.ring2, pal.star, 0.20);
+  drawBullseyeCluster(w - 108, 16, 36 * beat, pal.star, '#ffffff', pal.ring1, 0.18);
+
+  // Spinning outlined 5-point stars in corners
+  ctx.save();
+  ctx.globalAlpha = 0.26 + animState.beatPulse * 0.18;
+  drawVectorStar(84, h - 104, 24 * beat, 10 * beat, 5, animState.time * 0.012, '#090c12', pal.ring1, 3);
+  drawVectorStar(84, h - 104, 13 * beat, 5.5 * beat, 5, animState.time * 0.012, pal.star, '#090c12', 1.5);
+  drawVectorStar(w - 92, 92, 20 * beat, 8.5 * beat, 5, -animState.time * 0.015, '#090c12', pal.star, 3);
+  ctx.restore();
+
+  // Escalating Frutiger Metro Edge Speedlines when Wave Heat >= 2!
+  if (animState.running && animState.comboHeat >= 2) {
+    ctx.save();
+    ctx.translate(w / 2, h / 2);
+    const lineCount = animState.comboHeat >= 3 ? 32 : 18;
+    const innerR = Math.min(w, h) * (animState.comboHeat >= 3 ? 0.34 : 0.42);
+    const outerR = Math.hypot(w, h) * 0.65;
+    for (let i = 0; i < lineCount; i++) {
+      const a = (i * 2 * Math.PI) / lineCount + Math.sin(animState.time * 0.15 + i) * 0.04;
+      const pulseLen = innerR + Math.sin(animState.time * 0.3 + i * 2) * 35;
+      ctx.beginPath();
+      ctx.moveTo(Math.cos(a) * pulseLen, Math.sin(a) * pulseLen);
+      ctx.lineTo(Math.cos(a) * outerR, Math.sin(a) * outerR);
+      ctx.strokeStyle = i % 3 === 0 ? pal.ring1 : (i % 3 === 1 ? pal.star : '#ff2ea6');
+      ctx.globalAlpha = animState.comboHeat >= 3 ? 0.32 : 0.18;
+      ctx.lineWidth = i % 2 === 0 ? 4 : 2;
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  // Closed Loop full-canvas sunburst flash
+  if (animState.loopFlash > 0) {
+    const f = animState.loopFlash / 42;
+    ctx.save();
+    ctx.fillStyle = `rgba(255, 46, 166, ${f * 0.28})`;
+    ctx.fillRect(0, 0, w, h);
+    ctx.translate(w / 2, h / 2);
+    ctx.rotate(-animState.sunAngle * 3.5);
+    ctx.fillStyle = `rgba(198, 255, 0, ${f * 0.25})`;
+    for (let i = 0; i < 14; i++) {
+      const a1 = (i * 2 * Math.PI) / 14;
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.arc(0, 0, rayR, a1, a1 + Math.PI / 20);
+      ctx.closePath();
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+}
+
+function drawDominoOnCanvas(c1, c2, enhancement='none', alpha=1, glowColor=null, scalePop=1, tiltRad=0) {
+  const p1 = worldToScreen(c1.x, c1.y);
+  const p2 = worldToScreen(c2.x, c2.y);
+  const halfPx = 2 * UNIT * camera.zoom;
+  const minX = Math.min(p1.x, p2.x) - halfPx * 0.46;
+  const minY = Math.min(p1.y, p2.y) - halfPx * 0.46;
+  const w = (c1.x === c2.x ? 1 : 2) * halfPx - halfPx * 0.08;
+  const h = (c1.y === c2.y ? 1 : 2) * halfPx - halfPx * 0.08;
+  const midX = minX + w / 2, midY = minY + h / 2;
+
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  if (scalePop !== 1 || tiltRad !== 0) {
+    ctx.translate(midX, midY);
+    ctx.rotate(tiltRad);
+    ctx.scale(scalePop, scalePop);
+    ctx.translate(-midX, -midY);
+  }
+
+  // Hard Frutiger graphic offset shadow
+  if (alpha > 0.8) {
+    ctx.fillStyle = 'rgba(5, 8, 14, 0.72)';
+    ctx.beginPath();
+    ctx.roundRect(minX + 4 * camera.zoom, minY + 5 * camera.zoom, w, h, 9 * camera.zoom);
+    ctx.fill();
+  }
+
+  if (glowColor) { ctx.shadowColor = glowColor; ctx.shadowBlur = 22; }
+  ctx.fillStyle = enhancement === 'obsidian' ? '#232936'
+                : enhancement === 'gold_inlaid' ? '#fff4c2'
+                : enhancement === 'crystal' ? '#dcfaff'
+                : enhancement === 'bounce' ? '#e3fff2'
+                : enhancement === 'wild_pip' ? '#f5e6ff'
+                : enhancement === 'charged' ? '#fff0cf'
+                : '#fbf8f0';
+  ctx.strokeStyle = glowColor ? glowColor
+                  : enhancement === 'gold_inlaid' ? '#ffd400'
+                  : enhancement === 'crystal' ? '#00e5ff'
+                  : enhancement === 'bounce' ? '#00e699'
+                  : enhancement === 'wild_pip' ? '#c77dff'
+                  : enhancement === 'charged' ? '#ff9f1c' : '#090c12';
+  ctx.lineWidth = glowColor ? 3.8 : 2.6;
+  ctx.beginPath();
+  ctx.roundRect(minX, minY, w, h, 9 * camera.zoom);
+  ctx.fill();
+  ctx.stroke();
+  ctx.shadowBlur = 0;
+
+  // Glossy Frutiger top highlight band
+  ctx.save();
+  ctx.beginPath();
+  ctx.roundRect(minX + 2, minY + 2, w - 4, h * 0.36, 7 * camera.zoom);
+  ctx.fillStyle = enhancement === 'obsidian' ? 'rgba(255,255,255,0.08)' : 'rgba(255,255,255,0.42)';
+  ctx.fill();
+  ctx.restore();
+
+  // Center divider line
+  ctx.strokeStyle = enhancement === 'obsidian' ? '#5c667a' : '#2a3342';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  if (c1.x === c2.x) {
+    const divY = (p1.y + p2.y) / 2;
+    ctx.moveTo(minX + 7, divY); ctx.lineTo(minX + w - 7, divY);
+  } else {
+    const divX = (p1.x + p2.x) / 2;
+    ctx.moveTo(divX, minY + 7); ctx.lineTo(divX, minY + h - 7);
+  }
+  ctx.stroke();
+
+  drawCanvasPips(p1.x, p1.y, c1.pip, halfPx, enhancement === 'obsidian');
+  drawCanvasPips(p2.x, p2.y, c2.pip, halfPx, enhancement === 'obsidian');
+  ctx.restore();
+}
+
+function drawCanvasPips(cx, cy, pip, sz, dark) {
+  if (pip === -1) {
+    ctx.fillStyle = '#c77dff';
+    ctx.font = `bold ${Math.round(sz * 0.45)}px sans-serif`;
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText('★', cx, cy + 1);
+    return;
+  }
+  const d = sz * 0.25, r = sz * (pip >= 7 ? 0.068 : 0.088);
+  const pts = {
+    0: [], 1: [[0,0]], 2: [[-d,-d],[d,d]], 3: [[-d,-d],[0,0],[d,d]],
+    4: [[-d,-d],[d,-d],[-d,d],[d,d]], 5: [[-d,-d],[d,-d],[0,0],[-d,d],[d,d]],
+    6: [[-d,-d],[d,-d],[-d,0],[d,0],[-d,d],[d,d]],
+    7: [[-d,-d],[d,-d],[-d,0],[0,0],[d,0],[-d,d],[d,d]],
+    8: [[-d,-d],[0,-d],[d,-d],[-d,0],[d,0],[-d,d],[0,d],[d,d]],
+    9: [[-d,-d],[0,-d],[d,-d],[-d,0],[0,0],[d,0],[-d,d],[0,d],[d,d]]
+  }[pip] || [];
+  ctx.fillStyle = dark ? '#f3f4f6' : (pip >= 7 ? '#d90b4f' : '#0e131c');
+  for (const [ox, oy] of pts) {
+    ctx.beginPath();
+    ctx.arc(cx + ox, cy + oy, r, 0, Math.PI * 2);
+    ctx.fill();
+  }
+}
+
+function drawBoard() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  if (!state.boardNodes) return;
+
+  drawFrutigerBackdrop();
+
+  // Apply spring-damped screen shake
+  ctx.save();
+  if (animState.shake > 0.2) {
+    const sx = (Math.random() - 0.5) * animState.shake * 1.4;
+    const sy = (Math.random() - 0.5) * animState.shake * 1.4;
+    ctx.translate(sx, sy);
+  }
+
+  // Subtle 2x grid dots for spatial grounding
+  ctx.fillStyle = 'rgba(255,255,255,0.07)';
+  const step = 2 * UNIT * camera.zoom;
+  const offX = ((camera.x % step) + step) % step;
+  const offY = ((camera.y % step) + step) % step;
+  for (let x = offX; x < canvas.width; x += step) {
+    for (let y = offY; y < canvas.height; y += step) {
+      ctx.beginPath();
+      ctx.arc(x, y, 1.4, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  // Expanding Frutiger Metro Concentric Target Ripples
+  for (let i = animState.ripples.length - 1; i >= 0; i--) {
+    const rp = animState.ripples[i];
+    const prog = 1 - rp.life / rp.maxLife;
+    const pt = worldToScreen(rp.gx, rp.gy);
+    const curR = (8 + (rp.maxR - 8) * (1 - Math.pow(1 - prog, 3))) * camera.zoom;
+    ctx.save();
+    ctx.globalAlpha = (1 - prog) * 0.85;
+    for (let k = 0; k < rp.rings; k++) {
+      const rr = curR - k * 14 * camera.zoom;
+      if (rr <= 2) continue;
+      ctx.beginPath();
+      ctx.arc(pt.x, pt.y, rr, 0, Math.PI * 2);
+      ctx.strokeStyle = k % 2 === 0 ? rp.color : '#ffffff';
+      ctx.lineWidth = (4.5 - k * 1.2) * (1 - prog * 0.5);
+      ctx.stroke();
+    }
+    ctx.restore();
+    rp.life--;
+    if (rp.life <= 0) animState.ripples.splice(i, 1);
+  }
+
+  // Draw Board Dominoes with spring spawn & wave-hit pop animations
+  for (const node of state.boardNodes) {
+    let glow = null;
+    if (animState.activeRing === node.ring && animState.running) glow = node.isDouble ? '#ffd400' : '#00d0ff';
+    if (animState.loopFlash > 0) glow = '#ff2ea6';
+
+    let scalePop = 1, tiltRad = 0;
+    if (node.spawnAnim && node.spawnAnim > 0) {
+      const t = node.spawnAnim;
+      scalePop = 1 + Math.sin(t * Math.PI) * 0.34;
+      tiltRad = Math.sin(t * Math.PI * 2) * 0.08;
+      node.spawnAnim = Math.max(0, node.spawnAnim - 0.085);
+    }
+    if (node.hitAnim && node.hitAnim > 0) {
+      const t = node.hitAnim;
+      scalePop = Math.max(scalePop, 1 + Math.sin(t * Math.PI) * 0.24);
+      tiltRad += Math.sin(t * Math.PI * 2) * 0.11;
+      glow = glow || '#b8ff1a';
+      node.hitAnim = Math.max(0, node.hitAnim - 0.07);
+    }
+
+    drawDominoOnCanvas(node.cells[0], node.cells[1], node.enhancement, 1, glow, scalePop, tiltRad);
+  }
+
+  // Animated Pulsing Frutiger Target Sockets & Ghost Preview
+  const selTile = !state.discardMode ? state.hand.find(t => t.uid === state.selectedHandUid) : null;
+  if (selTile && state.placementsLeft > 0 && !animState.running) {
+    const pulse = 1 + Math.sin(animState.time * 0.12) * 0.14;
+    state.openSockets.forEach((s, idx) => {
+      const legal = getLegalPlacements(selTile, s);
+      if (legal.length === 0) return;
+      const pt = worldToScreen(s.x, s.y);
+      const isHov = idx === hoveredSocketIdx;
+      const col = isHov ? '#ffd400' : '#b8ff1a';
+      ctx.save();
+      // Outer rotating dashed reticle
+      ctx.translate(pt.x, pt.y);
+      ctx.rotate(animState.time * (isHov ? 0.06 : 0.025));
+      ctx.strokeStyle = col;
+      ctx.lineWidth = isHov ? 3 : 2.2;
+      ctx.setLineDash([6, 5]);
+      ctx.beginPath();
+      ctx.arc(0, 0, (isHov ? 21 : 17) * camera.zoom * pulse, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      // Inner solid bullseye dot
+      ctx.fillStyle = isHov ? 'rgba(255,212,0,0.38)' : 'rgba(184,255,26,0.24)';
+      ctx.beginPath();
+      ctx.arc(0, 0, 11 * camera.zoom, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#090c12';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      ctx.restore();
+
+      if (isHov) {
+        const chosen = legal[rotateOffset % legal.length];
+        const bonds = findSideTouchBonds([chosen.c1, chosen.c2], s.parentId);
+        const loopPreview = bonds.length > 0;
+        drawDominoOnCanvas(chosen.c1, chosen.c2, selTile.enhancement, 0.72, loopPreview ? '#ff2ea6' : '#b8ff1a', 1.04, 0);
+        if (loopPreview) {
+          ctx.save();
+          ctx.translate(pt.x, pt.y - 36 * camera.zoom);
+          ctx.transform(1, 0, -0.15, 1, 0, 0);
+          ctx.font = '900 13px "Trebuchet MS", sans-serif';
+          const lbl = '★ SIDE-TOUCH LOOP ×2! ★';
+          const tw = ctx.measureText(lbl).width + 20;
+          ctx.fillStyle = '#090c12';
+          ctx.fillRect(-tw / 2 + 3, -12 + 3, tw, 24);
+          ctx.fillStyle = '#ff2ea6';
+          ctx.strokeStyle = '#090c12';
+          ctx.lineWidth = 2.5;
+          ctx.fillRect(-tw / 2, -12, tw, 24);
+          ctx.strokeRect(-tw / 2, -12, tw, 24);
+          ctx.fillStyle = '#ffffff';
+          ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+          ctx.fillText(lbl, 0, 1);
+          ctx.restore();
+        }
+      }
+    });
+  }
+
+  // Flying Outlined 5-Point Stars & Halftone Dots
+  for (let i = animState.particles.length - 1; i >= 0; i--) {
+    const ptc = animState.particles[i];
+    const sp = worldToScreen(ptc.gx, ptc.gy);
+    const alpha = Math.min(1, ptc.life / 14);
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    if (ptc.kind === 'star') {
+      drawVectorStar(sp.x, sp.y, ptc.size, ptc.size * 0.44, 5, ptc.rot, ptc.color, '#090c12', 2);
+    } else if (ptc.kind === 'ring') {
+      ctx.beginPath();
+      ctx.arc(sp.x, sp.y, ptc.size * 0.7, 0, Math.PI * 2);
+      ctx.strokeStyle = ptc.color;
+      ctx.lineWidth = 3;
+      ctx.stroke();
+    } else {
+      ctx.beginPath();
+      ctx.arc(sp.x, sp.y, ptc.size * 0.45, 0, Math.PI * 2);
+      ctx.fillStyle = ptc.color;
+      ctx.fill();
+      ctx.strokeStyle = '#090c12';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+    }
+    ctx.restore();
+    ptc.gx += ptc.vx * 0.032;
+    ptc.gy += ptc.vy * 0.032;
+    ptc.vx *= 0.93;
+    ptc.vy *= 0.93;
+    ptc.rot += ptc.vrot;
+    ptc.life--;
+    if (ptc.life <= 0) animState.particles.splice(i, 1);
+  }
+
+  // Signature Per-Effect Geometric Stamps (Visual Language for Experienced Players!)
+  for (let i = animState.stamps.length - 1; i >= 0; i--) {
+    const st = animState.stamps[i];
+    const prog = 1 - st.life / st.maxLife;
+    const pt = worldToScreen(st.gx, st.gy);
+    ctx.save();
+    ctx.globalAlpha = Math.max(0, 1 - Math.pow(prog, 1.8));
+    if (st.kind === 'double_cross') {
+      // Golden Twin-Ring Cross-Burst (+2 Mult on Double)
+      const len = (36 + prog * 95) * camera.zoom;
+      ctx.translate(pt.x, pt.y);
+      ctx.rotate(Math.PI / 4 + prog * 0.4);
+      ctx.strokeStyle = '#ffd400';
+      ctx.lineWidth = 6 * (1 - prog * 0.6);
+      ctx.beginPath();
+      ctx.moveTo(-len, 0); ctx.lineTo(len, 0);
+      ctx.moveTo(0, -len); ctx.lineTo(0, len);
+      ctx.stroke();
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.arc(0, 0, (18 + prog * 48) * camera.zoom, 0, Math.PI * 2);
+      ctx.stroke();
+    } else if (st.kind === 'all_fives_star') {
+      // Giant Spinning Acid-Lime 5-Point Star (+5 Mult All-Fives)
+      const rad = (40 + prog * 140) * camera.zoom;
+      drawVectorStar(pt.x, pt.y, rad, rad * 0.44, 5, prog * 3.2, 'rgba(184,255,26,0.28)', '#b8ff1a', 5);
+      drawVectorStar(pt.x, pt.y, rad * 0.65, rad * 0.28, 5, -prog * 4.5, 'rgba(0,229,255,0.25)', '#ffffff', 3);
+    } else if (st.kind === 'crystal_prism') {
+      // Prismatic Cyan/White 4-Point Diamond Flare (Crystal x1.5)
+      const rad = (24 + prog * 88) * camera.zoom;
+      drawVectorStar(pt.x, pt.y, rad, rad * 0.22, 4, prog * 1.4, 'rgba(0,229,255,0.35)', '#ffffff', 3.5);
+    } else if (st.kind === 'obsidian_crack') {
+      // Ink-Black Monolith Shock-Shatter (Obsidian +40P +4M)
+      const rad = (28 + prog * 90) * camera.zoom;
+      ctx.translate(pt.x, pt.y);
+      ctx.fillStyle = '#080b12';
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 3.5;
+      for (let k = 0; k < 6; k++) {
+        const a = (k * Math.PI) / 3 + 0.3;
+        ctx.beginPath();
+        ctx.moveTo(Math.cos(a) * rad * 0.2, Math.sin(a) * rad * 0.2);
+        ctx.lineTo(Math.cos(a + 0.15) * rad, Math.sin(a + 0.15) * rad);
+        ctx.lineTo(Math.cos(a - 0.15) * rad * 0.75, Math.sin(a - 0.15) * rad * 0.75);
+        ctx.closePath();
+        ctx.fill(); ctx.stroke();
+      }
+    } else if (st.kind === 'heavy_anvil') {
+      // Crimson/Gold Shock-Diamond (Heavy 8 Capstone +3M)
+      const rad = (26 + prog * 86) * camera.zoom;
+      ctx.translate(pt.x, pt.y);
+      ctx.beginPath();
+      ctx.moveTo(0, -rad); ctx.lineTo(rad * 0.85, 0); ctx.lineTo(0, rad); ctx.lineTo(-rad * 0.85, 0);
+      ctx.closePath();
+      ctx.fillStyle = 'rgba(255,36,91,0.28)';
+      ctx.fill();
+      ctx.strokeStyle = '#ffd400';
+      ctx.lineWidth = 4;
+      ctx.stroke();
+    } else if (st.kind === 'bounce_arc') {
+      // Acid-Green Curved Boomerang Arc back to Parent Tile
+      const tp = worldToScreen(st.tx, st.ty);
+      const mx = (pt.x + tp.x) / 2, my = (pt.y + tp.y) / 2 - 54 * camera.zoom;
+      ctx.strokeStyle = '#00e699';
+      ctx.lineWidth = 6 * (1 - prog * 0.5);
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(pt.x, pt.y);
+      ctx.quadraticCurveTo(mx, my, tp.x, tp.y);
+      ctx.stroke();
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 2.5;
+      ctx.stroke();
+    } else if (st.kind === 'loop_riot') {
+      // Counter-rotating concentric magenta/lime bullseyes for Closed Loop x2!
+      const rad = (30 + prog * 190) * camera.zoom;
+      ctx.translate(pt.x, pt.y);
+      ctx.rotate(prog * 4);
+      ctx.strokeStyle = '#ff2ea6'; ctx.lineWidth = 7; ctx.setLineDash([22, 14]);
+      ctx.beginPath(); ctx.arc(0, 0, rad, 0, Math.PI * 2); ctx.stroke();
+      ctx.rotate(-prog * 8);
+      ctx.strokeStyle = '#c6ff00'; ctx.lineWidth = 5; ctx.setLineDash([14, 12]);
+      ctx.beginPath(); ctx.arc(0, 0, rad * 0.72, 0, Math.PI * 2); ctx.stroke();
+      ctx.setLineDash([]);
+    }
+    ctx.restore();
+    st.life--;
+    if (st.life <= 0) animState.stamps.splice(i, 1);
+  }
+
+  // Curved Energy Comets & Tile-to-Coin Lightning Tethers (Canvas -> HUD!)
+  for (let i = animState.beams.length - 1; i >= 0; i--) {
+    const bm = animState.beams[i];
+    const prog = 1 - bm.life / bm.maxLife;
+    ctx.save();
+    ctx.globalAlpha = Math.max(0, 1 - prog * 0.85);
+    if (bm.kind === 'lightning') {
+      ctx.strokeStyle = bm.color;
+      ctx.lineWidth = 5 * (1 - prog * 0.6);
+      ctx.lineJoin = 'round';
+      ctx.beginPath();
+      ctx.moveTo(bm.sx, bm.sy);
+      const steps = 6;
+      for (let s = 1; s < steps; s++) {
+        const t = s / steps;
+        const lx = bm.sx + (bm.tx - bm.sx) * t + (Math.random() - 0.5) * 26;
+        const ly = bm.sy + (bm.ty - bm.sy) * t + (Math.random() - 0.5) * 26;
+        ctx.lineTo(lx, ly);
+      }
+      ctx.lineTo(bm.tx, bm.ty);
+      ctx.stroke();
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+    } else {
+      // Smooth curved comet head flying along quadratic Bezier toward Pips/Mult/Money
+      const t = Math.min(1, prog * 1.25);
+      const u = 1 - t;
+      const hx = u * u * bm.sx + 2 * u * t * bm.ctrlX + t * t * bm.tx;
+      const hy = u * u * bm.sy + 2 * u * t * bm.ctrlY + t * t * bm.ty;
+      ctx.strokeStyle = bm.color;
+      ctx.lineWidth = 4 * (1 - prog * 0.5);
+      ctx.beginPath();
+      ctx.moveTo(bm.sx, bm.sy);
+      ctx.quadraticCurveTo(bm.ctrlX, bm.ctrlY, hx, hy);
+      ctx.stroke();
+      drawVectorStar(hx, hy, 11, 5, 5, prog * 8, bm.color, '#080b12', 2);
+    }
+    ctx.restore();
+    bm.life--;
+    if (bm.life <= 0) animState.beams.splice(i, 1);
+  }
+
+  // Skewed Frutiger Metro Vector Badge Popups
+  for (let i = animState.popups.length - 1; i >= 0; i--) {
+    const p = animState.popups[i];
+    const pt = worldToScreen(p.gx, p.gy);
+    const age = (p.maxLife || 52) - p.life;
+    const popScale = age < 7 ? 0.55 + (age / 7) * 0.65 : (age < 13 ? 1.2 - ((age - 7) / 6) * 0.2 : 1.0);
+    const rise = age * 0.85;
+
+    ctx.save();
+    ctx.globalAlpha = Math.min(1, p.life / 14);
+    ctx.translate(pt.x, pt.y - rise);
+    ctx.scale(popScale, popScale);
+    ctx.transform(1, 0, -0.14, 1, 0, 0);
+    ctx.font = '900 14px "Trebuchet MS", sans-serif';
+    const tw = ctx.measureText(p.text).width + 16;
+    const th = 24;
+    // Hard offset shadow
+    ctx.fillStyle = '#06080d';
+    ctx.beginPath();
+    ctx.roundRect(-tw / 2 + 3, -th / 2 + 3, tw, th, 6);
+    ctx.fill();
+    // Vivid badge fill + bold black outline
+    ctx.fillStyle = p.color;
+    ctx.strokeStyle = '#090c12';
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.roundRect(-tw / 2, -th / 2, tw, th, 6);
+    ctx.fill();
+    ctx.stroke();
+    // High-contrast label text
+    ctx.fillStyle = (p.color === '#ff2ea6' || p.color === '#ff245b') ? '#ffffff' : '#090c12';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(p.text, 0, 1);
+    ctx.restore();
+
+    p.life--;
+    if (p.life <= 0) animState.popups.splice(i, 1);
+  }
+
+  ctx.restore(); // end shake transform
+
+  if (animState.loopFlash > 0) animState.loopFlash--;
+  if (animState.shake > 0) animState.shake *= 0.84;
+  if (animState.beatPulse > 0) animState.beatPulse = Math.max(0, animState.beatPulse - 0.055);
+}
+
+function animLoop() {
+  animState.time++;
+  const spinSpeed = 0.0022 + animState.comboHeat * 0.0038 + (animState.running ? 0.0025 : 0);
+  animState.sunAngle += spinSpeed;
+  drawBoard();
+  requestAnimationFrame(animLoop);
+}
