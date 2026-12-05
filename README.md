@@ -3,7 +3,7 @@
 A *Balatro*-inspired dominoes roguelike built around multi-directional radiating scoring waves, physical coin flips, and a 3-turn board-building loop.
 
 ## Play / Local Test
-- **Live Playtest:** Enable GitHub Pages on `main` (root `/`) to play directly in any browser.
+- **Live Playtest:** https://laughless-the-clown.github.io/domino-roguelike/ (GitHub Pages on `main`, root `/`)
 - **Local:** Open `index.html` directly in a browser, or run any static server (e.g., `npx serve .` or `python -m http.server`).
 
 ## Repo Structure
