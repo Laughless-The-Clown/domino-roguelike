@@ -569,18 +569,6 @@
   }
   .place-pill strong { color: var(--accent-3); }
 
-  /* Floating Hint Pill & Giant Kinetic Event Banner */
-  #hint-pill {
-    position: absolute; top: 96px; left: 50%; transform: translateX(-50%) skewX(-6deg);
-    background: rgba(8, 12, 20, 0.84); border: 2px solid color-mix(in srgb, var(--accent) 70%, #fff);
-    box-shadow: 3px 3px 0 #05070c;
-    padding: 4px 13px; border-radius: 999px;
-    font-size: 11px; font-weight: 800; color: #dbeeff;
-    pointer-events: none; white-space: nowrap;
-    transition: opacity 0.25s;
-  }
-  body.wave-active #hint-pill { opacity: 0; }
-
   #fx-banner {
     position: fixed; top: 102px; left: 50%;
     transform: translateX(-50%) skewX(-12deg) scale(0.45);
@@ -600,128 +588,307 @@
   }
 
   /* =========================================================
-     FULL-SCREEN FRUTIGER METRO SHOP TAKEOVER (ZERO SCROLLBARS)
+     FULL-SCREEN FRUTIGER METRO BOUTIQUE SHOP (DYNAMIC, NO BOXES!)
      ========================================================= */
   #overlay {
     position: fixed; inset: 0; width: 100vw; height: 100vh;
-    background:
-      radial-gradient(circle, rgba(255,60,166,0.14) 2px, transparent 2.2px) 0 0 / 16px 16px,
-      radial-gradient(circle at 92% 10%, rgba(255,60,166,0.32) 0 85px, transparent 86px),
-      radial-gradient(circle at 92% 10%, transparent 0 100px, rgba(0,216,255,0.28) 100px 118px, transparent 119px),
-      radial-gradient(circle at 6% 92%, rgba(198,255,0,0.26) 0 75px, transparent 76px),
-      radial-gradient(circle at 6% 92%, transparent 0 90px, rgba(255,60,166,0.22) 90px 104px, transparent 105px),
-      linear-gradient(155deg, #1a0c24 0%, #0b1222 55%, #070b14 100%);
+    background: linear-gradient(155deg, #1b0a28 0%, #0b1224 55%, #070b14 100%);
     display: none; flex-direction: column; z-index: 40;
-    padding: 14px 20px; overflow: hidden;
+    padding: 14px 22px 18px; overflow: hidden;
   }
-  #overlay.show { display: flex; animation: shopReveal 0.32s cubic-bezier(0.22, 1.25, 0.36, 1); }
+  #overlay.show { display: flex; animation: shopReveal 0.34s cubic-bezier(0.22, 1.25, 0.36, 1); }
+  /* Animated Rotating Frutiger Metro Sunburst Backdrop */
+  #overlay::before {
+    content: ''; position: absolute; left: 50%; top: 50%;
+    width: 170vmax; height: 170vmax;
+    transform: translate(-50%, -50%);
+    background: repeating-conic-gradient(
+      from 0deg,
+      rgba(255, 60, 166, 0.085) 0deg 11.25deg,
+      transparent 11.25deg 22.5deg
+    );
+    animation: shopSunSpin 48s linear infinite;
+    pointer-events: none; z-index: 0;
+  }
+  #overlay::after {
+    content: ''; position: absolute; inset: 0;
+    background:
+      radial-gradient(circle, rgba(0, 216, 255, 0.12) 1.8px, transparent 2px) 0 0 / 18px 18px,
+      radial-gradient(circle at 95% 8%, rgba(255, 60, 166, 0.34) 0 88px, transparent 89px),
+      radial-gradient(circle at 95% 8%, transparent 0 102px, rgba(0, 216, 255, 0.28) 102px 118px, transparent 119px),
+      radial-gradient(circle at 5% 94%, rgba(198, 255, 0, 0.28) 0 78px, transparent 79px),
+      radial-gradient(circle at 5% 94%, transparent 0 92px, rgba(255, 60, 166, 0.24) 92px 106px, transparent 107px);
+    pointer-events: none; z-index: 0;
+  }
+  @keyframes shopSunSpin {
+    from { transform: translate(-50%, -50%) rotate(0deg); }
+    to   { transform: translate(-50%, -50%) rotate(360deg); }
+  }
   @keyframes shopReveal {
-    0%   { opacity: 0; transform: scale(0.96); }
+    0%   { opacity: 0; transform: scale(0.95); }
     100% { opacity: 1; transform: scale(1); }
   }
 
   .shop-modal {
-    width: 100%; max-width: 1360px; height: 100%; margin: 0 auto;
-    display: flex; flex-direction: column; gap: 10px;
+    position: relative; z-index: 2;
+    width: 100%; max-width: 1320px; height: 100%; margin: 0 auto;
+    display: flex; flex-direction: column; gap: 14px;
   }
+
+  /* Sleek Top Header Bar with Integrated 3D Coins & Payout Chips */
   .shop-top-header {
     display: flex; justify-content: space-between; align-items: center; gap: 14px;
-    background: rgba(10, 15, 26, 0.88);
-    border: 2.5px solid #080b12; outline: 2px solid #ff3ca6;
-    border-radius: 16px; padding: 8px 16px;
-    box-shadow: 5px 5px 0 #05070c;
+    background: rgba(9, 13, 24, 0.88);
+    border: 3px solid #080b12; outline: 2.5px solid #ff3ca6;
+    border-radius: 18px; padding: 8px 16px;
+    box-shadow: 6px 6px 0 #05070c;
     flex-shrink: 0;
   }
-  .shop-title-wrap { display: flex; flex-direction: column; gap: 2px; }
+  .shop-title-wrap { display: flex; flex-direction: column; gap: 4px; }
   .shop-title {
-    font-size: 20px; font-weight: 900; letter-spacing: 0.02em;
-    background: linear-gradient(90deg, #ff5ab8, #00e5ff, #c6ff00);
+    font-size: 22px; font-weight: 900; letter-spacing: 0.02em; line-height: 1;
+    background: linear-gradient(90deg, #ff5ab8 0%, #00e5ff 55%, #c6ff00 100%);
     -webkit-background-clip: text; -webkit-text-fill-color: transparent;
   }
-  .shop-sub { font-size: 11px; color: var(--muted); font-weight: 800; }
+  .shop-payout-chips {
+    display: flex; gap: 6px; flex-wrap: wrap; align-items: center;
+  }
+  .pay-chip {
+    font-size: 10.5px; font-weight: 900; padding: 2px 7px; border-radius: 6px;
+    background: #141e33; border: 1.5px solid #080b12; color: #c7dcf2;
+  }
+  .pay-chip.total { background: #c6ff00; color: #080b12; transform: skewX(-6deg); }
   .shop-right-bar { display: flex; align-items: center; gap: 10px; }
   .bank-pill {
     background: linear-gradient(180deg, #ffe24a 0%, #efa800 100%);
     border: 2.5px solid #080b12; color: #0b0900;
-    padding: 6px 14px; border-radius: 999px;
-    font-size: 16px; font-weight: 900;
+    padding: 6px 16px; border-radius: 999px;
+    font-size: 18px; font-weight: 900;
     transform: skewX(-8deg); box-shadow: 3px 3px 0 #05070c;
   }
 
-  .payout-receipt {
-    display: flex; gap: 16px; flex-wrap: wrap; align-items: center; justify-content: space-between;
-    background: rgba(9, 14, 24, 0.9); border: 2px solid #080b12; border-left: 5px solid #c6ff00;
-    border-radius: 11px; padding: 6px 14px; font-size: 12px; font-weight: 800;
-    box-shadow: 3px 3px 0 #05070c; flex-shrink: 0;
-  }
-
-  /* Unified Full-Screen Shop Grid — Fits all 3 shelves cleanly with ZERO scrollbars! */
-  .shop-grid-main {
+  /* Open Boutique Display Stage */
+  .shop-stage {
     flex: 1; min-height: 0;
-    display: grid;
-    grid-template-rows: 1.08fr 0.92fr;
-    gap: 10px;
+    display: flex; flex-direction: column; justify-content: space-evenly; gap: 14px;
   }
-  .shop-bottom-split {
-    display: grid; grid-template-columns: 1fr 1fr; gap: 10px; min-height: 0;
-  }
-  .shelf {
-    background: rgba(11, 17, 30, 0.86);
-    border: 2.5px solid #080b12; outline: 1.5px solid rgba(255,255,255,0.14);
-    border-radius: 15px; padding: 10px 12px;
-    display: flex; flex-direction: column; gap: 8px; min-height: 0;
-    box-shadow: 4px 4px 0 #05070c;
-  }
-  .shelf-header {
-    display: flex; justify-content: space-between; align-items: center;
-    font-size: 11px; font-weight: 900; letter-spacing: 0.08em;
-    text-transform: uppercase; color: var(--accent); flex-shrink: 0;
-  }
-  .shelf-row-4 { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
-  .shelf-row-3 { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 9px; }
 
-  .item-card {
+  /* UPPER COUNTER: Oversized 3D Coins + Foil Coin Mod + Domino Kit */
+  .shop-counter-top {
+    display: grid; grid-template-columns: 1fr 1fr 1.05fr 1.05fr; gap: 18px;
+    align-items: center; padding: 6px 8px;
+  }
+
+  /* 1. Oversized Physical 3D Coin Pedestal */
+  .shop-coin-pedestal {
+    display: flex; flex-direction: column; align-items: center; gap: 8px;
+    position: relative; padding: 10px 12px 12px;
+    border-radius: 22px;
+    background: radial-gradient(circle at 50% 34%, rgba(255,255,255,0.10) 0%, rgba(11,17,30,0.72) 68%, rgba(8,11,18,0.88) 100%);
+    border: 2.5px solid rgba(255,255,255,0.16);
+    box-shadow: 0 12px 28px rgba(0,0,0,0.45);
+    transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1), border-color 0.2s, box-shadow 0.2s;
+  }
+  .shop-coin-pedestal:hover:not(.is-sold) {
+    transform: translateY(-8px) scale(1.04);
+    border-color: var(--gold);
+    box-shadow: 0 18px 34px rgba(0,0,0,0.55), 0 0 28px rgba(255,212,0,0.35);
+  }
+  .shop-coin-pedestal.is-sold { opacity: 0.35; filter: grayscale(0.8); pointer-events: none; }
+
+  .big-shop-coin {
+    width: 96px; height: 96px; border-radius: 50%;
+    position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    border: 4px solid #080b12;
+    box-shadow: 0 8px 0 #05070c, 0 0 28px rgba(255,212,0,0.35), inset 0 4px 8px rgba(255,255,255,0.7), inset 0 -6px 12px rgba(0,0,0,0.45);
+    animation: coinFloatBob 3.2s ease-in-out infinite;
+    overflow: hidden;
+  }
+  .big-shop-coin::before {
+    content: ''; position: absolute; inset: 6px; border-radius: 50%;
+    border: 2.5px dashed rgba(255,255,255,0.55); pointer-events: none;
+  }
+  .big-shop-coin::after {
+    content: ''; position: absolute; top: -20%; left: -15%; width: 130%; height: 60%;
+    background: linear-gradient(180deg, rgba(255,255,255,0.62) 0%, rgba(255,255,255,0.04) 100%);
+    border-radius: 50%; pointer-events: none;
+  }
+  .big-shop-coin.common   { background: radial-gradient(circle at 35% 28%, #f0f9ff 0%, #67d8ff 44%, #0077cc 100%); color: #051624; }
+  .big-shop-coin.uncommon { background: radial-gradient(circle at 35% 28%, #f4ffbf 0%, #a3ff1a 44%, #2b9e00 100%); color: #081c02; }
+  .big-shop-coin.rare     { background: radial-gradient(circle at 35% 28%, #fff7b2 0%, #ffd400 45%, #d96b00 100%); color: #1f0e00; }
+  .big-shop-coin .glyph { font-size: 40px; font-weight: 900; line-height: 1; z-index: 2; }
+  .big-shop-coin .rar   { font-size: 8.5px; font-weight: 900; letter-spacing: 0.1em; text-transform: uppercase; z-index: 2; opacity: 0.85; margin-top: 2px; }
+  @keyframes coinFloatBob {
+    0%, 100% { transform: translateY(0) rotateZ(-2deg); }
+    50%      { transform: translateY(-7px) rotateZ(2.5deg); }
+  }
+
+  .pedestal-name { font-size: 16px; font-weight: 900; color: #fff; text-align: center; text-shadow: 2px 2px 0 #05070c; }
+  .pedestal-trig { font-size: 11.5px; font-weight: 800; color: #00e5ff; text-transform: uppercase; letter-spacing: 0.04em; }
+  .pedestal-fx   { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; }
+  .fx-pill {
+    font-size: 11.5px; font-weight: 900; padding: 3px 8px; border-radius: 7px;
+    border: 2px solid #080b12; box-shadow: 2px 2px 0 #05070c;
+  }
+  .fx-pill.h { background: #ff245b; color: #fff; }
+  .fx-pill.t { background: #00d0ff; color: #06131c; }
+
+  /* Price Sticker Tag */
+  .price-sticker {
+    position: absolute; top: -10px; right: -8px;
+    background: linear-gradient(180deg, #ffe24a 0%, #efa800 100%);
+    color: #080b12; border: 2.5px solid #080b12; border-radius: 10px;
+    padding: 4px 11px; font-size: 15px; font-weight: 900;
+    transform: rotate(7deg); box-shadow: 3px 3px 0 #05070c;
+    z-index: 5;
+  }
+
+  /* 2. Tilted Foil Coin-Mod Capsule & Physical Domino Kit Showcase */
+  .shop-capsule {
+    position: relative;
+    border-radius: 20px; padding: 16px 16px 14px;
+    border: 3px solid #080b12;
+    box-shadow: 6px 6px 0 #05070c, 0 14px 28px rgba(0,0,0,0.45);
+    display: flex; flex-direction: column; align-items: center; text-align: center; gap: 10px;
+    transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.2s;
+  }
+  .shop-capsule.mod-cap {
     background:
-      linear-gradient(180deg, rgba(255,255,255,0.10) 0%, rgba(255,255,255,0.01) 45%, rgba(0,0,0,0.2) 100%),
-      #162338;
-    border: 2.5px solid #080b12; border-radius: 12px;
-    padding: 9px 10px; display: flex; flex-direction: column; justify-content: space-between; gap: 6px;
-    box-shadow: var(--shadow-hard);
-    transition: transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.18s;
+      repeating-linear-gradient(-45deg, rgba(255,255,255,0.06) 0 10px, transparent 10px 20px),
+      linear-gradient(145deg, #3c1361 0%, #1d0c38 100%);
+    outline: 2.5px solid #c77dff;
+    transform: rotate(-1.5deg);
   }
-  .item-card:hover {
-    transform: translateY(-4px) rotate(-1deg) scale(1.025);
-    box-shadow: 6px 8px 0 #05070c, 0 0 18px color-mix(in srgb, var(--accent) 42%, transparent);
+  .shop-capsule.enh-cap {
+    background:
+      repeating-linear-gradient(45deg, rgba(255,255,255,0.06) 0 10px, transparent 10px 20px),
+      linear-gradient(145deg, #0d3a4a 0%, #0b1b2c 100%);
+    outline: 2.5px solid #00e5ff;
+    transform: rotate(1.5deg);
   }
-  .item-card.common   { border-top: 4px solid #00d0ff; }
-  .item-card.uncommon { border-top: 4px solid #b8ff1a; }
-  .item-card.rare     { border-top: 4px solid #ffd400; }
-  .item-card.upgrade  { border-top: 4px solid #c77dff; }
-  .item-card.bag      { border-top: 4px solid #ffd400; }
-  .item-card.bag.mint { border-top-color: #00d0ff; }
-  .item-card.bag.forge{ border-top-color: #ff3ca6; }
-  .item-card.voucher  { border-top: 4px solid #ff245b; background: #22142b; }
+  .shop-capsule:hover:not(.is-sold) {
+    transform: translateY(-9px) rotate(0deg) scale(1.05);
+    box-shadow: 8px 12px 0 #05070c, 0 0 28px rgba(199,125,255,0.45);
+  }
+  .shop-capsule.is-sold { opacity: 0.35; filter: grayscale(0.8); pointer-events: none; }
 
-  .item-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 7px; }
-  .item-name { font-weight: 900; font-size: 12.5px; line-height: 1.15; }
-  .item-tag {
-    font-size: 8.5px; font-weight: 900; padding: 2px 6px; border-radius: 5px;
-    background: #080b12; color: var(--accent); white-space: nowrap;
+  .cap-ribbon {
+    font-size: 10px; font-weight: 900; letter-spacing: 0.1em; text-transform: uppercase;
+    padding: 3px 10px; border-radius: 999px; background: #080b12; color: #c6ff00;
+    border: 1.5px solid #c6ff00; transform: skewX(-8deg);
   }
-  .item-desc { font-size: 11px; color: #b7cde4; line-height: 1.28; }
-  .coin-emblem {
-    width: 38px; height: 38px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
-    font-weight: 900; font-size: 17px;
-    border: 2.5px solid #080b12; box-shadow: 0 0 0 2px var(--gold), 2px 2px 0 #05070c;
-    background: radial-gradient(circle at 35% 30%, #fff7b2 0%, #ffd400 55%, #d97a00 100%);
-    color: #080b12; flex-shrink: 0;
+  .mod-emblem-big {
+    padding: 10px 18px; border-radius: 14px;
+    background: linear-gradient(180deg, #ff5ab8 0%, #a92bff 100%);
+    border: 3px solid #080b12; box-shadow: 4px 4px 0 #05070c;
+    font-size: 22px; font-weight: 900; color: #fff; transform: skewX(-8deg);
+    text-shadow: 2px 2px 0 #080b12;
   }
-  .bag-emblem {
-    font-size: 19px; width: 34px; height: 34px; border-radius: 9px;
+  .cap-title { font-size: 17px; font-weight: 900; color: #fff; text-shadow: 2px 2px 0 #05070c; }
+  .cap-desc  { font-size: 12.5px; font-weight: 700; color: #d6e8ff; line-height: 1.3; max-width: 240px; }
+
+  /* LOWER STAGE: 3 Physical Foil Booster Packs + VIP Ticket & Arcade Actions */
+  .shop-counter-bottom {
+    display: grid; grid-template-columns: 1fr 1fr 1fr 1.25fr; gap: 18px;
+    align-items: stretch; padding: 4px 8px;
+  }
+
+  /* 3. Physical Crimped-Top Foil Booster Packs! */
+  .booster-pack {
+    position: relative;
+    border-radius: 12px;
+    padding: 20px 14px 18px;
+    border: 3px solid #080b12;
+    box-shadow: 6px 7px 0 #05070c, 0 16px 32px rgba(0,0,0,0.5);
+    display: flex; flex-direction: column; align-items: center; justify-content: space-between; text-align: center; gap: 8px;
+    overflow: visible;
+    transition: transform 0.24s cubic-bezier(0.34, 1.6, 0.64, 1), box-shadow 0.22s;
+  }
+  /* Metallic Crimped Top & Bottom Pack Seals */
+  .booster-pack::before, .booster-pack::after {
+    content: ''; position: absolute; left: 4px; right: 4px; height: 10px;
+    background: repeating-linear-gradient(90deg, rgba(255,255,255,0.45) 0 4px, rgba(0,0,0,0.35) 4px 8px);
+    border-radius: 3px; pointer-events: none;
+  }
+  .booster-pack::before { top: 4px; }
+  .booster-pack::after  { bottom: 4px; }
+
+  .booster-pack.tile-foil {
+    background: linear-gradient(155deg, #ffbe0b 0%, #fb5607 58%, #9d0208 100%);
+    color: #fff;
+  }
+  .booster-pack.quarry-foil {
+    background: linear-gradient(155deg, #ff3ca6 0%, #8338ec 58%, #240046 100%);
+    color: #fff;
+  }
+  .booster-pack.mint-foil {
+    background: linear-gradient(155deg, #00e5ff 0%, #0077ff 58%, #03045e 100%);
+    color: #fff;
+  }
+  .booster-pack:hover:not(.is-sold) {
+    transform: translateY(-12px) rotate(-2.5deg) scale(1.06);
+    box-shadow: 10px 16px 0 #05070c, 0 0 32px rgba(255,255,255,0.35);
+    z-index: 6;
+  }
+  .booster-pack.is-sold { opacity: 0.35; filter: grayscale(0.8); pointer-events: none; }
+
+  .pack-icon-circle {
+    width: 68px; height: 68px; border-radius: 50%;
+    background: radial-gradient(circle, #ffffff 0%, rgba(255,255,255,0.85) 60%, rgba(0,0,0,0.15) 100%);
+    border: 3px solid #080b12;
+    box-shadow: 0 0 0 4px rgba(255,255,255,0.35), 4px 4px 0 #05070c;
     display: flex; align-items: center; justify-content: center;
-    background: linear-gradient(135deg, rgba(255,212,0,0.28), rgba(255,60,166,0.25));
-    border: 2px solid #080b12; box-shadow: 2px 2px 0 #05070c; flex-shrink: 0;
+    font-size: 34px; margin-top: 4px;
   }
+  .pack-title {
+    font-size: 17px; font-weight: 900; line-height: 1.1; text-transform: uppercase;
+    text-shadow: 2px 2px 0 #080b12; transform: skewX(-6deg);
+  }
+  .pack-starburst {
+    background: #c6ff00; color: #080b12; border: 2px solid #080b12;
+    font-size: 11px; font-weight: 900; padding: 2px 10px; border-radius: 999px;
+    box-shadow: 2px 2px 0 #080b12; transform: skewX(-8deg);
+  }
+  .pack-desc { font-size: 12px; font-weight: 800; color: rgba(255,255,255,0.94); text-shadow: 1px 1px 0 rgba(0,0,0,0.65); line-height: 1.25; }
+
+  /* 4. Right Column: Perforated VIP Voucher Ticket + Chunky Arcade Services */
+  .shop-services-col {
+    display: flex; flex-direction: column; justify-content: space-between; gap: 12px;
+  }
+  .vip-ticket {
+    flex: 1; position: relative;
+    background:
+      repeating-linear-gradient(-45deg, rgba(255,255,255,0.08) 0 10px, transparent 10px 20px),
+      linear-gradient(135deg, #ff1e56 0%, #9b0030 100%);
+    border: 3px solid #080b12; border-radius: 14px;
+    padding: 12px 16px;
+    box-shadow: 6px 6px 0 #05070c;
+    display: flex; flex-direction: column; justify-content: space-between; gap: 6px;
+    transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  .vip-ticket:hover:not(.is-sold) { transform: translateY(-5px) rotate(1.5deg) scale(1.03); }
+  .vip-ticket.is-sold { opacity: 0.4; filter: grayscale(0.75); }
+  /* Ticket Side Notches */
+  .vip-ticket::before, .vip-ticket::after {
+    content: ''; position: absolute; top: 50%; width: 16px; height: 16px;
+    background: #0d1222; border-radius: 50%; border: 2.5px solid #080b12;
+    transform: translateY(-50%);
+  }
+  .vip-ticket::before { left: -10px; }
+  .vip-ticket::after  { right: -10px; }
+
+  .arcade-service-row {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 10px;
+  }
+  .arcade-btn {
+    padding: 12px 10px; border-radius: 14px;
+    display: flex; flex-direction: column; align-items: center; gap: 3px;
+    font-size: 13px; font-weight: 900; line-height: 1.15;
+    transform: skewX(-4deg);
+  }
+  .arcade-btn .sub { font-size: 10px; font-weight: 800; opacity: 0.85; text-transform: none; }
+  .arcade-btn.reroll { background: linear-gradient(180deg, #38e5ff 0%, #0088ff 100%); color: #051324; }
+  .arcade-btn.chisel { background: linear-gradient(180deg, #ffe24a 0%, #ff8800 100%); color: #1a0c00; }
 
   .pack-reveal { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; }
   .pick-tiles { display: flex; gap: 16px; justify-content: center; flex-wrap: wrap; padding: 10px; }
@@ -734,7 +901,6 @@
   .draft-tile-wrap:hover { transform: translateY(-8px) rotate(-2deg) scale(1.07); box-shadow: 6px 10px 0 #05070c, 0 0 22px rgba(255,212,0,0.55); }
   .draft-meta { font-size: 11px; color: #b8cde3; text-align: center; max-width: 110px; font-weight: 800; }
 
-  /* Shop Coin Sell micro-button on hover */
   .coin-sell-chip {
     position: absolute; bottom: -10px; left: 50%; transform: translateX(-50%);
     padding: 1px 6px; font-size: 8.5px; border-radius: 6px;
@@ -795,8 +961,6 @@
     </div>
     <div id="log"></div>
   </div>
-
-  <div id="hint-pill">Model A (2x Grid) · Doubles split 3 ways · R / Right-Click bends 90° · Hover Coins for info</div>
 
   <!-- Dynamic Wave Equation Showstage (slides to center-stage during wave!) -->
   <div id="wave-stage" class="hud-interactive">
@@ -1974,146 +2138,148 @@ function renderShop() {
   if (view && view.type === 'mint_draft') {
     modal.innerHTML = `
       <div class="shop-top-header">
-        <div class="shop-title">🪙 Coin Mint Grab Bag</div>
-        <span style="color:var(--gold);font-weight:700;">Pick 1 Coin (Slots: ${state.coins.length}/${state.maxCoinSlots})</span>
+        <div class="shop-title">🪙 COIN MINT GRAB BAG</div>
+        <span style="color:var(--gold);font-weight:900;font-size:15px;">Pick 1 Coin (Slots: ${state.coins.length}/${state.maxCoinSlots})</span>
+        <button onclick="cancelShopView()">Skip Pack</button>
       </div>
-      <div class="shelf-row-3">
-        ${view.options.map((c, idx) => `
-          <div class="item-card ${c.rarity.toLowerCase()}">
-            <div class="item-top">
-              <div class="coin-emblem">${c.icon}</div>
-              <div style="flex:1;">
-                <div class="item-name">${c.name}</div>
-                <div class="item-tag" style="display:inline-block;margin-top:2px;">${c.rarity}${c.preMod !== 'none' ? ' · ' + c.preMod.toUpperCase() : ''}</div>
+      <div class="pack-reveal">
+        <div style="display:grid;grid-template-columns:repeat(3, minmax(240px, 300px));gap:24px;">
+          ${view.options.map((c, idx) => `
+            <div class="shop-coin-pedestal">
+              <div class="big-shop-coin ${c.rarity.toLowerCase()}">
+                <div class="glyph">${c.icon}</div>
+                <div class="rar">${c.preMod !== 'none' ? c.preMod : c.rarity}</div>
               </div>
+              <div class="pedestal-name">${c.name}</div>
+              <div class="pedestal-trig">On ${c.trigger}</div>
+              <div class="pedestal-fx">
+                <span class="fx-pill h">H: ${c.headsText}</span>
+                <span class="fx-pill t">T: ${c.tailsText}</span>
+              </div>
+              <button class="primary" style="width:100%;margin-top:4px;" ${state.coins.length >= state.maxCoinSlots ? 'disabled' : ''} onclick="pickMintCoin(${idx})">Take Coin</button>
             </div>
-            <div class="item-desc"><strong>On ${c.trigger}</strong><br>H: ${c.headsText} · T: ${c.tailsText}</div>
-            <button class="primary" ${state.coins.length >= state.maxCoinSlots ? 'disabled' : ''} onclick="pickMintCoin(${idx})">Take Coin</button>
-          </div>
-        `).join('')}
+          `).join('')}
+        </div>
       </div>
-      <div style="text-align:center;"><button onclick="cancelShopView()">Skip Pack</button></div>
     `;
     return;
   }
 
-  // Main Full-Screen Frutiger Metro Shop View (Zero Scrollbars!)
+  // Main Physical Frutiger Metro Boutique Shop (NO dead boxes, NO scrollbars!)
   const v = state.anteVoucher;
+  const mod = state.shop.mod;
+  const enh = state.shop.enh;
   modal.innerHTML = `
     <div class="shop-top-header">
       <div class="shop-title-wrap">
-        <div class="shop-title">★ BETWEEN-ROUND SHOP ★</div>
-        <div class="shop-sub">Ante ${state.ante} · Bag: ${state.masterBag.length} tiles · Hover any 3D Coin to inspect or sell</div>
+        <div class="shop-title">★ FRUTIGER BOUTIQUE · ANTE ${state.ante} ★</div>
+        <div class="shop-payout-chips">
+          <span class="pay-chip">Clear +$${p.blindPay}</span>
+          <span class="pay-chip">Early +$${p.earlyPay}</span>
+          <span class="pay-chip">Int +$${p.interest}</span>
+          <span class="pay-chip total">EARNED +$${p.totalPay}</span>
+          <span class="pay-chip">BAG: ${state.masterBag.length}</span>
+        </div>
       </div>
       <div id="shop-coin-tray" class="coin-rail"></div>
       <div class="shop-right-bar">
         <div class="bank-pill">$${state.money}</div>
-        <button class="primary" style="padding:10px 20px;font-size:13px;" onclick="advanceBlind()">Next Blind →</button>
+        <button class="primary" style="padding:11px 22px;font-size:14px;" onclick="advanceBlind()">Next Blind →</button>
       </div>
     </div>
 
-    <div class="payout-receipt">
-      <span>Blind Clear: <strong>+$${p.blindPay}</strong></span>
-      <span>Early Clear: <strong>+$${p.earlyPay}</strong></span>
-      <span>Interest (cap $${state.interestCap}): <strong>+$${p.interest}</strong></span>
-      <span style="color:#c6ff00;">Total Earned: <strong>+$${p.totalPay}</strong></span>
-    </div>
+    ${state.pendingModifier ? `<div class="boss-banner" style="border-color:var(--gold);color:var(--gold);background:rgba(255,212,0,0.16);margin-top:0;text-align:center;font-size:13px;">★ CLICK ANY 3D COIN IN THE TOP BAR ABOVE TO APPLY <strong>${state.pendingModifier.name.toUpperCase()}</strong> (${state.pendingModifier.desc})! ★</div>` : ''}
 
-    ${state.pendingModifier ? `<div class="boss-banner" style="border-color:var(--gold);color:var(--gold);background:rgba(255,212,0,0.14);margin-top:0;">★ Click any 3D Coin in the Shop Header above to apply <strong>${state.pendingModifier.name}</strong> (${state.pendingModifier.desc})!</div>` : ''}
+    <div class="shop-stage">
+      <!-- UPPER COUNTER: 2 Oversized 3D Coins + Foil Coin-Mod Capsule + Physical Domino Kit -->
+      <div class="shop-counter-top">
+        ${state.shop.coins.map((c, i) => `
+          <div class="shop-coin-pedestal ${c.sold ? 'is-sold' : ''}">
+            <div class="price-sticker">${c.sold ? 'SOLD' : '$' + c.cost}</div>
+            <div class="big-shop-coin ${c.rarity.toLowerCase()}">
+              <div class="glyph">${c.icon}</div>
+              <div class="rar">${c.rarity}</div>
+            </div>
+            <div class="pedestal-name">${c.name}</div>
+            <div class="pedestal-trig">On ${c.trigger}</div>
+            <div class="pedestal-fx">
+              <span class="fx-pill h">H: ${c.headsText}</span>
+              <span class="fx-pill t">T: ${c.tailsText}</span>
+            </div>
+            <button class="gold" style="width:100%;margin-top:2px;" ${c.sold || state.money < c.cost || state.coins.length >= state.maxCoinSlots ? 'disabled' : ''} onclick="buyShopCoin(${i})">${c.sold ? 'Sold' : (state.coins.length >= state.maxCoinSlots ? 'Slots Full' : 'Grab Coin · $'+c.cost)}</button>
+          </div>
+        `).join('')}
 
-    <div class="shop-grid-main">
-      <!-- SHELF 1: COINS & UPGRADES -->
-      <div class="shelf">
-        <div class="shelf-header">
-          <span>Shelf 1 · Coins & Upgrades</span>
-          <span>Coin Slots: ${state.coins.length} / ${state.maxCoinSlots}</span>
+        <!-- Physical Foil Coin-Mod Capsule -->
+        <div class="shop-capsule mod-cap ${mod.sold ? 'is-sold' : ''}">
+          <div class="price-sticker">${mod.sold ? 'SOLD' : '$' + mod.cost}</div>
+          <div class="cap-ribbon">★ COIN MODIFIER ★</div>
+          <div class="mod-emblem-big">${mod.badge}</div>
+          <div class="cap-title">${mod.name}</div>
+          <div class="cap-desc">${mod.desc}</div>
+          <button class="purple" style="width:100%;margin-top:2px;" ${mod.sold || state.money < mod.cost || state.coins.length === 0 ? 'disabled' : ''} onclick="buyShopMod()">${mod.sold ? 'Sold' : 'Apply Mod · $'+mod.cost}</button>
         </div>
-        <div class="shelf-row-4">
-          ${state.shop.coins.map((c, i) => `
-            <div class="item-card ${c.rarity.toLowerCase()}">
-              <div class="item-top">
-                <div class="coin-emblem">${c.icon}</div>
-                <div style="flex:1;">
-                  <div class="item-name">${c.name}</div>
-                  <div class="item-tag" style="display:inline-block;margin-top:2px;">${c.rarity}</div>
-                </div>
-              </div>
-              <div class="item-desc"><strong>On ${c.trigger}</strong><br><span style="color:#ff8aa6;">H: ${c.headsText}</span> · <span style="color:#7cc4fa;">T: ${c.tailsText}</span></div>
-              <button class="gold" ${c.sold || state.money < c.cost || state.coins.length >= state.maxCoinSlots ? 'disabled' : ''} onclick="buyShopCoin(${i})">${c.sold ? 'Sold' : 'Buy $'+c.cost}</button>
-            </div>
-          `).join('')}
 
-          <div class="item-card upgrade">
-            <div class="item-top">
-              <div class="item-name">${state.shop.mod.name}</div>
-              <div class="item-tag">Coin Mod</div>
-            </div>
-            <div class="item-desc">${state.shop.mod.desc}</div>
-            <button class="purple" ${state.shop.mod.sold || state.money < state.shop.mod.cost || state.coins.length === 0 ? 'disabled' : ''} onclick="buyShopMod()">${state.shop.mod.sold ? 'Sold' : 'Buy $'+state.shop.mod.cost}</button>
-          </div>
-
-          <div class="item-card upgrade">
-            <div class="item-top">
-              <div class="item-name">${state.shop.enh.name}</div>
-              <div class="item-tag">Tile Kit</div>
-            </div>
-            <div class="item-desc">${state.shop.enh.desc}</div>
-            <button class="purple" ${state.shop.enh.sold || state.money < state.shop.enh.cost ? 'disabled' : ''} onclick="buyShopEnh()">${state.shop.enh.sold ? 'Sold' : 'Buy $'+state.shop.enh.cost}</button>
-          </div>
+        <!-- Physical Domino Kit Showcase -->
+        <div class="shop-capsule enh-cap ${enh.sold ? 'is-sold' : ''}">
+          <div class="price-sticker">${enh.sold ? 'SOLD' : '$' + enh.cost}</div>
+          <div class="cap-ribbon">★ TILE ENHANCE KIT ★</div>
+          <div id="shop-enh-preview" style="transform:scale(0.86);margin:-8px 0;"></div>
+          <div class="cap-title">${enh.name}</div>
+          <div class="cap-desc">${enh.desc}</div>
+          <button class="purple" style="width:100%;margin-top:2px;" ${enh.sold || state.money < enh.cost ? 'disabled' : ''} onclick="buyShopEnh()">${enh.sold ? 'Sold' : 'Enhance Tile · $'+enh.cost}</button>
         </div>
       </div>
 
-      <!-- BOTTOM SPLIT: GRAB BAGS + SERVICES & VOUCHER -->
-      <div class="shop-bottom-split">
-        <div class="shelf">
-          <div class="shelf-header">
-            <span>Shelf 2 · Grab Bags & Mint Packs</span>
-            <span>Draft tiles or rigged coins</span>
-          </div>
-          <div class="shelf-row-3">
-            ${state.shop.bags.map((b, i) => `
-              <div class="item-card bag ${b.kind === 'mint_bag' ? 'mint' : b.kind === 'quarry_bag' ? 'forge' : ''}">
-                <div class="item-top">
-                  <div class="bag-emblem">${b.icon}</div>
-                  <div style="flex:1;">
-                    <div class="item-name">${b.name}</div>
-                    <div class="item-tag" style="display:inline-block;margin-top:2px;">Pick ${b.picks}/${b.choices}</div>
-                  </div>
-                </div>
-                <div class="item-desc">${b.desc}</div>
-                <button class="gold" ${b.sold || state.money < b.cost ? 'disabled' : ''} onclick="buyGrabBag(${i})">${b.sold ? 'Opened' : 'Open $'+b.cost}</button>
-              </div>
-            `).join('')}
-          </div>
-        </div>
+      <!-- LOWER STAGE: 3 Physical Crimped Foil Booster Packs + VIP Voucher Ticket & Arcade Services -->
+      <div class="shop-counter-bottom">
+        ${state.shop.bags.map((b, i) => {
+          const foilCls = b.kind === 'mint_bag' ? 'mint-foil' : b.kind === 'quarry_bag' ? 'quarry-foil' : 'tile-foil';
+          return `
+            <div class="booster-pack ${foilCls} ${b.sold ? 'is-sold' : ''}">
+              <div class="price-sticker">${b.sold ? 'OPENED' : '$' + b.cost}</div>
+              <div class="pack-icon-circle">${b.icon}</div>
+              <div class="pack-title">${b.name}</div>
+              <div class="pack-starburst">PICK ${b.picks} OF ${b.choices}</div>
+              <div class="pack-desc">${b.desc}</div>
+              <button class="gold" style="width:100%;margin-top:4px;" ${b.sold || state.money < b.cost ? 'disabled' : ''} onclick="buyGrabBag(${i})">${b.sold ? 'Opened' : 'Rip Open · $'+b.cost}</button>
+            </div>
+          `;
+        }).join('')}
 
-        <div class="shelf">
-          <div class="shelf-header">
-            <span>Shelf 3 · Services & Ante Voucher</span>
-          </div>
-          <div class="shelf-row-3">
-            <div class="item-card">
-              <div class="item-top"><div class="item-name">The Chisel</div><div class="item-tag">1/Shop</div></div>
-              <div class="item-desc">Shatter 1 weak tile from your bag permanently.</div>
-              <button ${state.shop.chiselUsed || state.money < 4 || state.masterBag.length <= 12 ? 'disabled' : ''} onclick="buyChisel()">${state.shop.chiselUsed ? 'Used' : 'Trim ($4)'}</button>
+        <!-- Right Column: Perforated VIP Voucher Ticket + Chunky Arcade Reroll / Chisel -->
+        <div class="shop-services-col">
+          ${v ? `
+            <div class="vip-ticket ${v.sold ? 'is-sold' : ''}">
+              <div class="price-sticker">${v.sold ? 'OWNED' : '$' + v.cost}</div>
+              <div style="font-size:10px;font-weight:900;letter-spacing:0.12em;color:#ffe24a;">★ ANTE VIP VOUCHER ★</div>
+              <div style="font-size:18px;font-weight:900;color:#fff;text-shadow:2px 2px 0 #080b12;">${v.name}</div>
+              <div style="font-size:12px;font-weight:700;color:#ffe2ec;line-height:1.25;">${v.desc}</div>
+              <button class="gold" style="width:100%;margin-top:4px;" ${v.sold || state.money < v.cost ? 'disabled' : ''} onclick="buyVoucher()">${v.sold ? 'Owned ✓' : 'Claim Voucher · $'+v.cost}</button>
             </div>
-            <div class="item-card">
-              <div class="item-top"><div class="item-name">Reroll Stock</div><div class="item-tag">+$1/use</div></div>
-              <div class="item-desc">Refreshes Shelf 1 Coins, Mod & Tile Kit.</div>
-              <button ${state.money < state.shop.rerollCost ? 'disabled' : ''} onclick="rerollShop()">Reroll ($${state.shop.rerollCost})</button>
-            </div>
-            ${v ? `
-              <div class="item-card voucher">
-                <div class="item-top"><div class="item-name">${v.name}</div><div class="item-tag">Voucher</div></div>
-                <div class="item-desc">${v.desc}</div>
-                <button class="danger" ${v.sold || state.money < v.cost ? 'disabled' : ''} onclick="buyVoucher()">${v.sold ? 'Owned' : 'Buy $'+v.cost}</button>
-              </div>
-            ` : `<div class="item-card"><div class="item-name">All Vouchers Owned!</div></div>`}
+          ` : `<div class="vip-ticket is-sold"><div style="font-size:16px;font-weight:900;">ALL VOUCHERS OWNED ★</div></div>`}
+
+          <div class="arcade-service-row">
+            <button class="arcade-btn reroll" ${state.money < state.shop.rerollCost ? 'disabled' : ''} onclick="rerollShop()">
+              <span>↻ REROLL</span>
+              <span class="sub">New Stock · $${state.shop.rerollCost}</span>
+            </button>
+            <button class="arcade-btn chisel" ${state.shop.chiselUsed || state.money < 4 || state.masterBag.length <= 12 ? 'disabled' : ''} onclick="buyChisel()">
+              <span>⚒ CHISEL</span>
+              <span class="sub">${state.shop.chiselUsed ? 'Used' : 'Trim Tile · $4'}</span>
+            </button>
           </div>
         </div>
       </div>
     </div>
   `;
+
+  // Render live physical domino preview inside the Tile Enhance Kit showcase!
+  const previewEl = document.getElementById('shop-enh-preview');
+  if (previewEl) {
+    const sampleTile = { uid: -1, pipA: 5, pipB: enh.id === 'wild_pip' ? -1 : 6, enhancement: enh.id };
+    previewEl.appendChild(createHandTileDOM(sampleTile, false));
+  }
   renderCoins();
 }
 
