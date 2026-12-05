@@ -1674,6 +1674,7 @@ function drawCanvasPips(cx, cy, pip, sz, dark) {
 
 function drawBoard() {
   ctx.clearRect(0, 0, canvas.width, canvas.height);
+  if (!state.boardNodes) return;
 
   ctx.fillStyle = 'rgba(255,255,255,0.05)';
   const step = 2 * UNIT * camera.zoom;
