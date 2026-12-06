@@ -127,6 +127,7 @@ function startNewRun() {
     map: null
   };
   rollAnteVoucher();
+  if (typeof resetTileCollectionState === 'function') resetTileCollectionState();
   state.map = generateSectorMap(1);
   refreshShopStock();
   // Start with a normal opening match at the Center Origin Node!

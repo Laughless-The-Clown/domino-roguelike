@@ -3,6 +3,12 @@ function showCoinTooltip(coin, anchorEl) {
   const tt = document.getElementById('coin-tooltip');
   if (!tt || !coin) return;
   const modDef = COIN_MODIFIERS.find(m => m.id === coin.modifier);
+  const headsUp = coin.lastFace === 'H' || coin.lastFace === 'B' || !coin.lastFace;
+  const tailsUp = coin.lastFace === 'T' || coin.lastFace === 'B';
+  const hCls = headsUp ? 'active' : 'dim';
+  const tCls = tailsUp ? 'active' : 'dim';
+  const hPill = coin.lastFace === 'B' ? '<span class="tt-face-pill">BOTH</span>' : headsUp ? '<span class="tt-face-pill">UP</span>' : '';
+  const tPill = coin.lastFace === 'B' ? '<span class="tt-face-pill">BOTH</span>' : tailsUp ? '<span class="tt-face-pill">UP</span>' : '';
   tt.innerHTML = `
     <div class="tt-head">
       <span class="tt-name">${coin.icon} ${coin.name}</span>
@@ -10,8 +16,8 @@ function showCoinTooltip(coin, anchorEl) {
     </div>
     <div class="tt-trig">Triggers on: <strong style="color:#fff;">${coin.trigger}</strong></div>
     <div class="tt-sides">
-      <div class="tt-side h">HEADS (${Math.round(coin.headsChance * 100)}%): ${coin.headsText}</div>
-      <div class="tt-side t">TAILS (${Math.round((1 - coin.headsChance) * 100)}%): ${coin.tailsText}</div>
+      <div class="tt-side h ${hCls}"><span>HEADS (${Math.round(coin.headsChance * 100)}%): ${coin.headsText}</span>${hPill}</div>
+      <div class="tt-side t ${tCls}"><span>TAILS (${Math.round((1 - coin.headsChance) * 100)}%): ${coin.tailsText}</span>${tPill}</div>
     </div>
     ${coin.storedMult > 0 ? `<div class="tt-mod">⚒ Stored Mult: +${(coin.storedMult/100).toFixed(0)} Mult</div>` : ''}
     ${modDef ? `<div class="tt-mod">★ ${modDef.name}: ${modDef.desc}</div>` : ''}
@@ -58,9 +64,10 @@ function showTileTooltip(tile, anchorEl) {
   const title = parts.length ? parts.join(' + ') : highNotes[0].tag;
   const badge = (enhDef && pipDef) ? 'STACKED' : pipDef ? 'PIP TYPE' : enhDef ? 'ENHANCED' : 'SPECIAL PIP';
 
+  const [dispA, dispB] = getTilePips(tile);
   tt.innerHTML = `
     <div class="tt-head">
-      <span class="tt-name">${tile.pipA}-${tile.pipB === -1 ? '★' : tile.pipB} · ${title}</span>
+      <span class="tt-name">${dispA === -1 ? '★' : dispA}-${dispB === -1 ? '★' : dispB} · ${title}</span>
       <span class="tt-rarity">${badge}</span>
     </div>
     ${enhDef ? `<div class="tt-side t" style="margin-bottom:${(pipDef || highNotes.length) ? '5px' : '0'};">${enhDef.desc}</div>` : ''}
@@ -70,9 +77,13 @@ function showTileTooltip(tile, anchorEl) {
 
   const r = anchorEl.getBoundingClientRect();
   const left = Math.max(12, Math.min(window.innerWidth - 258, r.left + r.width / 2 - 123));
-  const top = r.bottom + 12;
+  const ttH = tt.offsetHeight || 150;
+  let top = r.bottom + 12;
+  if (top + ttH > window.innerHeight - 10) {
+    top = Math.max(10, r.top - ttH - 10);
+  }
   tt.style.left = `${left}px`;
-  tt.style.top = `${Math.min(window.innerHeight - 170, top)}px`;
+  tt.style.top = `${top}px`;
   tt.classList.add('show');
 }
 
@@ -98,6 +109,7 @@ function renderCoinsToContainer(container, flippingId = null, inShop = false) {
       slot.title = 'Empty Coin Slot';
     } else {
       slot.className = 'coin-slot filled';
+      if (c.lastFace === 'T') slot.classList.add('is-tails');
       slot.setAttribute('style', getCoinStyleAttr(c));
       if (canDrag) {
         slot.draggable = true;
@@ -165,11 +177,9 @@ function renderCoinsToContainer(container, flippingId = null, inShop = false) {
         <div class="coin-disc">
           <div class="coin-face front">
             <div class="coin-glyph">${c.icon}</div>
-            <div class="coin-side-lbl">HEADS</div>
           </div>
           <div class="coin-face back">
             <div class="coin-glyph">${c.icon}</div>
-            <div class="coin-side-lbl">TAILS</div>
           </div>
         </div>
         ${sellChip}

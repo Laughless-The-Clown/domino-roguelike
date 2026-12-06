@@ -48,7 +48,11 @@ window.addEventListener('keydown', (e) => {
     const cm = document.getElementById('collection-modal');
     if (cm && cm.classList.contains('open')) { closeTileCollection(); return; }
   }
-  if (document.getElementById('title-screen')?.classList.contains('open')) return;
+  if (
+    document.getElementById('title-screen')?.classList.contains('open') ||
+    document.getElementById('collection-modal')?.classList.contains('open') ||
+    document.getElementById('settings-modal')?.classList.contains('open')
+  ) return;
   if (e.key === 'r' || e.key === 'R') { rotateOffset++; drawBoard(); }
   if (e.code === 'Space') { e.preventDefault(); centerCamera(); }
 });
@@ -127,6 +131,7 @@ document.getElementById('btn-collection-x').onclick = closeTileCollection;
 document.getElementById('collection-modal').addEventListener('click', (e) => {
   if (e.target.id === 'collection-modal') closeTileCollection();
 });
+document.querySelector('#collection-modal .collection-grid-wrap')?.addEventListener('scroll', hideCoinTooltip);
 
 document.getElementById('btn-title-settings').onclick = openSettings;
 document.getElementById('btn-title-start').onclick = () => {

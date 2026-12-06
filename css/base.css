@@ -175,6 +175,12 @@
   .coin-slot.filled:hover .coin-disc {
     transform: translateY(-6px) scale(1.14) rotateZ(-6deg);
   }
+  .coin-slot.is-tails .coin-disc {
+    transform: rotateY(180deg);
+  }
+  .coin-slot.filled.is-tails:hover .coin-disc {
+    transform: rotateY(180deg) translateY(-6px) scale(1.14) rotateZ(6deg);
+  }
   .coin-slot.filled[draggable="true"] { cursor: grab; }
   .coin-slot.filled[draggable="true"]:active { cursor: grabbing; }
   .coin-slot.dragging { opacity: 0.38; transform: scale(0.92); }
@@ -199,48 +205,54 @@
     background: var(--coin-face, #e59a1a);
     box-shadow:
       0 4px 0 #05070c,
-      inset 0 0 0 5.5px var(--coin-rim, #ffd147),
-      inset 0 0 0 7.5px var(--coin-edge, #a16207);
+      inset 0 0 0 2.75px var(--coin-rim, #ffd147),
+      inset 0 0 0 4px var(--coin-edge, #a16207);
     color: var(--coin-rim, #ffd147);
   }
-  /* Distinct Deeper Back Face for Tails (keeps coin's own color identity!) */
+  /* Inverted Lighter Back Face for Tails (light flat face + darker rim + upside-down indented symbol) */
   .coin-face.back {
     transform: rotateY(180deg);
-    background: var(--coin-edge, #a16207);
+    background: var(--coin-rim, #ffd147);
     box-shadow:
       0 4px 0 #05070c,
-      inset 0 0 0 5.5px var(--coin-rim, #ffd147),
-      inset 0 0 0 7.5px rgba(8, 11, 18, 0.42);
-    color: var(--coin-rim, #ffd147);
+      inset 0 0 0 2.75px var(--coin-face, #e59a1a),
+      inset 0 0 0 4px var(--coin-edge, #a16207);
+    color: var(--coin-edge, #a16207);
   }
   .coin-slot.hit-heads .coin-face.front {
     box-shadow:
       0 4px 0 #05070c,
       0 0 18px var(--coin-rim, #ffd147),
-      inset 0 0 0 5.5px #ffffff,
-      inset 0 0 0 7.5px var(--coin-edge, #a16207);
+      inset 0 0 0 2.75px #ffffff,
+      inset 0 0 0 4px var(--coin-edge, #a16207);
+  }
+  .coin-slot.hit-tails .coin-face.back {
+    box-shadow:
+      0 4px 0 #05070c,
+      0 0 18px var(--coin-rim, #ffd147),
+      inset 0 0 0 2.75px #ffffff,
+      inset 0 0 0 4px var(--coin-edge, #a16207);
   }
   .coin-slot.hit-both .coin-face.front {
     box-shadow:
       0 4px 0 #05070c,
       0 0 22px #c6ff00,
-      inset 0 0 0 5.5px #c6ff00,
-      inset 0 0 0 7.5px var(--coin-edge, #a16207);
+      inset 0 0 0 2.75px #c6ff00,
+      inset 0 0 0 4px var(--coin-edge, #a16207);
   }
 
   .coin-glyph {
-    font-size: 24px; font-weight: 900; line-height: 1; z-index: 2;
+    font-size: 28px; font-weight: 900; line-height: 1; z-index: 2;
     color: var(--coin-rim, #ffd147);
     text-shadow: 0 2px 0 var(--coin-edge, #a16207);
   }
   .coin-face.back .coin-glyph {
-    text-shadow: 0 2px 0 rgba(8, 11, 18, 0.65);
-  }
-  .coin-side-lbl {
-    font-size: 6.5px; font-weight: 900; letter-spacing: 0.08em; z-index: 2;
-    color: var(--coin-rim, #ffd147);
-    text-shadow: 0 1px 0 var(--coin-edge, #a16207);
-    opacity: 0.92; margin-top: 1px;
+    transform: rotate(180deg);
+    color: var(--coin-edge, #a16207);
+    /* Local coords are rotated 180deg: -Y renders BELOW (bright bottom cavity lip), +Y renders ABOVE (dark top recess shadow) */
+    text-shadow:
+      0 -1.5px 0 rgba(255, 255, 255, 0.72),
+      0 1.5px 0 rgba(5, 7, 12, 0.45);
   }
 
   /* True 3D Coin Flip — Launches UP Toward Camera (Scale 1.88x) with Ground Shadow! */
@@ -345,9 +357,24 @@
   }
   .tt-trig { font-size: 11px; color: var(--muted); font-weight: 800; margin-bottom: 6px; }
   .tt-sides { display: flex; flex-direction: column; gap: 4px; font-size: 11.5px; font-weight: 800; }
-  .tt-side { padding: 4px 7px; border-radius: 7px; border: 1.5px solid #080b12; }
+  .tt-side { padding: 4px 7px; border-radius: 7px; border: 1.5px solid #080b12; display: flex; justify-content: space-between; align-items: center; gap: 6px; }
   .tt-side.h { background: rgba(255, 36, 91, 0.22); color: #ff8fb0; }
   .tt-side.t { background: rgba(0, 208, 255, 0.18); color: #7ce4ff; }
+  .tt-side.dim { opacity: 0.56; }
+  .tt-side.h.active {
+    background: rgba(255, 36, 91, 0.38); color: #ffffff;
+    border-color: #ff4778; box-shadow: 0 0 10px rgba(255, 36, 91, 0.42);
+  }
+  .tt-side.t.active {
+    background: rgba(0, 208, 255, 0.34); color: #ffffff;
+    border-color: #00e5ff; box-shadow: 0 0 10px rgba(0, 208, 255, 0.42);
+  }
+  .tt-face-pill {
+    flex-shrink: 0; font-size: 8.5px; font-weight: 900; letter-spacing: 0.05em;
+    padding: 1px 5px; border-radius: 4px;
+    background: rgba(8, 11, 18, 0.72); color: #ffffff;
+    border: 1px solid rgba(255, 255, 255, 0.35);
+  }
   .tt-mod {
     margin-top: 6px; padding: 4px 7px; border-radius: 7px;
     background: rgba(255, 212, 0, 0.16); border: 1.5px solid var(--gold);

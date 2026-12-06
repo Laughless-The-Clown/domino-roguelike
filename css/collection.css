@@ -22,6 +22,60 @@
   border: 1.5px solid rgba(255, 255, 255, 0.25);
   font-variant-numeric: tabular-nums;
 }
+.collection-btn.hud-coll-btn {
+  padding: 8px 12px;
+  font-size: 11.5px;
+}
+button.mini-pill.bag-btn {
+  background: #0c1322;
+  color: #8cebff;
+  border: 2px solid #080b12;
+  outline: 1.5px solid rgba(0, 229, 255, 0.35);
+  border-radius: 8px;
+  padding: 4px 7px;
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: 0.02em;
+  box-shadow: 2px 2px 0 #05070c;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+button.mini-pill.bag-btn:hover:not(:disabled) {
+  background: #142540;
+  outline-color: #00e5ff;
+  transform: translateY(-1px) scale(1.03);
+}
+button.mini-pill.bag-btn strong {
+  color: #b8ff1a;
+}
+
+.coll-scope-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: rgba(8, 13, 24, 0.9);
+  border: 2px solid #080b12;
+  border-radius: 10px;
+  padding: 2px;
+}
+.coll-scope-btn {
+  padding: 4px 10px !important;
+  font-size: 11px !important;
+  font-weight: 900;
+  border-radius: 7px;
+  border: 1.5px solid transparent !important;
+  background: transparent;
+  color: var(--muted);
+  box-shadow: none !important;
+}
+.coll-scope-btn.active {
+  background: linear-gradient(180deg, #b8ff1a 0%, #6ee000 100%);
+  color: #080b12;
+  border-color: #080b12 !important;
+}
 
 #collection-modal {
   position: fixed;
@@ -256,18 +310,54 @@
   padding: 6px 8px;
 }
 .coll-tile-cell {
+  position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 6px;
-  padding: 10px 6px 8px;
+  padding: 15px 6px 8px;
   border-radius: 14px;
   background: linear-gradient(180deg, rgba(24, 38, 66, 0.92) 0%, rgba(12, 18, 34, 0.94) 100%);
   border: 2px solid #080b12;
   outline: 1.5px solid rgba(255, 255, 255, 0.10);
   box-shadow: 3px 3px 0 #05070c;
-  transition: transform 0.12s ease, outline-color 0.12s ease;
+  transition: transform 0.12s ease, outline-color 0.12s ease, opacity 0.12s ease;
   cursor: default;
+}
+.coll-tile-cell.is-drawn {
+  opacity: 0.68;
+}
+.coll-tile-cell.is-drawn:hover {
+  opacity: 1;
+}
+.coll-loc-badge {
+  position: absolute;
+  top: 4px;
+  right: 5px;
+  font-size: 8px;
+  font-weight: 900;
+  letter-spacing: 0.04em;
+  padding: 1px 5px;
+  border-radius: 5px;
+  border: 1.5px solid #080b12;
+  z-index: 4;
+  line-height: 1.2;
+}
+.coll-loc-badge.loc-bag {
+  background: #00e5ff;
+  color: #06101c;
+}
+.coll-loc-badge.loc-hand {
+  background: #b8ff1a;
+  color: #080b12;
+}
+.coll-loc-badge.loc-board {
+  background: #ffd400;
+  color: #080b12;
+}
+.coll-loc-badge.loc-discard {
+  background: #ff4778;
+  color: #ffffff;
 }
 .coll-tile-cell:hover {
   transform: translateY(-3px);

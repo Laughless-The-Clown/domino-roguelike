@@ -3,8 +3,58 @@ const collectionUI = {
   sortBy: 'value',     // 'value' | 'face' | 'doubles' | 'enhancement' | 'pipType' | 'special' | 'added'
   sortDir: 'desc',     // 'desc' | 'asc'
   filterBy: 'all',     // 'all' | 'doubles' | 'enhanced' | 'painted' | 'high' | 'standard'
-  pipFilter: null      // null or -1..9
+  pipFilter: null,     // null or -1..9
+  scope: 'all'         // 'all' (masterBag) | 'draw' (remaining state.bag in match)
 };
+
+function isInActiveMatch() {
+  return !!(
+    state &&
+    state.activeNode &&
+    !document.body.classList.contains('in-shop') &&
+    !document.body.classList.contains('in-map') &&
+    !document.getElementById('title-screen')?.classList.contains('open')
+  );
+}
+
+function getTileMatchLocationMap() {
+  const map = new Map();
+  if (!isInActiveMatch()) return map;
+  if (Array.isArray(state.bag)) {
+    for (const t of state.bag) map.set(t.uid, 'bag');
+  }
+  if (Array.isArray(state.hand)) {
+    for (const t of state.hand) map.set(t.uid, 'hand');
+  }
+  if (Array.isArray(state.boardNodes)) {
+    for (const n of state.boardNodes) map.set(n.uid, 'board');
+  }
+  if (Array.isArray(state.discardPile)) {
+    for (const t of state.discardPile) map.set(t.uid, 'discard');
+  }
+  return map;
+}
+
+function getActiveCollectionSource() {
+  const inMatch = isInActiveMatch();
+  if (inMatch && collectionUI.scope === 'draw') {
+    return Array.isArray(state.bag) ? state.bag : [];
+  }
+  return Array.isArray(state.masterBag) ? state.masterBag : [];
+}
+
+function resetTileCollectionState() {
+  collectionUI.sortBy = 'value';
+  collectionUI.sortDir = 'desc';
+  collectionUI.filterBy = 'all';
+  collectionUI.pipFilter = null;
+  collectionUI.scope = 'all';
+  const modal = document.getElementById('collection-modal');
+  if (modal && modal.classList.contains('open')) {
+    modal.classList.remove('open');
+    modal.setAttribute('aria-hidden', 'true');
+  }
+}
 
 const COLLECTION_SORTS = [
   { id: 'value',       label: 'Pip Sum' },
@@ -43,8 +93,8 @@ function getCollectionTileStats(tile) {
   return { pA, pB, valA, valB, sum, sortSum, lo, hi, isPhysicalDouble, hasHighPip, isCrown9, countsAsDouble, hasEnh, hasPip, modScore };
 }
 
-function getFilteredSortedCollection() {
-  const bag = Array.isArray(state.masterBag) ? state.masterBag : [];
+function getFilteredSortedCollection(sourceBag) {
+  const bag = Array.isArray(sourceBag) ? sourceBag : getActiveCollectionSource();
   const filtered = bag.filter(tile => {
     const s = getCollectionTileStats(tile);
     if (collectionUI.pipFilter !== null) {
@@ -113,8 +163,31 @@ function getFilteredSortedCollection() {
 function renderTileCollection() {
   const modal = document.getElementById('collection-modal');
   if (!modal) return;
-  const bag = Array.isArray(state.masterBag) ? state.masterBag : [];
-  const list = getFilteredSortedCollection();
+  hideCoinTooltip();
+
+  const inMatch = isInActiveMatch();
+  if (!inMatch && collectionUI.scope !== 'all') collectionUI.scope = 'all';
+
+  const masterCount = Array.isArray(state.masterBag) ? state.masterBag.length : 0;
+  const drawCount = Array.isArray(state.bag) ? state.bag.length : 0;
+  const bag = getActiveCollectionSource();
+  const locMap = getTileMatchLocationMap();
+  const list = getFilteredSortedCollection(bag);
+
+  // Scope toggle (shown only during an active match)
+  const scopeEl = document.getElementById('coll-scope-toggle');
+  if (scopeEl) {
+    if (inMatch) {
+      scopeEl.style.display = 'inline-flex';
+      scopeEl.innerHTML = `
+        <button type="button" class="coll-scope-btn ${collectionUI.scope === 'all' ? 'active' : ''}" onclick="setCollectionScope('all')">Full Deck (${masterCount})</button>
+        <button type="button" class="coll-scope-btn ${collectionUI.scope === 'draw' ? 'active' : ''}" onclick="setCollectionScope('draw')">Draw Pile (${drawCount})</button>
+      `;
+    } else {
+      scopeEl.style.display = 'none';
+      scopeEl.innerHTML = '';
+    }
+  }
 
   // Compute deck-wide build-planning stats
   let doublesCount = 0;
@@ -140,8 +213,9 @@ function renderTileCollection() {
 
   const showingEl = document.getElementById('coll-showing-pill');
   if (showingEl) {
+    const scopeWord = (inMatch && collectionUI.scope === 'draw') ? 'IN DRAW PILE' : 'IN BAG';
     showingEl.textContent = list.length === bag.length
-      ? `${bag.length} TILES IN BAG`
+      ? `${bag.length} TILES ${scopeWord}`
       : `${list.length} / ${bag.length} SHOWN`;
   }
 
@@ -210,10 +284,16 @@ function renderTileCollection() {
   if (list.length === 0) {
     const empty = document.createElement('div');
     empty.className = 'collection-empty';
-    empty.textContent = 'No tiles match the current filter.';
+    const hasFilters = collectionUI.filterBy !== 'all' || collectionUI.pipFilter !== null || (inMatch && collectionUI.scope === 'draw');
+    empty.innerHTML = `
+      <div>No tiles match the current filter.</div>
+      ${hasFilters ? `<button type="button" class="coll-pill-btn active" style="margin-top:12px;" onclick="resetCollectionFilters()">Reset Filters</button>` : ''}
+    `;
     gridEl.appendChild(empty);
     return;
   }
+
+  const locLabels = { bag: 'BAG', hand: 'HAND', board: 'BOARD', discard: 'DISC' };
 
   for (const tile of list) {
     const s = getCollectionTileStats(tile);
@@ -221,6 +301,16 @@ function renderTileCollection() {
     cell.className = 'coll-tile-cell';
     if (s.hasEnh && s.hasPip) cell.classList.add('is-stacked');
     else if (s.hasHighPip) cell.classList.add('is-high');
+
+    const loc = inMatch && collectionUI.scope === 'all' ? locMap.get(tile.uid) : null;
+    if (loc && loc !== 'bag') cell.classList.add('is-drawn', `loc-${loc}`);
+
+    if (loc) {
+      const badge = document.createElement('span');
+      badge.className = `coll-loc-badge loc-${loc}`;
+      badge.textContent = locLabels[loc] || loc.toUpperCase();
+      cell.appendChild(badge);
+    }
 
     const dom = createHandTileDOM(tile, false);
     cell.appendChild(dom);
@@ -300,6 +390,20 @@ window.setCollectionFilter = (filterId) => {
 
 window.toggleCollectionPipFilter = (pip) => {
   collectionUI.pipFilter = (pip === null || collectionUI.pipFilter === pip) ? null : pip;
+  if (typeof AudioFX !== 'undefined') AudioFX.clack(2);
+  renderTileCollection();
+};
+
+window.setCollectionScope = (scope) => {
+  collectionUI.scope = scope === 'draw' ? 'draw' : 'all';
+  if (typeof AudioFX !== 'undefined') AudioFX.clack(2);
+  renderTileCollection();
+};
+
+window.resetCollectionFilters = () => {
+  collectionUI.filterBy = 'all';
+  collectionUI.pipFilter = null;
+  collectionUI.scope = 'all';
   if (typeof AudioFX !== 'undefined') AudioFX.clack(2);
   renderTileCollection();
 };

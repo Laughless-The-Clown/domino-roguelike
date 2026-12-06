@@ -114,8 +114,8 @@
     background: var(--coin-face, #e59a1a);
     box-shadow:
       0 8px 0 #05070c,
-      inset 0 0 0 9px var(--coin-rim, #ffd147),
-      inset 0 0 0 12px var(--coin-edge, #a16207);
+      inset 0 0 0 4.5px var(--coin-rim, #ffd147),
+      inset 0 0 0 6px var(--coin-edge, #a16207);
     color: var(--coin-rim, #ffd147);
     animation: coinFloatBob 3.2s ease-in-out infinite;
     overflow: hidden;

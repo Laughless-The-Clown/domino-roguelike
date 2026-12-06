@@ -27,7 +27,7 @@
     <div id="boss-banner" class="boss-banner" style="display:none;"></div>
     <div class="hud-mini-pills">
       <div class="mini-pill money"><span>BANK</span><strong id="lbl-money">$4</strong></div>
-      <div class="mini-pill"><span>BAG</span><strong id="lbl-bag">20</strong></div>
+      <button type="button" id="btn-hud-bag" class="mini-pill bag-btn" onclick="openTileCollection()" title="Inspect Tile Collection"><span>▦ BAG</span><strong id="lbl-bag">20</strong></button>
     </div>
   </div>
 
@@ -38,6 +38,7 @@
 
   <!-- Top-Right Compact Controls -->
   <div id="hud-controls" class="hud-interactive">
+    <button id="btn-hud-collection" class="collection-btn hud-coll-btn" onclick="openTileCollection()" title="Open Tile Collection">▦ Tiles</button>
     <button id="btn-speed">1x</button>
     <button id="btn-center">Center</button>
     <button id="btn-log">Log</button>
@@ -173,6 +174,7 @@
       <div class="collection-title-group">
         <div class="collection-title">▦ TILE COLLECTION</div>
         <span id="coll-showing-pill" class="collection-showing-pill">28 TILES IN BAG</span>
+        <div id="coll-scope-toggle" class="coll-scope-toggle" style="display:none;"></div>
       </div>
       <button id="btn-collection-x" class="settings-x" aria-label="Close">✕</button>
     </div>

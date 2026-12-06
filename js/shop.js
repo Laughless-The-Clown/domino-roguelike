@@ -136,7 +136,10 @@ function renderShop() {
     modal.innerHTML = `
       <div class="shop-top-header">
         <div class="shop-title">Apply ${view.enh.name}</div>
-        <div class="bank-pill">$${state.money}</div>
+        <div class="shop-right-bar">
+          <div class="bank-pill">$${state.money}</div>
+          <button class="collection-btn" onclick="openTileCollection()">▦ TILES <span class="coll-count-pill">${state.masterBag.length}</span></button>
+        </div>
       </div>
       <div style="font-size:14px;color:var(--muted);text-align:center;">Pick 1 of these ${view.sample.length} tile${view.sample.length === 1 ? '' : 's'} from your bag to permanently ${view.enh.kind === 'pipType' ? 'paint' : 'enhance'} (${view.enh.desc}):</div>
       <div class="pack-reveal"><div class="pick-tiles" id="pick-row"></div></div>
@@ -171,7 +174,10 @@ function renderShop() {
     modal.innerHTML = `
       <div class="shop-top-header">
         <div class="shop-title">⚒ THE CHISEL — TRIM YOUR BAG (${state.masterBag.length} tiles)</div>
-        <button onclick="cancelShopView()">Back</button>
+        <div class="shop-right-bar">
+          <button class="collection-btn" onclick="openTileCollection()">▦ TILES <span class="coll-count-pill">${state.masterBag.length}</span></button>
+          <button onclick="cancelShopView()">Back</button>
+        </div>
       </div>
       <div style="font-size:14px;color:var(--muted);text-align:center;">Pick 1 tile to permanently shatter and remove from your bag:</div>
       <div class="pack-reveal"><div class="pick-tiles" id="pick-row"></div></div>
@@ -203,7 +209,10 @@ function renderShop() {
       <div class="shop-top-header">
         <div class="shop-title">${view.bag.icon} ${view.bag.name}</div>
         <span style="color:var(--gold);font-weight:900;font-size:15px;">Pick ${view.picksLeft} tile(s) to add to your bag</span>
-        <button onclick="cancelShopView()">Skip Remaining</button>
+        <div class="shop-right-bar">
+          <button class="collection-btn" onclick="openTileCollection()">▦ TILES <span class="coll-count-pill">${state.masterBag.length}</span></button>
+          <button onclick="cancelShopView()">Skip Remaining</button>
+        </div>
       </div>
       <div class="pack-reveal"><div class="pick-tiles" id="pick-row"></div></div>
     `;
@@ -241,7 +250,10 @@ function renderShop() {
       <div class="shop-top-header">
         <div class="shop-title">🪙 COIN MINT GRAB BAG</div>
         <span style="color:var(--gold);font-weight:900;font-size:15px;">Pick 1 Coin (Slots: ${state.coins.length}/${state.maxCoinSlots})</span>
-        <button onclick="cancelShopView()">Skip Pack</button>
+        <div class="shop-right-bar">
+          <button class="collection-btn" onclick="openTileCollection()">▦ TILES <span class="coll-count-pill">${state.masterBag.length}</span></button>
+          <button onclick="cancelShopView()">Skip Pack</button>
+        </div>
       </div>
       <div class="pack-reveal">
         <div style="display:grid;grid-template-columns:repeat(3, minmax(240px, 300px));gap:24px;">
