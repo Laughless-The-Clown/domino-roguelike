@@ -94,7 +94,8 @@ function renderCoinsToContainer(container, flippingId = null, inShop = false) {
       slot.className = 'coin-slot empty';
       slot.title = 'Empty Coin Slot';
     } else {
-      slot.className = `coin-slot filled ${c.rarity.toLowerCase()}`;
+      slot.className = 'coin-slot filled';
+      slot.setAttribute('style', getCoinStyleAttr(c));
       let popTag = '';
       if (flippingId === c.instanceId) {
         const flipCls = c.lastFace === 'B' ? 'flipping-b' : c.lastFace === 'H' ? 'flipping-h' : 'flipping-t';

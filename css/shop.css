@@ -110,36 +110,27 @@
   .big-shop-coin {
     width: 96px; height: 96px; border-radius: 50%;
     position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center;
-    border: 4px solid #080b12;
+    border: 3.5px solid #080b12;
+    background: var(--coin-face, #e59a1a);
+    box-shadow:
+      0 8px 0 #05070c,
+      inset 0 0 0 9px var(--coin-rim, #ffd147),
+      inset 0 0 0 12px var(--coin-edge, #a16207);
+    color: var(--coin-rim, #ffd147);
     animation: coinFloatBob 3.2s ease-in-out infinite;
     overflow: hidden;
   }
-  .big-shop-coin::before {
-    content: ''; position: absolute; inset: 10px; border-radius: 50%;
-    border: 2px dashed rgba(8, 11, 18, 0.34); pointer-events: none;
+  .big-shop-coin .glyph {
+    font-size: 40px; font-weight: 900; line-height: 1; z-index: 2;
+    color: var(--coin-rim, #ffd147);
+    text-shadow: 0 3px 0 var(--coin-edge, #a16207);
   }
-  .big-shop-coin::after {
-    content: ''; position: absolute; inset: -10%;
-    background: linear-gradient(125deg, transparent 36%, rgba(255,255,255,0.22) 36% 48%, transparent 48%);
-    pointer-events: none;
+  .big-shop-coin .rar {
+    font-size: 8px; font-weight: 900; letter-spacing: 0.1em; text-transform: uppercase; z-index: 2;
+    color: var(--coin-rim, #ffd147);
+    text-shadow: 0 1.5px 0 var(--coin-edge, #a16207);
+    opacity: 0.92; margin-top: 2px;
   }
-  .big-shop-coin.common {
-    background: #38bdf8;
-    box-shadow: 0 8px 0 #05070c, inset 0 0 0 8px #bae6fd, inset 0 0 0 11px rgba(8,11,18,0.28);
-    color: #051624;
-  }
-  .big-shop-coin.uncommon {
-    background: #9be619;
-    box-shadow: 0 8px 0 #05070c, inset 0 0 0 8px #ecfccb, inset 0 0 0 11px rgba(8,11,18,0.28);
-    color: #081c02;
-  }
-  .big-shop-coin.rare {
-    background: #f5c400;
-    box-shadow: 0 8px 0 #05070c, inset 0 0 0 8px #fef08a, inset 0 0 0 11px rgba(8,11,18,0.28);
-    color: #1f0e00;
-  }
-  .big-shop-coin .glyph { font-size: 40px; font-weight: 900; line-height: 1; z-index: 2; }
-  .big-shop-coin .rar   { font-size: 8.5px; font-weight: 900; letter-spacing: 0.1em; text-transform: uppercase; z-index: 2; opacity: 0.85; margin-top: 2px; }
   @keyframes coinFloatBob {
     0%, 100% { transform: translateY(0) rotateZ(-2deg); }
     50%      { transform: translateY(-7px) rotateZ(2.5deg); }

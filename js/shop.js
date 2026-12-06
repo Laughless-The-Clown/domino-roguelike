@@ -247,7 +247,7 @@ function renderShop() {
         <div style="display:grid;grid-template-columns:repeat(3, minmax(240px, 300px));gap:24px;">
           ${view.options.map((c, idx) => `
             <div class="shop-coin-pedestal">
-              <div class="big-shop-coin ${c.rarity.toLowerCase()}">
+              <div class="big-shop-coin" style="${getCoinStyleAttr(c)}">
                 <div class="glyph">${c.icon}</div>
                 <div class="rar">${c.preMod !== 'none' ? c.preMod.replace('_', ' ') : c.rarity}</div>
               </div>
@@ -298,7 +298,7 @@ function renderShop() {
         ${state.shop.coins.map((c, i) => `
           <div class="shop-coin-pedestal ${c.sold ? 'is-sold' : ''}">
             <div class="price-sticker">${c.sold ? 'SOLD' : '$' + c.cost}</div>
-            <div class="big-shop-coin ${c.rarity.toLowerCase()}">
+            <div class="big-shop-coin" style="${getCoinStyleAttr(c)}">
               <div class="glyph">${c.icon}</div>
               <div class="rar">${c.rarity}</div>
             </div>

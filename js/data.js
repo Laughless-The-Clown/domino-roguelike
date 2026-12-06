@@ -21,7 +21,7 @@ const COIN_ICONS = {
   masons_token: '▲',
   split_pip_shilling: '❖',
   oddity_half_penny: '½',
-  even_keel_farthing: '⚖',
+  even_keel_farthing: '⚖\uFE0E',
   cornerstone_cent: '┗',
   foundry_bit: '⬡',
   tinkers_washer: '◎',
@@ -32,16 +32,56 @@ const COIN_ICONS = {
   midway_groat: '◐',
   tails_up_mark: '↺',
   sprawlers_compass: '✦',
-  alchemists_seal: '⚗',
+  alchemists_seal: '⚗\uFE0E',
   ledger_token: '$',
   high_rollers_doubloon: '6',
   prism_crown: '♛',
   ouroboros_medallion: '∞',
   titans_crown: 'Ω',
   minters_stamp: '★',
-  forge_medallion: '⚒',
-  unicorn_coin: '🦄'
+  forge_medallion: '⚒\uFE0E',
+  unicorn_coin: '♞\uFE0E'
 };
+
+// Distinct flat minted coin palettes per coin (independent of rarity, modeled after the Coin Mint Grab Bag gold coin!)
+// rim = bright outer rim & raised center symbol; face = deeper flat recessed center; edge = crisp inner bevel/shadow
+const COIN_PALETTES = {
+  copper_penny:          { rim: '#ffa96b', face: '#d96b27', edge: '#963f0e' }, // Warm Copper
+  merchants_florin:      { rim: '#ffd147', face: '#e59a1a', edge: '#a16207' }, // Mint Gold
+  masons_token:          { rim: '#e9c8a6', face: '#b58454', edge: '#78502c' }, // Sandstone Bronze
+  split_pip_shilling:    { rim: '#7ce8ff', face: '#0ea5e9', edge: '#0369a1' }, // Electric Cyan
+  oddity_half_penny:     { rim: '#ff94a8', face: '#e11d48', edge: '#960f2e' }, // Coral Rose
+  even_keel_farthing:    { rim: '#6cf2dc', face: '#0d9488', edge: '#0f5e56' }, // Seafoam Mint
+  cornerstone_cent:      { rim: '#93c5fd', face: '#2563eb', edge: '#1d4ed8' }, // Cobalt Blue
+  foundry_bit:           { rim: '#ffba52', face: '#ea580c', edge: '#9a3412' }, // Molten Tangerine
+  tinkers_washer:        { rim: '#e2e8f0', face: '#8b9bb4', edge: '#475569' }, // Brushed Steel
+  scrappy_slug:          { rim: '#d9f99d', face: '#7cc416', edge: '#487a08' }, // Acid Lime
+  blanket_ducat:         { rim: '#fef3c7', face: '#cbb788', edge: '#87754e' }, // Pearl Ivory
+  nickel_of_fives:       { rim: '#6ee7b7', face: '#10b981', edge: '#047857' }, // Emerald Green
+  echo_sovereign:        { rim: '#d8b4fe', face: '#9333ea', edge: '#641ea3' }, // Royal Violet
+  midway_groat:          { rim: '#a5b4fc', face: '#4f46e5', edge: '#342ca6' }, // Periwinkle Indigo
+  tails_up_mark:         { rim: '#67e8f9', face: '#0891b2', edge: '#125c73' }, // Cerulean Teal
+  sprawlers_compass:     { rim: '#bef264', face: '#5ca30d', edge: '#396905' }, // Chartreuse Moss
+  alchemists_seal:       { rim: '#f9a8d4', face: '#db2777', edge: '#94144d' }, // Neon Magenta
+  ledger_token:          { rim: '#86efac', face: '#16a34a', edge: '#146632' }, // Dollar Jade
+  high_rollers_doubloon: { rim: '#fca5a5', face: '#dc2626', edge: '#911616' }, // Crimson Ruby
+  prism_crown:           { rim: '#f0abfc', face: '#c026d3', edge: '#7d168a' }, // Orchid Fuchsia
+  ouroboros_medallion:   { rim: '#7dd3fc', face: '#0284c7', edge: '#065580' }, // Deep Turquoise
+  titans_crown:          { rim: '#fcd34d', face: '#b45309', edge: '#78350f' }, // Imperial Bronze
+  minters_stamp:         { rim: '#fef08a', face: '#eab308', edge: '#a16207' }, // Lemon Sunburst
+  forge_medallion:       { rim: '#fdba74', face: '#c2410c', edge: '#7c2d12' }, // Ember Scarlet
+  unicorn_coin:          { rim: '#fbcfe8', face: '#ec4899', edge: '#9d174d' }  // Bubblegum Pink
+};
+
+function getCoinPalette(coinOrId) {
+  const id = typeof coinOrId === 'string' ? coinOrId : coinOrId?.id;
+  return COIN_PALETTES[id] || { rim: '#ffd147', face: '#e59a1a', edge: '#a16207' };
+}
+
+function getCoinStyleAttr(coin) {
+  const p = coin?.palette || getCoinPalette(coin);
+  return `--coin-rim:${p.rim};--coin-face:${p.face};--coin-edge:${p.edge};`;
+}
 
 const MOD_BADGES = {
   weighted:       { badge: '75% H',  badgeCls: '' },
@@ -91,6 +131,7 @@ async function loadGameData() {
   COIN_POOL = (GAME_DATA.coins || []).map(c => ({
     ...c,
     icon: c.icon || COIN_ICONS[c.id] || '●',
+    palette: getCoinPalette(c.id),
     trigger: formatCoinTrigger(c.trigger),
     triggerDef: c.trigger,
     headsText: c.heads?.label || '',
