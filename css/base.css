@@ -175,6 +175,17 @@
   .coin-slot.filled:hover .coin-disc {
     transform: translateY(-6px) scale(1.14) rotateZ(-6deg);
   }
+  .coin-slot.filled[draggable="true"] { cursor: grab; }
+  .coin-slot.filled[draggable="true"]:active { cursor: grabbing; }
+  .coin-slot.dragging { opacity: 0.38; transform: scale(0.92); }
+  .coin-slot.drag-over .coin-disc {
+    transform: translateY(-5px) scale(1.16);
+    filter: drop-shadow(0 0 14px #c6ff00);
+  }
+  .coin-slot.drag-over::after {
+    content: ''; position: absolute; inset: -6px; border-radius: 50%;
+    border: 3px dashed #c6ff00; pointer-events: none; z-index: 10;
+  }
 
   /* 3D Coin Faces (Flat Minted Recessed Face + Thick Bright Raised Rim & Embossed Symbol) */
   .coin-face {

@@ -83,9 +83,12 @@ function renderAll() {
   drawBoard();
 }
 
+let draggedCoinIdx = null;
+
 function renderCoinsToContainer(container, flippingId = null, inShop = false) {
   if (!container) return;
   container.innerHTML = '';
+  const canDrag = !animState.running && !state.pendingModifier;
   for (let i = 0; i < state.maxCoinSlots; i++) {
     const c = state.coins[i];
     const slot = document.createElement('div');
@@ -96,6 +99,44 @@ function renderCoinsToContainer(container, flippingId = null, inShop = false) {
     } else {
       slot.className = 'coin-slot filled';
       slot.setAttribute('style', getCoinStyleAttr(c));
+      if (canDrag) {
+        slot.draggable = true;
+        slot.addEventListener('dragstart', (e) => {
+          draggedCoinIdx = i;
+          hideCoinTooltip();
+          slot.classList.add('dragging');
+          if (e.dataTransfer) {
+            e.dataTransfer.effectAllowed = 'move';
+            e.dataTransfer.setData('text/plain', String(i));
+          }
+        });
+        slot.addEventListener('dragover', (e) => {
+          if (draggedCoinIdx === null || draggedCoinIdx === i) return;
+          e.preventDefault();
+          if (e.dataTransfer) e.dataTransfer.dropEffect = 'move';
+          slot.classList.add('drag-over');
+        });
+        slot.addEventListener('dragleave', () => {
+          slot.classList.remove('drag-over');
+        });
+        slot.addEventListener('drop', (e) => {
+          e.preventDefault();
+          slot.classList.remove('drag-over');
+          const fromIdx = draggedCoinIdx;
+          draggedCoinIdx = null;
+          if (fromIdx === null || fromIdx === i) return;
+          if (fromIdx < 0 || fromIdx >= state.coins.length || i < 0 || i >= state.coins.length) return;
+          const [moved] = state.coins.splice(fromIdx, 1);
+          state.coins.splice(i, 0, moved);
+          AudioFX.clack(3);
+          renderCoins();
+        });
+        slot.addEventListener('dragend', () => {
+          draggedCoinIdx = null;
+          slot.classList.remove('dragging');
+          container.querySelectorAll('.drag-over').forEach(el => el.classList.remove('drag-over'));
+        });
+      }
       let popTag = '';
       if (flippingId === c.instanceId) {
         const flipCls = c.lastFace === 'B' ? 'flipping-b' : c.lastFace === 'H' ? 'flipping-h' : 'flipping-t';
