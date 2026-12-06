@@ -409,7 +409,7 @@
      ========================================================= */
   #wave-stage {
     position: absolute;
-    left: 16px; top: 226px;
+    left: 16px; top: 122px;
     width: 278px;
     background:
       radial-gradient(circle at 90% 16%, color-mix(in srgb, var(--accent) 26%, transparent) 0 20px, transparent 21px),
@@ -430,9 +430,9 @@
   /* When Wave Fires: Swoops down into Hero Center-Bottom Showstage! */
   body.wave-active #wave-stage {
     left: 50%;
-    top: calc(100vh - 196px);
-    width: 396px;
-    transform: translateX(-50%) scale(1.12);
+    top: calc(100vh - 238px);
+    width: 410px;
+    transform: translateX(-50%) scale(1.1);
     outline-width: 3px;
     box-shadow: 8px 8px 0 #05070c, 0 0 40px color-mix(in srgb, var(--accent) 55%, transparent);
   }

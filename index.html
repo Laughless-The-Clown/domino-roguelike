@@ -16,24 +16,16 @@
 
 <!-- UNIFIED FLOATING GAMEPLAY HUD -->
 <div id="game-hud">
-  <!-- Top-Left Blind & Score Plaque -->
+  <!-- Top-Left Blind & Bank Plaque -->
   <div id="hud-blind" class="hud-interactive">
     <div class="blind-header">
       <span id="lbl-blind">Ante 1 · Small Blind</span>
       <span id="lbl-turn">Turn 1/3</span>
     </div>
     <div id="boss-banner" class="boss-banner" style="display:none;"></div>
-    <div class="progress-wrap"><div id="prog-fill" class="progress-fill"></div></div>
-    <div class="score-row">
-      <span>ROUND SCORE</span>
-      <span><strong id="lbl-score">0</strong> / <span id="lbl-target">1,000</span></span>
-    </div>
     <div class="hud-mini-pills">
       <div class="mini-pill money"><span>BANK</span><strong id="lbl-money">$4</strong></div>
       <div class="mini-pill"><span>BAG</span><strong id="lbl-bag">20</strong></div>
-      <div id="pill-fives" class="mini-pill" style="flex:1 1 100%;">
-        <span>ARM-END SUM (×5 = +5M)</span><strong id="lbl-fives">0</strong>
-      </div>
     </div>
   </div>
 
@@ -79,6 +71,13 @@
     <div id="eq-total-bar">
       <span>WAVE SCORE</span>
       <span id="eq-total-val">0</span>
+    </div>
+    <div class="progress-wrap" style="margin:8px 0 5px;">
+      <div id="prog-fill" class="progress-fill"></div>
+    </div>
+    <div class="score-row">
+      <span>ROUND SCORE</span>
+      <span><strong id="lbl-score">0</strong> / <span id="lbl-target">1,000</span></span>
     </div>
   </div>
 

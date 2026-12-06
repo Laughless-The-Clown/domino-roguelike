@@ -3,6 +3,7 @@
 async function fireWave() {
   if (animState.running) return;
   animState.running = true;
+  animState.scoreBanked = false;
   document.body.classList.add('wave-active');
   hideCoinTooltip();
   state.discardMode = false;
@@ -195,6 +196,7 @@ async function fireWave() {
 
   const turnScore = Math.floor((state.livePips * state.liveMult) / 100);
   state.roundScore += turnScore;
+  animState.scoreBanked = true;
   const crushed = state.roundScore >= state.targetScore;
   AudioFX.scoreSlam();
   triggerShake(crushed ? 16 : (turnScore >= state.targetScore * 0.5 ? 11 : 6));

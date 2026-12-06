@@ -183,18 +183,6 @@ function updateScoreUI() {
   document.getElementById('lbl-blind').textContent = `Ante ${state.ante} · ${['Small','Big','Boss'][state.blindIndex]} Blind`;
   document.getElementById('lbl-turn').textContent = `Turn ${state.turn}/3`;
 
-  const scoreEl = document.getElementById('lbl-score');
-  scoreEl.textContent = state.roundScore.toLocaleString();
-  if (state.roundScore > animState.prevScore) {
-    scoreEl.classList.remove('score-bump');
-    void scoreEl.offsetWidth;
-    scoreEl.classList.add('score-bump');
-  }
-  animState.prevScore = state.roundScore;
-
-  document.getElementById('lbl-target').textContent = state.targetScore.toLocaleString();
-  document.getElementById('prog-fill').style.width = `${Math.min(100, (state.roundScore / state.targetScore) * 100)}%`;
-
   const pipsEl = document.getElementById('eq-pips');
   const multEl = document.getElementById('eq-mult');
   pipsEl.textContent = state.livePips;
@@ -216,6 +204,20 @@ function updateScoreUI() {
   const liveTotal = Math.floor((state.livePips * state.liveMult) / 100);
   const totalEl = document.getElementById('eq-total-val');
   if (totalEl) totalEl.textContent = liveTotal.toLocaleString();
+
+  // Live Round Score & Progress Bar: watch it climb in real time while the wave scores!
+  const displayedScore = (animState.running && !animState.scoreBanked) ? (state.roundScore + liveTotal) : state.roundScore;
+  const scoreEl = document.getElementById('lbl-score');
+  scoreEl.textContent = displayedScore.toLocaleString();
+  if (displayedScore > animState.prevScore) {
+    scoreEl.classList.remove('score-bump');
+    void scoreEl.offsetWidth;
+    scoreEl.classList.add('score-bump');
+  }
+  animState.prevScore = displayedScore;
+
+  document.getElementById('lbl-target').textContent = state.targetScore.toLocaleString();
+  document.getElementById('prog-fill').style.width = `${Math.min(100, (displayedScore / state.targetScore) * 100)}%`;
 
   // Balatro-on-steroids Combo Heat escalation
   const ratio = state.targetScore > 0 ? liveTotal / state.targetScore : 0;
@@ -240,13 +242,6 @@ function updateScoreUI() {
   document.getElementById('lbl-money').textContent = `$${state.money}`;
   document.getElementById('lbl-discards').textContent = `${state.discardsLeft}`;
   document.getElementById('lbl-bag').textContent = state.bag.length;
-
-  const fives = getExposedArmEndSum();
-  const fivesEl = document.getElementById('lbl-fives');
-  const pillFives = document.getElementById('pill-fives');
-  const isFives = fives > 0 && fives % 5 === 0;
-  fivesEl.textContent = isFives ? `${fives} ✓` : `${fives}`;
-  if (pillFives) pillFives.classList.toggle('fives-ok', isFives);
 
   const bb = document.getElementById('boss-banner');
   if (state.activeBoss) {
