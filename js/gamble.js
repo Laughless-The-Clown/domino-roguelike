@@ -634,6 +634,7 @@ window.triggerShowdownCoinFlip = () => {
   view.outcomeIsHeads = isHeads;
 
   const coinEl = document.getElementById('sd-coin');
+  const shadowEl = document.getElementById('sd-coin-shadow');
   const cardH = document.getElementById('sd-card-h');
   const cardT = document.getElementById('sd-card-t');
   const actionsEl = document.getElementById('sd-actions');
@@ -653,6 +654,10 @@ window.triggerShowdownCoinFlip = () => {
   if (coinEl) {
     coinEl.classList.remove('idle', 'land-h', 'land-t');
     coinEl.classList.add(reduceMotion ? 'flip-quick' : (isHeads ? 'flip-to-h' : 'flip-to-t'));
+  }
+  if (shadowEl) {
+    shadowEl.classList.remove('idle', 'landed');
+    if (!reduceMotion) shadowEl.classList.add('flipping');
   }
 
   const finishFlip = () => {
@@ -894,6 +899,7 @@ function renderGambleModalView(modal, view) {
 
           <div class="sd-coin-center">
             <div class="sd-coin-perspective">
+              <div id="sd-coin-shadow" class="sd-coin-shadow ${resolved ? 'landed' : 'idle'}"></div>
               <div id="sd-coin" class="sd-3d-coin ${coinFaceCls}" ${!resolved ? 'onclick="triggerShowdownCoinFlip()" title="Click to Flip!"' : ''}>
                 <div class="sd-face sd-face-h">
                   <span class="sd-face-letter">H</span>
@@ -905,7 +911,6 @@ function renderGambleModalView(modal, view) {
                 </div>
               </div>
             </div>
-            <div class="sd-coin-floor-shadow"></div>
             <div class="sd-vs-pill">${resolved ? (outcomeIsHeads ? 'HEADS!' : 'TAILS!') : '50 / 50'}</div>
           </div>
 
