@@ -71,17 +71,25 @@ function generateSectorMap(sector = 1) {
   let treasureCursor = 0;
   const nextTreasure = () => TREASURE_DEFS[treasurePool[treasureCursor++ % treasurePool.length]];
 
+  const maxCurses = sector === 1 ? 2 : Math.min(6, 2 + sector);
+  let cursesSpawned = 0;
+
   const rollNodeMeta = (kindHint = 'any', ring = 1) => {
     let type = kindHint;
     if (type === 'any') {
       const r = Math.random();
-      type = r < 0.34 ? 'standard' : r < 0.60 ? 'anomaly' : r < 0.82 ? 'surge' : 'curse';
+      const curseCutoff = sector === 1 ? 0.90 : 0.82;
+      type = r < 0.38 ? 'standard' : r < 0.66 ? 'anomaly' : r < curseCutoff ? 'surge' : 'curse';
+    }
+    if (type === 'curse' && cursesSpawned >= maxCurses) {
+      type = Math.random() < 0.5 ? 'surge' : 'anomaly';
     }
     if (type === 'surge') {
       const names = ['Power Surge', 'High-Voltage Surge', 'Overclock Hub', 'Amp Relay'];
       return { type: 'surge', name: names[Math.floor(Math.random() * names.length)], targetMult: 1.32 + Math.min(0.15, ring * 0.03), payout: 6 + sector };
     }
     if (type === 'curse') {
+      cursesSpawned++;
       const c = pickCurse();
       return { type: 'curse', name: `Curse: ${c.name}`, targetMult: 1.12, payout: 7 + sector, curse: c };
     }
@@ -194,7 +202,8 @@ function generateSectorMap(sector = 1) {
 
   // --- WING TEMPLATES (Compose Sub-Templates into Distinct Dungeon Wings!) ---
   const buildWing = (root, angle, templateKind) => {
-    const entry = placeRel(root, angle, 128, 0, Math.random() < 0.4 ? 'curse' : 'any', 1);
+    const entryCurseChance = sector === 1 ? 0.18 : 0.35;
+    const entry = placeRel(root, angle, 128, 0, Math.random() < entryCurseChance ? 'curse' : 'any', 1);
     connect(root.id, entry.id);
 
     if (templateKind === 'figure_eight') {
@@ -276,13 +285,15 @@ function generateSectorMap(sector = 1) {
     payout: 3 + sector
   }, 0);
 
-  // Sector 1: 4 total wings (3 Loop Wings + 1 Boss Wing -> ~20-26 nodes!)
-  // Sector 2+: 5-6 total wings -> ~28-40 nodes!
-  const numLoopWings = Math.min(5, 2 + sector);
+  // Sector 1: 3 total wings (2 Loop Wings + 1 Boss Wing -> ~14-17 nodes, max 2 Curses!)
+  // Sector 2+: 4-6 total wings -> ~22-38 nodes!
+  const numLoopWings = Math.min(5, 1 + sector);
   const totalWings = numLoopWings + 1;
   const bossWingIdx = Math.floor(Math.random() * totalWings);
   const baseRot = Math.random() * Math.PI * 2;
-  const wingTemplates = shuffle(['figure_eight', 'pentagon_vault', 'diamond_corridor', 'twin_pockets', 'pentagon_vault']);
+  const wingTemplates = sector === 1
+    ? shuffle(['diamond_corridor', 'pentagon_vault', 'figure_eight'])
+    : shuffle(['figure_eight', 'pentagon_vault', 'diamond_corridor', 'twin_pockets', 'pentagon_vault']);
 
   const wingEntries = [];
   let wingTplCursor = 0;
