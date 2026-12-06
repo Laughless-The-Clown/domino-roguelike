@@ -19,6 +19,8 @@ async function fireWave() {
   for (const s of animState.collage) {
     s.silhouetted = true;
   }
+  animState.turnCollageMinScore = Infinity;
+  animState.turnCollageMaxScore = 0;
   const delay = () => new Promise(r => setTimeout(r, 350 / state.speed));
 
   const visited = new Set([0]);

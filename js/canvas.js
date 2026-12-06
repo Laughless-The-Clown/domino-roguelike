@@ -273,6 +273,26 @@ function spawnVictoryConfetti() {
 // Places completely opaque overlapping circles & stars at a fixed random offset
 // around each spawning tile (never wandering), sized by how high the hit scored,
 // colored strictly in the level's 3 shades + Black & White!
+function computeRelativeCollageRadius(rawScore, minScore, maxScore, jitter = 1) {
+  const s = Math.max(1, rawScore || 1);
+  const hi = Math.max(s, maxScore || s);
+  const lo = Math.min(s, Number.isFinite(minScore) ? minScore : s);
+  let norm;
+  if (hi <= lo * 1.05) {
+    // Only one score tier seen so far this turn: map moderately so first hit isn't always max huge
+    norm = Math.min(0.62, Math.log10(s + 1) / 3.2);
+  } else {
+    // Log-compressed relative position inside this turn's [lo .. hi] score span
+    const logS = Math.log1p(s);
+    const logLo = Math.log1p(lo);
+    const logHi = Math.log1p(hi);
+    norm = Math.max(0, Math.min(1, (logS - logLo) / Math.max(0.001, logHi - logLo)));
+  }
+  // Wide, expressive spread: small accents (24px) up to hero shapes (198px)
+  const baseR = 24 + Math.pow(norm, 1.15) * 174;
+  return baseR * jitter;
+}
+
 function spawnCollageShape(kind, node, opts = {}) {
   if (!node || !node.cells) return;
   const pal = THEME_PALETTES[getActiveThemeKey()];
@@ -281,9 +301,9 @@ function spawnCollageShape(kind, node, opts = {}) {
   const baseGx = (node.cells[0].x + node.cells[1].x) / 2;
   const baseGy = (node.cells[0].y + node.cells[1].y) / 2;
 
-  // Fixed random offset around the tile (spread wider across the arena, never wanders!)
+  // Wider random offset around the triggering tile (starts centered on tile, glides out while growing!)
   const ang = Math.random() * Math.PI * 2;
-  const dist = (opts.offsetMin ?? 2.2) + Math.random() * (opts.offsetSpan ?? 5.0);
+  const dist = (opts.offsetMin ?? 4.2) + Math.random() * (opts.offsetSpan ?? 8.2);
   const gx = baseGx + Math.cos(ang) * dist;
   const gy = baseGy + Math.sin(ang) * dist;
 
@@ -294,20 +314,41 @@ function spawnCollageShape(kind, node, opts = {}) {
   const c3 = opts.c3 || (variant === 0 ? deep : variant === 1 ? '#ffffff' : main);
 
   const shapeKind = kind === 'nested_star' ? 'nested_star' : 'bullseye';
+  const rawScore = typeof opts.score === 'number' ? Math.max(1, opts.score) : (opts.size ?? 45);
+  const jitter = 0.88 + Math.random() * 0.24;
 
-  // Wide size variety: lower-scoring hits are compact accents, big combos are huge hero shapes!
-  let targetR;
-  if (typeof opts.score === 'number') {
-    targetR = 24 + Math.min(210, Math.pow(Math.max(1, opts.score), 0.58) * 10.5);
-  } else {
-    targetR = opts.size ?? 96;
+  // Track this turn's score range so sizes always stay relative to this turn's scoring
+  animState.turnCollageMinScore = Math.min(animState.turnCollageMinScore ?? Infinity, rawScore);
+  animState.turnCollageMaxScore = Math.max(animState.turnCollageMaxScore ?? 0, rawScore);
+
+  const targetR = computeRelativeCollageRadius(
+    rawScore,
+    animState.turnCollageMinScore,
+    animState.turnCollageMaxScore,
+    jitter
+  );
+
+  // Re-normalize existing active (this turn's) shapes smoothly against the updated turn score range
+  for (const prev of animState.collage) {
+    if (!prev.silhouetted && typeof prev.rawScore === 'number') {
+      prev.targetR = computeRelativeCollageRadius(
+        prev.rawScore,
+        animState.turnCollageMinScore,
+        animState.turnCollageMaxScore,
+        prev.jitter || 1
+      );
+    }
   }
-  targetR *= (0.90 + Math.random() * 0.20);
 
   animState.collage.push({
     kind: shapeKind,
+    startGx: baseGx,
+    startGy: baseGy,
     gx, gy,
-    r: 4,
+    rawScore,
+    jitter,
+    r: 2,
+    curTargetR: targetR,
     targetR,
     rot: opts.rot ?? (Math.random() * Math.PI * 2),
     vrot: shapeKind === 'nested_star' ? ((Math.random() < 0.5 ? 1 : -1) * (0.0045 + Math.random() * 0.0045)) : 0,
@@ -397,18 +438,28 @@ function drawCollageLayer() {
 
   for (const s of animState.collage) {
     s.age++;
-    // Snappy spring overshoot bloom-in, completely opaque (alpha = 1.0)
-    const bloom = s.age < 14
-      ? (s.age / 14) * 1.16
-      : (s.age < 24 ? 1.16 - ((s.age - 14) / 10) * 0.16 : 1.0);
+    // Smoothly track turn-relative targetR so earlier shapes settle gently if a huge hit lands later in the turn
+    if (typeof s.curTargetR !== 'number') s.curTargetR = s.targetR;
+    s.curTargetR += (s.targetR - s.curTargetR) * 0.14;
+
+    // Launch from tiny size centered on the triggering tile -> glide to offset position while growing!
+    const launchDur = 26;
+    const tRaw = Math.min(1, s.age / launchDur);
+    const easeOut = 1 - Math.pow(1 - tRaw, 3);
+    const bloom = tRaw < 0.72
+      ? 0.06 + (tRaw / 0.72) * 1.06
+      : (tRaw < 1 ? 1.12 - ((tRaw - 0.72) / 0.28) * 0.12 : 1.0);
+
     // Old silhouetted shapes stay calmer & sit deeper in parallax so new shapes pop on top
     const activeBeat = s.silhouetted ? (1 + (beatScale - 1) * 0.35) : beatScale;
-    s.r = s.targetR * camera.zoom * bloom * activeBeat * (1 + Math.sin(animState.time * breathFreq + s.phase) * breathAmp);
+    s.r = s.curTargetR * camera.zoom * bloom * activeBeat * (1 + Math.sin(animState.time * breathFreq + s.phase) * breathAmp);
     s.rot += s.vrot * (s.silhouetted ? rotMult * 0.2 : rotMult);
 
+    const curGx = (s.startGx ?? s.gx) + (s.gx - (s.startGx ?? s.gx)) * easeOut;
+    const curGy = (s.startGy ?? s.gy) + (s.gy - (s.startGy ?? s.gy)) * easeOut;
     const depth = s.silhouetted ? (s.depth || 0.74) * 0.66 : (s.depth || 0.74);
-    const sx = cx0 + panX * depth + s.gx * UNIT * camera.zoom;
-    const sy = cy0 + panY * depth + s.gy * UNIT * camera.zoom;
+    const sx = cx0 + panX * depth + curGx * UNIT * camera.zoom;
+    const sy = cy0 + panY * depth + curGy * UNIT * camera.zoom;
     ctx.save();
     ctx.globalAlpha = 1.0;
     ctx.translate(sx, sy);
