@@ -342,12 +342,12 @@
         "oncePerTurn": true
       },
       "heads": {
-        "label": "Retrigger Terminal x2",
+        "label": "Retrigger Last Tile x2",
         "retriggerTarget": "TERMINAL",
         "count": 2
       },
       "tails": {
-        "label": "Retrigger Base x2",
+        "label": "Retrigger Starting Tile x2",
         "retriggerTarget": "BASE",
         "count": 2
       }

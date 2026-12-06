@@ -379,13 +379,13 @@ function applyCoinSideEffect(effect, coin, node, opts = {}) {
   if (effect.retriggerTarget === 'TERMINAL' && node) {
     const p = (node.pipA > 0 ? node.pipA : 0) + (node.pipB > 0 ? node.pipB : 0);
     state.livePips += p * (effect.count || 2);
-    spawnPopup(node, `ECHO +${p * (effect.count || 2)}`, '#06d6a0');
+    spawnPopup(node, `LAST TILE +${p * (effect.count || 2)}`, '#06d6a0');
   } else if (effect.retriggerTarget === 'BASE') {
     const base = state.boardNodes[0];
     if (base) {
       const p = (base.pipA > 0 ? base.pipA : 0) + (base.pipB > 0 ? base.pipB : 0);
       state.livePips += p * (effect.count || 2);
-      spawnPopup(base, `BASE ECHO +${p * (effect.count || 2)}`, '#00d0ff');
+      spawnPopup(base, `START TILE +${p * (effect.count || 2)}`, '#00d0ff');
     }
   }
 

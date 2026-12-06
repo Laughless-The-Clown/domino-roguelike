@@ -65,7 +65,7 @@ function formatCoinTrigger(trig) {
     case 'FULL_HAND_PLAYED': return `All ${trig.minPlacements || 5} Placed (1/T)`;
     case 'ON_WAVE_FIRE_PER_UNUSED_DISCARD': return 'Wave / Unused Disc';
     case 'ALL_FIVES': return 'All-Fives';
-    case 'LONGEST_ARM_END': return 'Longest End (1/T)';
+    case 'LONGEST_ARM_END': return 'Last Tile (1/T)';
     case 'OTHER_COIN_TAILS': return 'Other Coin Tails';
     case 'MIN_ARM_ENDS': return `${trig.minArmEnds || 4}+ Arm Ends (1/T)`;
     case 'ENHANCED_TILE': return 'Enhanced Tile';
