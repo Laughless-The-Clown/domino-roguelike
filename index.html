@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Domino Roguelike — Frutiger Metro Edition (v1.4)</title>
+<link rel="stylesheet" href="css/base.css" />
+<link rel="stylesheet" href="css/shop.css" />
+<link rel="stylesheet" href="css/map.css" />
+</head>
+<body data-theme="small">
+
+<!-- FULL-BLEED 100vw x 100vh ARENA CANVAS -->
+<div id="board-wrap">
+  <canvas id="board"></canvas>
+</div>
+
+<!-- UNIFIED FLOATING GAMEPLAY HUD -->
+<div id="game-hud">
+  <!-- Top-Left Blind & Bank Plaque -->
+  <div id="hud-blind" class="hud-interactive">
+    <div class="blind-header">
+      <span id="lbl-blind">Ante 1 · Small Blind</span>
+      <span id="lbl-turn">Turn 1/3</span>
+    </div>
+    <div id="boss-banner" class="boss-banner" style="display:none;"></div>
+    <div class="hud-mini-pills">
+      <div class="mini-pill money"><span>BANK</span><strong id="lbl-money">$4</strong></div>
+      <div class="mini-pill"><span>BAG</span><strong id="lbl-bag">20</strong></div>
+    </div>
+  </div>
+
+  <!-- Top-Center Physical 3D Coin Rail -->
+  <div id="coin-rail-wrap" class="hud-interactive">
+    <div id="coin-tray" class="coin-rail"></div>
+  </div>
+
+  <!-- Top-Right Compact Controls -->
+  <div id="hud-controls" class="hud-interactive">
+    <button id="btn-speed">1x</button>
+    <button id="btn-center">Center</button>
+    <button id="btn-log">Log</button>
+    <button id="btn-settings" title="Settings">⚙</button>
+    <button id="btn-new" class="danger">New Run</button>
+  </div>
+
+  <!-- Slide-out Wave Log Drawer -->
+  <div id="log-drawer" class="hud-interactive">
+    <div style="display:flex;justify-content:space-between;align-items:center;">
+      <span class="eq-label">WAVE LOG</span>
+      <button style="padding:2px 7px;font-size:10px;" onclick="document.getElementById('log-drawer').classList.remove('open')">✕</button>
+    </div>
+    <div id="log"></div>
+  </div>
+
+  <!-- Dynamic Wave Equation Showstage (slides to center-stage during wave!) -->
+  <div id="wave-stage" class="hud-interactive">
+    <div class="eq-header-row">
+      <span class="eq-label">LIVE WAVE EQUATION</span>
+      <span id="combo-badge">COMBO ×1</span>
+    </div>
+    <div class="equation">
+      <div class="eq-col">
+        <div class="eq-sub" style="color:#6ae2ff;">PIPS</div>
+        <div id="eq-pips" class="eq-box eq-pips">0</div>
+      </div>
+      <div class="eq-x">×</div>
+      <div class="eq-col">
+        <div class="eq-sub" style="color:#ff77a0;">MULT</div>
+        <div id="eq-mult" class="eq-box eq-mult">1.00</div>
+      </div>
+    </div>
+    <div id="eq-total-bar">
+      <span>WAVE SCORE</span>
+      <span id="eq-total-val">0</span>
+    </div>
+    <div class="progress-wrap" style="margin:8px 0 5px;">
+      <div id="prog-fill" class="progress-fill"></div>
+    </div>
+    <div class="score-row">
+      <span>ROUND SCORE</span>
+      <span><strong id="lbl-score">0</strong> / <span id="lbl-target">1,000</span></span>
+    </div>
+  </div>
+
+  <!-- Bottom Floating Hand Dock -->
+  <div id="hand-dock" class="hud-interactive">
+    <div class="dock-side">
+      <div class="place-pill">PLACES: <strong id="lbl-place">5 / 5</strong> · DISC: <strong id="lbl-discards">2</strong></div>
+      <div style="display:flex;gap:6px;">
+        <button id="btn-rotate" style="flex:1;padding:7px 8px;">Bend (R)</button>
+        <button id="btn-discard" style="flex:1;padding:7px 8px;">Disc (2)</button>
+      </div>
+    </div>
+    <div id="hand-tray"></div>
+    <div class="dock-side">
+      <button id="btn-fire" class="primary" style="padding:14px 18px;font-size:14px;">FIRE WAVE!</button>
+      <button id="btn-confirm-discard" class="danger" style="display:none;padding:10px 12px;">Confirm (0/3)</button>
+    </div>
+  </div>
+
+  <!-- Non-Blocking Victory Dock (Admire your board as long as you want!) -->
+  <div id="victory-dock" class="hud-interactive">
+    <div style="font-size:15px;font-weight:900;color:#c6ff00;letter-spacing:0.04em;">★ NODE CLEARED! ★</div>
+    <button class="primary ready-pulse" style="padding:12px 22px;font-size:14px;" onclick="openPayoutScreen()">COLLECT PAYOUT →</button>
+  </div>
+</div>
+
+<!-- FRUTIGER METRO RUN WEB (STELLARIS-STYLE STAR/TRANSIT MAP) -->
+<div id="map-screen">
+  <canvas id="map-canvas"></canvas>
+  <div id="map-top-bar">
+    <div class="map-title-col">
+      <div id="map-sector-title" class="map-sector-title">★ SECTOR 1 · METRO WEB ★</div>
+      <div id="map-stats-row" class="map-stats-row"></div>
+    </div>
+    <div id="map-coin-tray" class="coin-rail"></div>
+    <div class="map-right-actions">
+      <div id="map-bank-pill" class="bank-pill">$4</div>
+      <button id="btn-map-shop" onclick="openShopFromMap()">★ SHOP<span class="shop-new-badge">NEW!</span></button>
+      <button id="btn-map-settings" title="Settings" onclick="openSettings()">⚙</button>
+      <button class="danger" onclick="startNewRun()">New Run</button>
+    </div>
+  </div>
+
+  <div id="node-briefing"></div>
+
+  <div id="map-legend">
+    <span><i class="leg-dot" style="background:#67d8ff;"></i>Standard</span>
+    <span><i class="leg-dot" style="background:#b8ff1a;"></i>Surge</span>
+    <span><i class="leg-dot" style="background:#c078ff;"></i>Twist</span>
+    <span><i class="leg-dot" style="background:#ff245b;"></i>Curse</span>
+    <span><i class="leg-dot" style="background:#ffd400;"></i>Boss / Loop Vault</span>
+  </div>
+</div>
+
+<!-- GIANT KINETIC EVENT BANNER -->
+<div id="fx-banner"></div>
+
+<!-- RICH COIN HOVER TOOLTIP -->
+<div id="coin-tooltip"></div>
+
+<!-- FULL-SCREEN FRUTIGER METRO SHOP TAKEOVER -->
+<div id="overlay">
+  <div class="shop-modal" id="modal-body"></div>
+</div>
+
+<!-- FRUTIGER METRO TITLE SCREEN -->
+<div id="title-screen" class="open">
+  <div class="title-deco title-deco-ring"></div>
+  <div class="title-deco title-deco-star">★</div>
+  <div class="title-deco title-deco-pip">⬡</div>
+  <div class="title-card">
+    <div class="title-kicker">★ FRUTIGER METRO EDITION ★</div>
+    <h1 class="title-logo">
+      <span class="title-word-top">DOMINO</span>
+      <span class="title-word-bot">ROGUELIKE</span>
+    </h1>
+    <p class="title-tagline">Chain pips. Flip coins. Ride the Metro Web.</p>
+    <div class="title-actions">
+      <button id="btn-title-start" class="primary title-btn-main">▶ START RUN</button>
+      <button id="btn-title-settings" class="title-btn-sub">⚙ SETTINGS</button>
+    </div>
+  </div>
+</div>
+
+<!-- SETTINGS MODAL -->
+<div id="settings-modal" aria-hidden="true">
+  <div class="settings-card">
+    <div class="settings-header">
+      <div class="settings-title">⚙ SETTINGS</div>
+      <button id="btn-settings-x" class="settings-x" aria-label="Close">✕</button>
+    </div>
+    <div class="settings-body">
+      <div class="setting-row">
+        <div class="setting-info">
+          <label for="opt-volume" class="setting-label">Volume</label>
+          <span class="setting-desc">Master audio level for chimes, coins &amp; wave SFX</span>
+        </div>
+        <div class="setting-slider-wrap">
+          <input type="range" id="opt-volume" min="0" max="100" step="1" value="80" />
+          <span id="opt-volume-val" class="setting-val">80%</span>
+        </div>
+      </div>
+
+      <div class="setting-row">
+        <div class="setting-info">
+          <label for="opt-reduce-motion" class="setting-label">Disable Motion</label>
+          <span class="setting-desc">Stops spinning sunbursts, rotating shapes &amp; screen shake</span>
+        </div>
+        <label class="metro-switch">
+          <input type="checkbox" id="opt-reduce-motion" />
+          <span class="metro-switch-track"></span>
+        </label>
+      </div>
+    </div>
+    <div class="settings-footer">
+      <button id="btn-settings-close" class="primary" style="padding:10px 26px;font-size:14px;">DONE</button>
+    </div>
+  </div>
+</div>
+
+<script src="js/audio.js"></script>
+<script src="js/data.js"></script>
+<script src="js/state.js"></script>
+<script src="js/scoring.js"></script>
+<script src="js/shop.js"></script>
+<script src="js/map.js"></script>
+<script src="js/hud.js"></script>
+<script src="js/canvas.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
