@@ -1,34 +1,50 @@
 /* =========================================================
-     FULL-SCREEN FRUTIGER METRO BOUTIQUE SHOP (DYNAMIC, NO BOXES!)
+     FULL-SCREEN FRUTIGER METRO BOUTIQUE SHOP (BORDERLESS, SKEWED, BRIGHT HALFTONES!)
      ========================================================= */
   #overlay {
     position: fixed; inset: 0; width: 100vw; height: 100vh;
-    background: linear-gradient(155deg, var(--bg-1, #1b0a28) 0%, var(--bg-2, #070b14) 100%);
+    background: radial-gradient(circle at 50% 44%, var(--bg-1, #00c8ff) 0%, var(--bg-2, #0048b8) 100%);
     display: none; flex-direction: column; z-index: 40;
-    padding: 14px 22px 18px; overflow: hidden;
+    padding: 16px 24px 20px; overflow: hidden;
   }
   #overlay.show { display: flex; animation: shopReveal 0.34s cubic-bezier(0.22, 1.25, 0.36, 1); }
-  /* Animated Rotating Frutiger Metro Sunburst Backdrop (inherits previous non-boss node's color!) */
+
+  /* Animated Rotating Bright Frutiger Metro Sunburst Backdrop */
   #overlay::before {
     content: ''; position: absolute; left: 50%; top: 50%;
-    width: 170vmax; height: 170vmax;
+    width: 180vmax; height: 180vmax;
     transform: translate(-50%, -50%);
     background: repeating-conic-gradient(
       from 0deg,
-      var(--ray-col, rgba(0, 180, 255, 0.10)) 0deg 11.25deg,
+      var(--ray-col, rgba(255, 255, 255, 0.15)) 0deg 11.25deg,
       transparent 11.25deg 22.5deg
     );
     animation: shopSunSpin 48s linear infinite;
     pointer-events: none; z-index: 0;
   }
+  /* Playful Layered Dynamic Halftones Across the Bright Shop Backdrop */
   #overlay::after {
     content: ''; position: absolute; inset: 0;
-    background:
-      radial-gradient(circle, color-mix(in srgb, var(--accent) 16%, transparent) 1.8px, transparent 2px) 0 0 / 18px 18px,
-      radial-gradient(circle at 95% 8%, color-mix(in srgb, var(--accent) 34%, transparent) 0 88px, transparent 89px),
-      radial-gradient(circle at 95% 8%, transparent 0 102px, color-mix(in srgb, var(--accent-3) 26%, transparent) 102px 118px, transparent 119px),
-      radial-gradient(circle at 5% 94%, color-mix(in srgb, var(--accent-3) 28%, transparent) 0 78px, transparent 79px),
-      radial-gradient(circle at 5% 94%, transparent 0 92px, color-mix(in srgb, var(--accent) 26%, transparent) 92px 106px, transparent 107px);
+    background-image:
+      var(--ht-wave-ribbon),
+      var(--ht-ring-burst),
+      var(--ht-sq-corner),
+      var(--ht-diag-dots),
+      var(--ht-diamond);
+    background-position:
+      50% 52%,
+      96% 8%,
+      100% 100%,
+      0% 0%,
+      4% 92%;
+    background-size:
+      620px auto,
+      360px 360px,
+      340px 340px,
+      380px 380px,
+      270px 270px;
+    background-repeat: no-repeat;
+    opacity: 0.92;
     pointer-events: none; z-index: 0;
   }
   @keyframes shopSunSpin {
@@ -42,70 +58,115 @@
 
   .shop-modal {
     position: relative; z-index: 2;
-    width: 100%; max-width: 1320px; height: 100%; margin: 0 auto;
-    display: flex; flex-direction: column; gap: 14px;
+    width: 100%; max-width: 1340px; height: 100%; margin: 0 auto;
+    display: flex; flex-direction: column; gap: 16px;
   }
 
-  /* Sleek Top Header Bar with Integrated 3D Coins & Payout Chips */
+  /* Borderless Skewed Vivid Top Header Banner */
   .shop-top-header {
+    position: relative; isolation: isolate;
     display: flex; justify-content: space-between; align-items: center; gap: 14px;
-    background: rgba(9, 13, 24, 0.88);
-    border: 3px solid #080b12; outline: 2.5px solid #ff3ca6;
-    border-radius: 18px; padding: 8px 16px;
-    box-shadow: 6px 6px 0 #05070c;
+    padding: 10px 24px;
     flex-shrink: 0;
+    transform: rotate(-0.55deg);
+    filter: drop-shadow(7px 8px 0 rgba(6, 10, 24, 0.42));
   }
-  .shop-title-wrap { display: flex; flex-direction: column; gap: 4px; }
+  .shop-top-header::before {
+    content: ''; position: absolute; inset: 0; z-index: -1;
+    background:
+      var(--ht-diag-dots) right center / 260px 260px no-repeat,
+      var(--ht-sq-corner-tl) left top / 180px 180px no-repeat,
+      linear-gradient(108deg, #00d4ff 0%, #4842ff 52%, #ff2ea6 100%);
+    clip-path: polygon(1.2% 0%, 100% 4%, 98.8% 100%, 0% 94%);
+    border-radius: 6px;
+  }
+  .shop-title-wrap { display: flex; flex-direction: column; gap: 5px; }
   .shop-title {
-    font-size: 22px; font-weight: 900; letter-spacing: 0.02em; line-height: 1;
-    background: linear-gradient(90deg, #ff5ab8 0%, #00e5ff 55%, #c6ff00 100%);
-    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    font-size: 19px; font-weight: 900; letter-spacing: 0.03em; line-height: 1;
+    color: #ffffff; white-space: nowrap;
+    text-shadow: 3px 3px 0 rgba(8, 11, 24, 0.65);
+    transform: skewX(-6deg);
   }
   .shop-payout-chips {
     display: flex; gap: 6px; flex-wrap: wrap; align-items: center;
   }
   .pay-chip {
-    font-size: 10.5px; font-weight: 900; padding: 2px 7px; border-radius: 6px;
-    background: #141e33; border: 1.5px solid #080b12; color: #c7dcf2;
+    font-size: 10.5px; font-weight: 900; padding: 3px 9px; border-radius: 7px;
+    background: rgba(8, 12, 26, 0.58); color: #ffffff;
+    border: none; transform: skewX(-6deg);
   }
-  .pay-chip.total { background: #c6ff00; color: #080b12; transform: skewX(-6deg); }
-  .shop-right-bar { display: flex; align-items: center; gap: 10px; }
+  .pay-chip.total { background: #c6ff00; color: #080b12; }
+  .shop-right-bar { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
+  .shop-right-bar button { white-space: nowrap; }
   .bank-pill {
-    background: linear-gradient(180deg, #ffe24a 0%, #efa800 100%);
-    border: 2.5px solid #080b12; color: #0b0900;
-    padding: 6px 16px; border-radius: 999px;
-    font-size: 18px; font-weight: 900;
-    transform: skewX(-8deg); box-shadow: 3px 3px 0 #05070c;
+    background: linear-gradient(180deg, #ffe852 0%, #ff9d00 100%);
+    border: none; color: #120b00;
+    padding: 7px 18px; border-radius: 999px;
+    font-size: 19px; font-weight: 900;
+    transform: skewX(-10deg) rotate(-1.5deg);
+    box-shadow: 4px 5px 0 rgba(8, 11, 24, 0.55);
   }
 
   /* Open Boutique Display Stage */
   .shop-stage {
     flex: 1; min-height: 0;
-    display: flex; flex-direction: column; justify-content: space-evenly; gap: 14px;
+    display: flex; flex-direction: column; justify-content: space-evenly; gap: 18px;
+    padding: 6px 4px;
   }
 
   /* UPPER COUNTER: Oversized 3D Coins + Foil Coin Mod + Domino Kit */
   .shop-counter-top {
-    display: grid; grid-template-columns: 1fr 1fr 1.05fr 1.05fr; gap: 18px;
-    align-items: center; padding: 6px 8px;
+    display: grid; grid-template-columns: 1fr 1fr 1.06fr 1.06fr; gap: 22px;
+    align-items: center; padding: 8px 10px;
   }
 
-  /* 1. Oversized Physical 3D Coin Pedestal */
+  /* 1. Borderless, Skewed, Bright Halftone Coin Pedestals */
   .shop-coin-pedestal {
     display: flex; flex-direction: column; align-items: center; gap: 8px;
-    position: relative; padding: 10px 12px 12px;
-    border-radius: 22px;
-    background: radial-gradient(circle at 50% 34%, rgba(255,255,255,0.10) 0%, rgba(11,17,30,0.72) 68%, rgba(8,11,18,0.88) 100%);
-    border: 2.5px solid rgba(255,255,255,0.16);
-    box-shadow: 0 12px 28px rgba(0,0,0,0.45);
-    transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1), border-color 0.2s, box-shadow 0.2s;
+    position: relative; isolation: isolate;
+    padding: 16px 16px 15px;
+    border: none; outline: none; background: transparent;
+    filter: drop-shadow(8px 10px 0 rgba(6, 10, 24, 0.42));
+    transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1), filter 0.2s;
+  }
+  .shop-coin-pedestal::before {
+    content: ''; position: absolute; inset: 0; z-index: -1;
+    background:
+      var(--ht-diag-dots) 100% 0% / 220px 220px no-repeat,
+      var(--ht-orb) -15% 110% / 170px 170px no-repeat,
+      linear-gradient(150deg, #00f0ff 0%, #0088ff 56%, #2438d6 100%);
+    clip-path: polygon(3% 0%, 100% 3%, 97% 100%, 0% 96%);
+    border-radius: 8px;
+  }
+  .shop-coin-pedestal:nth-child(1) {
+    transform: rotate(-2.2deg) translateY(7px);
+  }
+  .shop-coin-pedestal:nth-child(2) {
+    transform: rotate(1.9deg) translateY(-7px);
+  }
+  .shop-coin-pedestal:nth-child(2)::before {
+    background:
+      var(--ht-sq-corner) 100% 100% / 190px 190px no-repeat,
+      var(--ht-diag-dots) 0% 0% / 180px 180px no-repeat,
+      linear-gradient(148deg, #ffe033 0%, #ff7b00 56%, #e0245e 100%);
+    clip-path: polygon(0% 3%, 97% 0%, 100% 96%, 3% 100%);
+  }
+  .shop-coin-pedestal:nth-child(3) {
+    transform: rotate(-1.7deg) translateY(5px);
+  }
+  .shop-coin-pedestal:nth-child(3)::before {
+    background:
+      var(--ht-ring-burst) 95% 5% / 210px 210px no-repeat,
+      var(--ht-sq-corner-tl) 0% 0% / 160px 160px no-repeat,
+      linear-gradient(150deg, #b8ff1a 0%, #00d97e 56%, #0077b6 100%);
+    clip-path: polygon(2.5% 0%, 100% 2.5%, 97.5% 100%, 0% 97%);
   }
   .shop-coin-pedestal:hover:not(.is-sold) {
-    transform: translateY(-8px) scale(1.04);
-    border-color: var(--gold);
-    box-shadow: 0 18px 34px rgba(0,0,0,0.55), 0 0 28px rgba(255,212,0,0.35);
+    transform: translateY(-11px) rotate(0deg) scale(1.05);
+    filter: drop-shadow(11px 16px 0 rgba(6, 10, 24, 0.48)) drop-shadow(0 0 22px rgba(255, 230, 80, 0.5));
+    z-index: 6;
   }
-  .shop-coin-pedestal.is-sold { opacity: 0.35; filter: grayscale(0.8); pointer-events: none; }
+  .shop-coin-pedestal.is-sold { opacity: 0.38; filter: grayscale(0.8); pointer-events: none; }
 
   .big-shop-coin {
     width: 96px; height: 96px; border-radius: 50%;
@@ -113,7 +174,7 @@
     border: 3.5px solid #080b12;
     background: var(--coin-face, #e59a1a);
     box-shadow:
-      0 8px 0 #05070c,
+      0 8px 0 rgba(5, 7, 12, 0.72),
       inset 0 0 0 4.5px var(--coin-rim, #ffd147),
       inset 0 0 0 6px var(--coin-edge, #a16207);
     color: var(--coin-rim, #ffd147);
@@ -136,188 +197,258 @@
     50%      { transform: translateY(-7px) rotateZ(2.5deg); }
   }
 
-  .pedestal-name { font-size: 16px; font-weight: 900; color: #fff; text-align: center; text-shadow: 2px 2px 0 #05070c; }
-  .pedestal-trig { font-size: 11.5px; font-weight: 800; color: #00e5ff; text-transform: uppercase; letter-spacing: 0.04em; }
+  .pedestal-name {
+    font-size: 16.5px; font-weight: 900; color: #fff; text-align: center;
+    text-shadow: 2px 2px 0 rgba(6, 10, 24, 0.78);
+  }
+  .pedestal-trig {
+    font-size: 11px; font-weight: 900; color: #ffffff;
+    background: rgba(8, 12, 26, 0.52);
+    padding: 2px 10px; border-radius: 999px;
+    text-transform: uppercase; letter-spacing: 0.05em;
+    transform: skewX(-6deg);
+  }
   .pedestal-fx   { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; }
   .fx-pill {
-    font-size: 11.5px; font-weight: 900; padding: 3px 8px; border-radius: 7px;
-    border: 2px solid #080b12; box-shadow: 2px 2px 0 #05070c;
+    font-size: 11.5px; font-weight: 900; padding: 3px 9px; border-radius: 7px;
+    border: none; box-shadow: 3px 3px 0 rgba(6, 10, 24, 0.55);
+    transform: skewX(-6deg);
   }
-  .fx-pill.h { background: #ff245b; color: #fff; }
-  .fx-pill.t { background: #00d0ff; color: #06131c; }
+  .fx-pill.h { background: #ff1e56; color: #fff; }
+  .fx-pill.t { background: #00e5ff; color: #051324; }
 
-  /* Price Sticker Tag */
+  /* Price Sticker Tag (borderless graphic sticker) */
   .price-sticker {
-    position: absolute; top: -10px; right: -8px;
-    background: linear-gradient(180deg, #ffe24a 0%, #efa800 100%);
-    color: #080b12; border: 2.5px solid #080b12; border-radius: 10px;
-    padding: 4px 11px; font-size: 15px; font-weight: 900;
-    transform: rotate(7deg); box-shadow: 3px 3px 0 #05070c;
+    position: absolute; top: -11px; right: -8px;
+    background: linear-gradient(180deg, #fff056 0%, #ffa200 100%);
+    color: #080b12; border: none; border-radius: 9px;
+    padding: 4px 12px; font-size: 15px; font-weight: 900;
+    transform: rotate(8deg) skewX(-6deg);
+    box-shadow: 4px 4px 0 rgba(6, 10, 24, 0.55);
     z-index: 5;
   }
 
-  /* 2. Tilted Foil Coin-Mod Capsule & Physical Domino Kit Showcase */
+  /* 2. Borderless, Skewed, Bright Coin-Mod & Domino Kit Showcases */
   .shop-capsule {
-    position: relative;
-    border-radius: 20px; padding: 16px 16px 14px;
-    border: 3px solid #080b12;
-    box-shadow: 6px 6px 0 #05070c, 0 14px 28px rgba(0,0,0,0.45);
+    position: relative; isolation: isolate;
+    padding: 18px 18px 16px;
+    border: none; outline: none; background: transparent;
     display: flex; flex-direction: column; align-items: center; text-align: center; gap: 10px;
-    transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.2s;
+    filter: drop-shadow(8px 10px 0 rgba(6, 10, 24, 0.42));
+    transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1), filter 0.2s;
+  }
+  .shop-capsule::before {
+    content: ''; position: absolute; inset: 0; z-index: -1;
+    border-radius: 8px;
   }
   .shop-capsule.mod-cap {
+    transform: rotate(-2.8deg) translateY(9px);
+  }
+  .shop-capsule.mod-cap::before {
     background:
-      repeating-linear-gradient(-45deg, rgba(255,255,255,0.06) 0 10px, transparent 10px 20px),
-      linear-gradient(145deg, #3c1361 0%, #1d0c38 100%);
-    outline: 2.5px solid #c77dff;
-    transform: rotate(-1.5deg);
+      var(--ht-ring-burst) 105% -10% / 220px 220px no-repeat,
+      var(--ht-sq-corner-tl) 0% 0% / 150px 150px no-repeat,
+      repeating-linear-gradient(-45deg, rgba(255,255,255,0.10) 0 11px, transparent 11px 22px),
+      linear-gradient(148deg, #ff44cc 0%, #a22bff 56%, #5214d9 100%);
+    clip-path: polygon(2% 0%, 100% 3%, 97.5% 100%, 0% 96%);
   }
   .shop-capsule.enh-cap {
+    transform: rotate(2.6deg) translateY(-9px);
+  }
+  .shop-capsule.enh-cap::before {
     background:
-      repeating-linear-gradient(45deg, rgba(255,255,255,0.06) 0 10px, transparent 10px 20px),
-      linear-gradient(145deg, #0d3a4a 0%, #0b1b2c 100%);
-    outline: 2.5px solid #00e5ff;
-    transform: rotate(1.5deg);
+      var(--ht-diamond) 104% 102% / 210px 210px no-repeat,
+      var(--ht-diag-dots) 0% 0% / 190px 190px no-repeat,
+      repeating-linear-gradient(45deg, rgba(255,255,255,0.10) 0 11px, transparent 11px 22px),
+      linear-gradient(148deg, #00ffa6 0%, #00c4ff 54%, #0058ff 100%);
+    clip-path: polygon(0% 3%, 98% 0%, 100% 96%, 2.5% 100%);
   }
   .shop-capsule:hover:not(.is-sold) {
-    transform: translateY(-9px) rotate(0deg) scale(1.05);
-    box-shadow: 8px 12px 0 #05070c, 0 0 28px rgba(199,125,255,0.45);
+    transform: translateY(-11px) rotate(0deg) scale(1.05);
+    filter: drop-shadow(11px 16px 0 rgba(6, 10, 24, 0.48)) drop-shadow(0 0 24px rgba(255, 255, 255, 0.35));
+    z-index: 6;
   }
-  .shop-capsule.is-sold { opacity: 0.35; filter: grayscale(0.8); pointer-events: none; }
+  .shop-capsule.is-sold { opacity: 0.38; filter: grayscale(0.8); pointer-events: none; }
 
   .cap-ribbon {
     font-size: 10px; font-weight: 900; letter-spacing: 0.1em; text-transform: uppercase;
-    padding: 3px 10px; border-radius: 999px; background: #080b12; color: #c6ff00;
-    border: 1.5px solid #c6ff00; transform: skewX(-8deg);
+    padding: 3px 11px; border-radius: 999px; background: rgba(8, 12, 26, 0.72); color: #c6ff00;
+    border: none; transform: skewX(-10deg);
   }
   .mod-emblem-big {
-    padding: 10px 18px; border-radius: 14px;
-    background: linear-gradient(180deg, #ff5ab8 0%, #a92bff 100%);
-    border: 3px solid #080b12; box-shadow: 4px 4px 0 #05070c;
-    font-size: 22px; font-weight: 900; color: #fff; transform: skewX(-8deg);
-    text-shadow: 2px 2px 0 #080b12;
+    padding: 10px 20px; border-radius: 12px;
+    background: linear-gradient(180deg, #fff056 0%, #ff9900 100%);
+    border: none; box-shadow: 4px 5px 0 rgba(6, 10, 24, 0.55);
+    font-size: 22px; font-weight: 900; color: #120b00; transform: skewX(-10deg);
   }
-  .cap-title { font-size: 17px; font-weight: 900; color: #fff; text-shadow: 2px 2px 0 #05070c; }
-  .cap-desc  { font-size: 12.5px; font-weight: 700; color: #d6e8ff; line-height: 1.3; max-width: 240px; }
+  .cap-title { font-size: 17.5px; font-weight: 900; color: #fff; text-shadow: 2px 2px 0 rgba(6, 10, 24, 0.75); }
+  .cap-desc  { font-size: 12.5px; font-weight: 800; color: rgba(255, 255, 255, 0.96); text-shadow: 1px 1px 0 rgba(6, 10, 24, 0.55); line-height: 1.3; max-width: 240px; }
 
   /* LOWER STAGE: 3 Physical Foil Booster Packs + VIP Ticket & Arcade Actions */
   .shop-counter-bottom {
-    display: grid; grid-template-columns: 1fr 1fr 1fr 1.25fr; gap: 18px;
-    align-items: stretch; padding: 4px 8px;
+    display: grid; grid-template-columns: 1fr 1fr 1fr 1.25fr; gap: 22px;
+    align-items: stretch; padding: 6px 10px;
   }
 
-  /* 3. Physical Crimped-Top Foil Booster Packs! */
+  /* 3. Borderless Skewed Crimped-Top Foil Booster Packs with Playful Halftones! */
   .booster-pack {
     position: relative;
-    border-radius: 12px;
-    padding: 20px 14px 18px;
-    border: 3px solid #080b12;
-    box-shadow: 6px 7px 0 #05070c, 0 16px 32px rgba(0,0,0,0.5);
+    border-radius: 10px;
+    padding: 22px 15px 18px;
+    border: none; outline: none;
+    box-shadow: 9px 11px 0 rgba(6, 10, 24, 0.44);
     display: flex; flex-direction: column; align-items: center; justify-content: space-between; text-align: center; gap: 8px;
     overflow: visible;
     transition: transform 0.24s cubic-bezier(0.34, 1.6, 0.64, 1), box-shadow 0.22s;
   }
   /* Metallic Crimped Top & Bottom Pack Seals */
   .booster-pack::before, .booster-pack::after {
-    content: ''; position: absolute; left: 4px; right: 4px; height: 10px;
-    background: repeating-linear-gradient(90deg, rgba(255,255,255,0.45) 0 4px, rgba(0,0,0,0.35) 4px 8px);
+    content: ''; position: absolute; left: 5px; right: 5px; height: 10px;
+    background: repeating-linear-gradient(90deg, rgba(255,255,255,0.52) 0 4px, rgba(0,0,0,0.28) 4px 8px);
     border-radius: 3px; pointer-events: none;
   }
   .booster-pack::before { top: 4px; }
   .booster-pack::after  { bottom: 4px; }
 
+  .booster-pack:nth-child(1) { transform: rotate(-2.3deg) translateY(7px); }
+  .booster-pack:nth-child(2) { transform: rotate(1.5deg) translateY(-8px); }
+  .booster-pack:nth-child(3) { transform: rotate(-1.6deg) translateY(6px); }
+
   .booster-pack.tile-foil {
-    background: linear-gradient(155deg, #ffbe0b 0%, #fb5607 58%, #9d0208 100%);
+    background:
+      var(--ht-sq-corner) 100% 100% / 195px 195px no-repeat,
+      linear-gradient(155deg, #ffd41f 0%, #ff6500 54%, #c9003c 100%);
     color: #fff;
   }
   .booster-pack.quarry-foil {
-    background: linear-gradient(155deg, #ff3ca6 0%, #8338ec 58%, #240046 100%);
+    background:
+      var(--ht-diag-dots) 0% 0% / 220px 220px no-repeat,
+      linear-gradient(155deg, #ff3ca6 0%, #9b38ff 56%, #4a0eb8 100%);
     color: #fff;
   }
   .booster-pack.mint-foil {
-    background: linear-gradient(155deg, #00e5ff 0%, #0077ff 58%, #03045e 100%);
+    background:
+      var(--ht-ring-burst) 95% 8% / 220px 220px no-repeat,
+      linear-gradient(155deg, #00f0ff 0%, #0080ff 56%, #1828b8 100%);
     color: #fff;
   }
   .booster-pack:hover:not(.is-sold) {
-    transform: translateY(-12px) rotate(-2.5deg) scale(1.06);
-    box-shadow: 10px 16px 0 #05070c, 0 0 32px rgba(255,255,255,0.35);
+    transform: translateY(-14px) rotate(0deg) scale(1.06);
+    box-shadow: 12px 18px 0 rgba(6, 10, 24, 0.5), 0 0 32px rgba(255,255,255,0.45);
     z-index: 6;
   }
-  .booster-pack.is-sold { opacity: 0.35; filter: grayscale(0.8); pointer-events: none; }
+  .booster-pack.is-sold { opacity: 0.38; filter: grayscale(0.8); pointer-events: none; }
 
   .pack-icon-circle {
     width: 68px; height: 68px; border-radius: 50%;
-    background: radial-gradient(circle, #ffffff 0%, rgba(255,255,255,0.85) 60%, rgba(0,0,0,0.15) 100%);
-    border: 3px solid #080b12;
-    box-shadow: 0 0 0 4px rgba(255,255,255,0.35), 4px 4px 0 #05070c;
+    background: radial-gradient(circle, #ffffff 0%, rgba(255,255,255,0.90) 64%, rgba(0,0,0,0.08) 100%);
+    border: none;
+    box-shadow: 0 0 0 5px rgba(255,255,255,0.34), 4px 5px 0 rgba(6, 10, 24, 0.45);
     display: flex; align-items: center; justify-content: center;
     font-size: 34px; margin-top: 4px;
   }
   .pack-title {
     font-size: 17px; font-weight: 900; line-height: 1.1; text-transform: uppercase;
-    text-shadow: 2px 2px 0 #080b12; transform: skewX(-6deg);
+    text-shadow: 2px 2px 0 rgba(6, 10, 24, 0.72); transform: skewX(-7deg);
   }
   .pack-starburst {
-    background: #c6ff00; color: #080b12; border: 2px solid #080b12;
-    font-size: 11px; font-weight: 900; padding: 2px 10px; border-radius: 999px;
-    box-shadow: 2px 2px 0 #080b12; transform: skewX(-8deg);
+    background: #c6ff00; color: #080b12; border: none;
+    font-size: 11px; font-weight: 900; padding: 3px 11px; border-radius: 999px;
+    box-shadow: 3px 3px 0 rgba(6, 10, 24, 0.48); transform: skewX(-9deg);
   }
-  .pack-desc { font-size: 12px; font-weight: 800; color: rgba(255,255,255,0.94); text-shadow: 1px 1px 0 rgba(0,0,0,0.65); line-height: 1.25; }
+  .pack-desc { font-size: 12px; font-weight: 800; color: rgba(255,255,255,0.96); text-shadow: 1px 1px 0 rgba(0,0,0,0.58); line-height: 1.25; }
 
-  /* 4. Right Column: Perforated VIP Voucher Ticket + Chunky Arcade Services */
+  /* 4. Right Column: Borderless Perforated VIP Voucher Ticket + Skewed Arcade Services */
   .shop-services-col {
-    display: flex; flex-direction: column; justify-content: space-between; gap: 12px;
+    display: flex; flex-direction: column; justify-content: space-between; gap: 14px;
   }
   .vip-ticket {
-    flex: 1; position: relative;
-    background:
-      repeating-linear-gradient(-45deg, rgba(255,255,255,0.08) 0 10px, transparent 10px 20px),
-      linear-gradient(135deg, #ff1e56 0%, #9b0030 100%);
-    border: 3px solid #080b12; border-radius: 14px;
-    padding: 12px 16px;
-    box-shadow: 6px 6px 0 #05070c;
+    flex: 1; position: relative; isolation: isolate;
+    border: none; outline: none; background: transparent;
+    padding: 14px 20px;
     display: flex; flex-direction: column; justify-content: space-between; gap: 6px;
-    transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+    transform: rotate(2.1deg) translateY(-4px);
+    filter: drop-shadow(8px 10px 0 rgba(6, 10, 24, 0.44));
+    transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), filter 0.2s;
   }
-  .vip-ticket:hover:not(.is-sold) { transform: translateY(-5px) rotate(1.5deg) scale(1.03); }
-  .vip-ticket.is-sold { opacity: 0.4; filter: grayscale(0.75); }
-  /* Ticket Side Notches */
-  .vip-ticket::before, .vip-ticket::after {
-    content: ''; position: absolute; top: 50%; width: 16px; height: 16px;
-    background: #0d1222; border-radius: 50%; border: 2.5px solid #080b12;
-    transform: translateY(-50%);
+  .vip-ticket::before {
+    content: ''; position: absolute; inset: 0; z-index: -1;
+    border-radius: 12px;
+    background:
+      var(--ht-sq-corner-tl) 0% 0% / 170px 170px no-repeat,
+      var(--ht-diamond) 105% 105% / 160px 160px no-repeat,
+      repeating-linear-gradient(-45deg, rgba(255,255,255,0.11) 0 10px, transparent 10px 20px),
+      linear-gradient(135deg, #ff2468 0%, #e6004c 58%, #a60048 100%);
+    -webkit-mask:
+      radial-gradient(circle 10px at 0% 50%, transparent 98%, #000 100%) left center / 52% 100% no-repeat,
+      radial-gradient(circle 10px at 100% 50%, transparent 98%, #000 100%) right center / 52% 100% no-repeat;
+    mask:
+      radial-gradient(circle 10px at 0% 50%, transparent 98%, #000 100%) left center / 52% 100% no-repeat,
+      radial-gradient(circle 10px at 100% 50%, transparent 98%, #000 100%) right center / 52% 100% no-repeat;
   }
-  .vip-ticket::before { left: -10px; }
-  .vip-ticket::after  { right: -10px; }
+  .vip-ticket:hover:not(.is-sold) { transform: translateY(-8px) rotate(0deg) scale(1.04); z-index: 6; }
+  .vip-ticket.is-sold { opacity: 0.42; filter: grayscale(0.75); }
 
   .arcade-service-row {
-    display: grid; grid-template-columns: 1fr 1fr; gap: 10px;
+    display: grid; grid-template-columns: 1fr 1fr; gap: 12px;
   }
   .arcade-btn {
-    padding: 12px 10px; border-radius: 14px;
+    padding: 12px 10px; border-radius: 12px; border: none;
     display: flex; flex-direction: column; align-items: center; gap: 3px;
     font-size: 13px; font-weight: 900; line-height: 1.15;
-    transform: skewX(-4deg);
+    transform: skewX(-7deg) rotate(-1.2deg);
+    box-shadow: 5px 6px 0 rgba(6, 10, 24, 0.45);
   }
-  .arcade-btn .sub { font-size: 10px; font-weight: 800; opacity: 0.85; text-transform: none; }
-  .arcade-btn.reroll { background: linear-gradient(180deg, #38e5ff 0%, #0088ff 100%); color: #051324; }
-  .arcade-btn.chisel { background: linear-gradient(180deg, #ffe24a 0%, #ff8800 100%); color: #1a0c00; }
+  .arcade-btn:nth-child(2) { transform: skewX(-7deg) rotate(1.4deg); }
+  .arcade-btn .sub { font-size: 10px; font-weight: 800; opacity: 0.9; text-transform: none; }
+  .arcade-btn.reroll {
+    background: var(--ht-diag-dots) right / 110px 110px no-repeat, linear-gradient(160deg, #38f0ff 0%, #0088ff 100%);
+    color: #051324;
+  }
+  .arcade-btn.chisel {
+    background: var(--ht-sq-corner) right bottom / 95px 95px no-repeat, linear-gradient(160deg, #ffe84a 0%, #ff7700 100%);
+    color: #1a0c00;
+  }
 
   .pack-reveal { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; }
-  .pick-tiles { display: flex; gap: 16px; justify-content: center; flex-wrap: wrap; padding: 10px; }
+  .pick-tiles { display: flex; gap: 18px; justify-content: center; flex-wrap: wrap; padding: 12px; }
   .draft-tile-wrap {
-    display: flex; flex-direction: column; align-items: center; gap: 7px;
-    background: #10192b; border: 2.5px solid #080b12; border-radius: 14px; padding: 12px 14px;
-    cursor: pointer; box-shadow: var(--shadow-hard);
-    transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.2s;
+    position: relative; isolation: isolate;
+    display: flex; flex-direction: column; align-items: center; gap: 8px;
+    background: transparent; border: none; outline: none;
+    padding: 16px 16px 14px;
+    cursor: pointer;
+    filter: drop-shadow(7px 9px 0 rgba(6, 10, 24, 0.42));
+    transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), filter 0.2s;
   }
-  .draft-tile-wrap:hover { transform: translateY(-8px) rotate(-2deg) scale(1.07); box-shadow: 6px 10px 0 #05070c, 0 0 22px rgba(255,212,0,0.55); }
-  .draft-meta { font-size: 11px; color: #b8cde3; text-align: center; max-width: 110px; font-weight: 800; }
+  .draft-tile-wrap::before {
+    content: ''; position: absolute; inset: 0; z-index: -1;
+    background:
+      var(--ht-diag-dots) 100% 0% / 140px 140px no-repeat,
+      linear-gradient(155deg, #00e5ff 0%, #0077ff 62%, #3a24d6 100%);
+    clip-path: polygon(4% 0%, 100% 3%, 96% 100%, 0% 97%);
+    border-radius: 8px;
+  }
+  .draft-tile-wrap:nth-child(odd) { transform: rotate(-2.2deg) translateY(4px); }
+  .draft-tile-wrap:nth-child(even) { transform: rotate(2deg) translateY(-5px); }
+  .draft-tile-wrap:nth-child(even)::before {
+    background:
+      var(--ht-sq-corner) 100% 100% / 130px 130px no-repeat,
+      linear-gradient(155deg, #ff44cc 0%, #8b2bff 62%, #3a12b8 100%);
+    clip-path: polygon(0% 3%, 96% 0%, 100% 97%, 4% 100%);
+  }
+  .draft-tile-wrap:hover {
+    transform: translateY(-10px) rotate(0deg) scale(1.08);
+    filter: drop-shadow(10px 14px 0 rgba(6, 10, 24, 0.48)) drop-shadow(0 0 20px rgba(255,212,0,0.65));
+    z-index: 6;
+  }
+  .draft-meta { font-size: 11px; color: #ffffff; text-shadow: 1px 1px 0 rgba(6, 10, 24, 0.65); text-align: center; max-width: 116px; font-weight: 900; }
 
   .coin-sell-chip {
-    position: absolute; bottom: -10px; left: 50%; transform: translateX(-50%);
-    padding: 1px 6px; font-size: 8.5px; border-radius: 6px;
-    background: #ff245b; color: #fff; border: 1.5px solid #080b12;
+    position: absolute; bottom: -10px; left: 50%; transform: translateX(-50%) skewX(-8deg);
+    padding: 2px 7px; font-size: 8.5px; border-radius: 6px;
+    background: #ff1e56; color: #fff; border: none;
+    box-shadow: 2px 2px 0 rgba(6, 10, 24, 0.65);
     opacity: 0; transition: opacity 0.14s; z-index: 8; white-space: nowrap;
   }
   .coin-slot.filled:hover .coin-sell-chip { opacity: 1; }

@@ -6,43 +6,43 @@ const NON_BOSS_THEMES = ['blue', 'green', 'purple', 'orange', 'teal', 'magenta',
 
 const THEME_PALETTES = {
   blue: {
-    bg1: '#0a1628', bg2: '#050a14', ray: 'rgba(0, 180, 255, 0.10)',
-    ring1: '#00b4ff', ring2: '#ffffff', star: '#7ae8ff',
+    bg1: '#00c8ff', bg2: '#0048b8', ray: 'rgba(255, 255, 255, 0.14)',
+    ring1: '#00e5ff', ring2: '#ffffff', star: '#b8f4ff',
     shades: ['#7ae8ff', '#00b4ff', '#0057d9'] // 3 shades of Blue + Black & White
   },
   green: {
-    bg1: '#0f1d0b', bg2: '#060c04', ray: 'rgba(140, 230, 0, 0.10)',
-    ring1: '#8ce600', ring2: '#ffffff', star: '#dcff66',
+    bg1: '#7ae81a', bg2: '#0a6e2e', ray: 'rgba(255, 255, 255, 0.14)',
+    ring1: '#b8ff1a', ring2: '#ffffff', star: '#e8ff99',
     shades: ['#dcff66', '#8ce600', '#2a8000'] // 3 shades of Green + Black & White
   },
   purple: {
-    bg1: '#1a0c2e', bg2: '#090412', ray: 'rgba(176, 92, 255, 0.11)',
-    ring1: '#a855f7', ring2: '#ffffff', star: '#e2b6ff',
+    bg1: '#b84dff', bg2: '#471099', ray: 'rgba(255, 255, 255, 0.14)',
+    ring1: '#d18cff', ring2: '#ffffff', star: '#f0d4ff',
     shades: ['#e2b6ff', '#a855f7', '#5b21b6'] // 3 shades of Purple + Black & White
   },
   orange: {
-    bg1: '#261306', bg2: '#0e0602', ray: 'rgba(255, 130, 30, 0.11)',
-    ring1: '#ff7a1a', ring2: '#ffffff', star: '#ffd08a',
+    bg1: '#ff9e1b', bg2: '#c83400', ray: 'rgba(255, 245, 210, 0.15)',
+    ring1: '#ffb703', ring2: '#ffffff', star: '#ffe6a3',
     shades: ['#ffd08a', '#ff7a1a', '#b83c00'] // 3 shades of Orange + Black & White
   },
   teal: {
-    bg1: '#062022', bg2: '#020c0e', ray: 'rgba(0, 218, 190, 0.10)',
-    ring1: '#00d4b8', ring2: '#ffffff', star: '#7efce8',
+    bg1: '#00e5cc', bg2: '#005f75', ray: 'rgba(255, 255, 255, 0.14)',
+    ring1: '#00f5d4', ring2: '#ffffff', star: '#b8fff3',
     shades: ['#7efce8', '#00d4b8', '#00756b'] // 3 shades of Teal + Black & White
   },
   magenta: {
-    bg1: '#24081d', bg2: '#0c030b', ray: 'rgba(255, 46, 147, 0.11)',
-    ring1: '#ff2e93', ring2: '#ffffff', star: '#ff9ad2',
+    bg1: '#ff3ca6', bg2: '#880054', ray: 'rgba(255, 255, 255, 0.14)',
+    ring1: '#ff66be', ring2: '#ffffff', star: '#ffc2e6',
     shades: ['#ff9ad2', '#ff2e93', '#a60059'] // 3 shades of Magenta + Black & White
   },
   gold: {
-    bg1: '#221a05', bg2: '#0c0902', ray: 'rgba(245, 190, 0, 0.10)',
-    ring1: '#f5b800', ring2: '#ffffff', star: '#fff08a',
+    bg1: '#ffd41f', bg2: '#b85400', ray: 'rgba(255, 255, 235, 0.16)',
+    ring1: '#ffe24a', ring2: '#ffffff', star: '#fff6b8',
     shades: ['#fff08a', '#f5b800', '#996300'] // 3 shades of Gold + Black & White
   },
   boss: {
-    bg1: '#260714', bg2: '#0d0207', ray: 'rgba(255, 23, 85, 0.12)',
-    ring1: '#ff1755', ring2: '#ffffff', star: '#ff7aa8',
+    bg1: '#ff1e56', bg2: '#7a0022', ray: 'rgba(255, 230, 128, 0.15)',
+    ring1: '#ff4778', ring2: '#ffffff', star: '#ffd400',
     shades: ['#ff7aa8', '#ff1755', '#9e0030'] // 3 shades of Crimson Red + Black & White
   }
 };
@@ -561,6 +561,12 @@ function drawFrutigerBackdrop() {
     ctx.fill();
   }
   ctx.restore();
+
+  // Playful Dynamic Halftone Motifs (graduated circles, squares, perspective plane, spiral ring & wave ribbon)
+  const reduceMotionBg = typeof GameSettings !== 'undefined' && GameSettings.reduceMotion;
+  if (typeof drawCanvasHalftones === 'function') {
+    drawCanvasHalftones(ctx, w, h, pal, animState.time * 0.016, reduceMotionBg, 'arena');
+  }
 
   // Dynamic Living Frutiger Metro Collage Built by Scored Tiles & Coins!
   drawCollageLayer();

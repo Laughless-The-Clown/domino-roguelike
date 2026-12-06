@@ -897,6 +897,11 @@ function drawMapCanvas() {
   }
   g.restore();
 
+  // Playful Dynamic Halftone Motifs behind the Metro Web transit lines
+  if (typeof drawCanvasHalftones === 'function') {
+    drawCanvasHalftones(g, w, h, mapPal, t, noMotion, 'map');
+  }
+
   const vis = computeNodeVisibility(state.map);
 
   // 1. Draw Transit Tracks & Stellaris Fog-of-War Trails
@@ -914,7 +919,7 @@ function drawMapCanvas() {
       const unk = va === 'hidden' ? pa : pb;
       const midX = known.x + (unk.x - known.x) * 0.55;
       const midY = known.y + (unk.y - known.y) * 0.55;
-      g.strokeStyle = 'rgba(122, 232, 255, 0.25)';
+      g.strokeStyle = 'rgba(255, 255, 255, 0.48)';
       g.lineWidth = 2.5;
       g.setLineDash([6, 7]);
       g.beginPath(); g.moveTo(known.x, known.y); g.lineTo(midX, midY); g.stroke();
@@ -927,10 +932,10 @@ function drawMapCanvas() {
     } else if (va === 'unlocked' || vb === 'unlocked') {
       g.strokeStyle = '#06080d'; g.lineWidth = 7;
       g.beginPath(); g.moveTo(pa.x, pa.y); g.lineTo(pb.x, pb.y); g.stroke();
-      g.strokeStyle = '#00d0ff'; g.lineWidth = 3;
+      g.strokeStyle = '#ffffff'; g.lineWidth = 3.2;
       g.beginPath(); g.moveTo(pa.x, pa.y); g.lineTo(pb.x, pb.y); g.stroke();
     } else {
-      g.strokeStyle = 'rgba(122, 232, 255, 0.35)'; g.lineWidth = 2.5; g.setLineDash([8, 6]);
+      g.strokeStyle = 'rgba(255, 255, 255, 0.52)'; g.lineWidth = 2.5; g.setLineDash([8, 6]);
       g.beginPath(); g.moveTo(pa.x, pa.y); g.lineTo(pb.x, pb.y); g.stroke();
       g.setLineDash([]);
     }
@@ -949,7 +954,7 @@ function drawMapCanvas() {
     g.scale(pulse, pulse);
     g.beginPath();
     g.arc(0, 0, 26 * mapCam.zoom, 0, Math.PI * 2);
-    g.fillStyle = lp.claimed ? '#1a2436' : 'rgba(255, 212, 0, 0.22)';
+    g.fillStyle = lp.claimed ? 'rgba(18, 28, 48, 0.78)' : 'rgba(12, 18, 36, 0.52)';
     g.fill();
     g.strokeStyle = lp.claimed ? '#c6ff00' : '#ffd400';
     g.lineWidth = 3;
