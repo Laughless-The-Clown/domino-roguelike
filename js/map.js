@@ -23,6 +23,7 @@ const TREASURE_DEFS = {
 
 let mapCam = { x: 0, y: 0, zoom: 1, dragging: false, lastX: 0, lastY: 0, moved: false };
 let selectedMapNodeId = null;
+let selectedMapLoopId = null;
 let hoveredMapNodeId = null;
 let mapAnimId = null;
 
@@ -506,8 +507,9 @@ window.openMapScreen = () => {
   document.body.classList.add('in-map');
   document.getElementById('map-screen').classList.add('show');
 
-  // Start clean with no pop-up bubble until the player clicks a node!
+  // Start clean with no pop-up bubble until the player clicks a node or treasure!
   selectedMapNodeId = null;
+  selectedMapLoopId = null;
   hoveredMapNodeId = null;
   closeNodeBubble(true);
 
@@ -553,15 +555,14 @@ function updateMapHUD() {
 
 let bubbleCloseTimer = null;
 
-function positionNodeBubble(node) {
+function positionNodeBubbleAt(wx, wy, radius = 36) {
   const card = document.getElementById('node-briefing');
-  if (!card || !node) return;
-  const p = mapWorldToScreen(node.x, node.y);
+  if (!card) return;
+  const p = mapWorldToScreen(wx, wy);
   const cardW = 304;
-  const cardH = card.offsetHeight || 215;
-  const gap = (node.type === 'boss' ? 44 : 36) * mapCam.zoom;
+  const cardH = card.offsetHeight || 190;
+  const gap = radius * mapCam.zoom;
 
-  // Prefer popping to the right of the node; flip to the left if near right edge
   let placeLeft = false;
   let left = p.x + gap;
   if (left + cardW > window.innerWidth - 16) {
@@ -575,6 +576,11 @@ function positionNodeBubble(node) {
   card.classList.toggle('side-left', placeLeft);
   card.style.left = `${Math.round(left)}px`;
   card.style.top = `${Math.round(top)}px`;
+}
+
+function positionNodeBubble(node) {
+  if (!node) return;
+  positionNodeBubbleAt(node.x, node.y, node.type === 'boss' ? 44 : 36);
 }
 
 function closeNodeBubble(instant = false) {
@@ -598,6 +604,35 @@ function closeNodeBubble(instant = false) {
 function updateNodeBriefing(animatePop = false) {
   const card = document.getElementById('node-briefing');
   if (!card || !state.map) return;
+
+  // Treasure Loop Pop-Up Bubble!
+  if (selectedMapLoopId !== null) {
+    const lp = state.map.loops.find(l => l.id === selectedMapLoopId);
+    if (!lp) { closeNodeBubble(true); return; }
+    const doneCount = lp.nodeIds.filter(id => state.map.nodes[id].conquered).length;
+    card.innerHTML = `
+      <div class="nb-header">
+        <span class="nb-type-pill boss">LOOP TREASURE</span>
+        <span style="font-size:10.5px;font-weight:900;color:${lp.claimed ? '#c6ff00' : '#ffd400'};">${lp.claimed ? 'CLAIMED ✓' : `${doneCount}/${lp.nodeIds.length} NODES`}</span>
+      </div>
+      <div class="nb-name">${lp.treasure.icon} ${lp.treasure.name}</div>
+      <div class="nb-rule boss">${lp.treasure.desc}</div>
+      <div style="font-size:11px;font-weight:800;color:var(--muted);">
+        ${lp.claimed ? 'Reward already collected.' : `Clear all ${lp.nodeIds.length} nodes around this loop to claim.`}
+      </div>
+    `;
+    if (bubbleCloseTimer) { clearTimeout(bubbleCloseTimer); bubbleCloseTimer = null; }
+    card.style.display = 'flex';
+    positionNodeBubbleAt(lp.cx, lp.cy, 40);
+    if (animatePop) {
+      card.classList.remove('pop-open', 'pop-close');
+      void card.offsetWidth;
+      card.classList.add('pop-open');
+      AudioFX.popUp(true);
+    }
+    return;
+  }
+
   if (selectedMapNodeId === null) {
     closeNodeBubble(!animatePop);
     return;
@@ -831,8 +866,11 @@ function drawMapCanvas() {
     }
     g.restore();
   }
-  // Keep Pop-Up Video bubble pinned cleanly to the selected node during pan/zoom!
-  if (selectedMapNodeId !== null) {
+  // Keep Pop-Up Video bubble pinned cleanly to the selected node or treasure during pan/zoom!
+  if (selectedMapLoopId !== null) {
+    const selLoop = state.map.loops.find(l => l.id === selectedMapLoopId);
+    if (selLoop) positionNodeBubbleAt(selLoop.cx, selLoop.cy, 40);
+  } else if (selectedMapNodeId !== null) {
     const selNode = state.map.nodes.find(n => n.id === selectedMapNodeId);
     if (selNode) positionNodeBubble(selNode);
   }
@@ -864,6 +902,17 @@ function bindMapInputs() {
     return null;
   };
 
+  const findLoopAt = (sx, sy) => {
+    if (!state.map) return null;
+    const vis = computeNodeVisibility(state.map);
+    for (const lp of state.map.loops) {
+      if (!lp.nodeIds.some(id => vis.get(id).state !== 'hidden')) continue;
+      const p = mapWorldToScreen(lp.cx, lp.cy);
+      if (Math.hypot(p.x - sx, p.y - sy) <= 30 * mapCam.zoom) return lp;
+    }
+    return null;
+  };
+
   mc.addEventListener('mousedown', (e) => {
     mapCam.dragging = true; mapCam.moved = false;
     mapCam.lastX = e.clientX; mapCam.lastY = e.clientY;
@@ -880,21 +929,32 @@ function bindMapInputs() {
       return;
     }
     const hit = findNodeAt(sx, sy);
+    const hitLoop = hit ? null : findLoopAt(sx, sy);
     const newHov = hit ? hit.id : null;
-    if (newHov !== hoveredMapNodeId) {
-      hoveredMapNodeId = newHov;
-      mc.style.cursor = hit ? 'pointer' : 'grab';
-    }
+    if (newHov !== hoveredMapNodeId) hoveredMapNodeId = newHov;
+    mc.style.cursor = (hit || hitLoop) ? 'pointer' : 'grab';
   });
   mc.addEventListener('click', (e) => {
     if (mapCam.moved) return;
     const rect = mc.getBoundingClientRect();
-    const hit = findNodeAt(e.clientX - rect.left, e.clientY - rect.top);
+    const sx = e.clientX - rect.left, sy = e.clientY - rect.top;
+    const hit = findNodeAt(sx, sy);
     if (hit) {
+      selectedMapLoopId = null;
       selectedMapNodeId = hit.id;
       updateNodeBriefing(true);
-    } else if (selectedMapNodeId !== null) {
+      return;
+    }
+    const hitLoop = findLoopAt(sx, sy);
+    if (hitLoop) {
       selectedMapNodeId = null;
+      selectedMapLoopId = hitLoop.id;
+      updateNodeBriefing(true);
+      return;
+    }
+    if (selectedMapNodeId !== null || selectedMapLoopId !== null) {
+      selectedMapNodeId = null;
+      selectedMapLoopId = null;
       closeNodeBubble(false);
     }
   });
