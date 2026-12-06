@@ -9,16 +9,21 @@ function showCoinTooltip(coin, anchorEl) {
   const tCls = tailsUp ? 'active' : 'dim';
   const hPill = coin.lastFace === 'B' ? '<span class="tt-face-pill">BOTH</span>' : headsUp ? '<span class="tt-face-pill">UP</span>' : '';
   const tPill = coin.lastFace === 'B' ? '<span class="tt-face-pill">BOTH</span>' : tailsUp ? '<span class="tt-face-pill">UP</span>' : '';
-  const isTarnished = state.activeBoss?.id === 'tarnish'
+  const disabledByBoss = state.activeBoss?.id === 'tarnish';
+  const disabledByAnomaly = state.activeAnomaly?.id === 'dead_slot';
+  const isTarnished = (disabledByBoss || disabledByAnomaly)
     && state.tarnishedCoinId === coin.instanceId
     && !document.body.classList.contains('in-shop')
     && !document.body.classList.contains('in-map');
+  const disabledMsg = disabledByBoss
+    ? '☠ TARNISHED: Disabled by The Tarnish this turn!'
+    : '✦ DEAD SLOT: Disabled for this entire node!';
   tt.innerHTML = `
     <div class="tt-head">
       <span class="tt-name">${coin.icon} ${coin.name}</span>
       <span class="tt-rarity">${coin.rarity}</span>
     </div>
-    ${isTarnished ? `<div class="tt-mod" style="color:#ff8aa6;background:rgba(255,36,91,0.22);margin-bottom:6px;">☠ TARNISHED: Disabled by The Tarnish this round!</div>` : ''}
+    ${isTarnished ? `<div class="tt-mod" style="color:#ff8aa6;background:rgba(255,36,91,0.22);margin-bottom:6px;">${disabledMsg}</div>` : ''}
     <div class="tt-trig">Triggers on: <strong style="color:#fff;">${coin.trigger}</strong></div>
     <div class="tt-sides">
       <div class="tt-side h ${hCls}"><span>HEADS (${Math.round(coin.headsChance * 100)}%): ${coin.headsText}</span>${hPill}</div>
@@ -116,7 +121,9 @@ function renderCoinsToContainer(container, flippingId = null, inShop = false) {
     } else {
       slot.className = 'coin-slot filled';
       if (c.lastFace === 'T') slot.classList.add('is-tails');
-      const isTarnished = !inShop && !document.body.classList.contains('in-map') && state.activeBoss?.id === 'tarnish' && state.tarnishedCoinId === c.instanceId;
+      const isTarnished = !inShop && !document.body.classList.contains('in-map')
+        && (state.activeBoss?.id === 'tarnish' || state.activeAnomaly?.id === 'dead_slot')
+        && state.tarnishedCoinId === c.instanceId;
       if (isTarnished) slot.classList.add('is-tarnished');
       slot.setAttribute('style', getCoinStyleAttr(c));
       if (canDrag) {

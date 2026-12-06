@@ -144,6 +144,14 @@ function getTargetScore(ante, blindIdx) {
   return blindIdx === 0 ? row.small : blindIdx === 1 ? row.big : row.boss;
 }
 
+function pickTarnishedCoinId(avoidId = null) {
+  if (!state.coins || state.coins.length === 0) return null;
+  const pool = (avoidId && state.coins.length > 1)
+    ? state.coins.filter(c => c.instanceId !== avoidId)
+    : state.coins;
+  return pool[Math.floor(Math.random() * pool.length)].instanceId;
+}
+
 function startNodeEncounter(node) {
   state.activeNode = node;
   state.ante = state.sector;
@@ -156,10 +164,10 @@ function startNodeEncounter(node) {
     state.lastNonBossTheme = nextTheme;
   }
   state.activeBoss = node.boss || null;
-  state.tarnishedCoinId = (state.activeBoss?.id === 'tarnish' && state.coins.length > 0)
-    ? state.coins[Math.floor(Math.random() * state.coins.length)].instanceId
-    : null;
   state.activeAnomaly = node.anomaly || null;
+  state.tarnishedCoinId = (state.activeBoss?.id === 'tarnish' || state.activeAnomaly?.id === 'dead_slot')
+    ? pickTarnishedCoinId()
+    : null;
   state.targetScore = computeNodeTarget(state.sector, state.nodesCleared || 0, node.targetMult || 1.0);
   state.turn = 1;
   state.maxTurns = node.anomaly?.id === 'short_fuse' ? 2 : 3;

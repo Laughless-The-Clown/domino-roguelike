@@ -837,7 +837,7 @@
     {
       "id": "tarnish",
       "name": "The Tarnish",
-      "description": "Disables 1 random Coin for the entire round."
+      "description": "Disables 1 random Coin each turn."
     },
     {
       "id": "hollow",

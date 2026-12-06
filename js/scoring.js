@@ -242,6 +242,9 @@ async function fireWave() {
     openGameOver();
   } else {
     state.turn++;
+    if (state.activeBoss?.id === 'tarnish') {
+      state.tarnishedCoinId = pickTarnishedCoinId(state.tarnishedCoinId);
+    }
     state.placementsLeft = state.maxPlacements;
     state.placementsThisTurn = 0;
     drawToHand(getEffectiveHandSize());
@@ -327,11 +330,16 @@ async function scoreTile(node, usedSet, parentNode = null) {
 }
 
 // === DATA-DRIVEN COIN TRIGGER MATCHERS (ALL 24 COINS) ===
+function isCoinDisabled(coin) {
+  return !!coin && (state.activeBoss?.id === 'tarnish' || state.activeAnomaly?.id === 'dead_slot')
+    && state.tarnishedCoinId === coin.instanceId;
+}
+
 async function triggerCoinsForTile(node, ring, usedSet) {
   const pipSum = (node.pipA > 0 ? node.pipA : 0) + (node.pipB > 0 ? node.pipB : 0);
   for (let i = 0; i < state.coins.length; i++) {
     const coin = state.coins[i];
-    if (state.activeBoss?.id === 'tarnish' && state.tarnishedCoinId === coin.instanceId) continue;
+    if (isCoinDisabled(coin)) continue;
     const trig = coin.triggerDef || {};
     let match = false;
 
@@ -360,7 +368,7 @@ async function triggerCoinsForTile(node, ring, usedSet) {
 async function triggerCoinsForEvent(evt, node, ring, usedSet, ctx = {}) {
   for (let i = 0; i < state.coins.length; i++) {
     const coin = state.coins[i];
-    if (state.activeBoss?.id === 'tarnish' && state.tarnishedCoinId === coin.instanceId) continue;
+    if (isCoinDisabled(coin)) continue;
     const trig = coin.triggerDef || {};
     let match = false;
     let unitCount = 1;
@@ -535,7 +543,7 @@ async function flipCoin(coinIdx, node, usedSet, opts = {}) {
     for (let j = 0; j < state.coins.length; j++) {
       const other = state.coins[j];
       if (j === coinIdx || other.triggerDef?.type !== 'OTHER_COIN_TAILS') continue;
-      if (state.activeBoss?.id === 'tarnish' && state.tarnishedCoinId === other.instanceId) continue;
+      if (isCoinDisabled(other)) continue;
       await flipCoin(j, node, usedSet, { fromTailsUpChain: true });
     }
   }

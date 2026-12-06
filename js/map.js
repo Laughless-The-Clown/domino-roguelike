@@ -11,7 +11,8 @@ const ANOMALY_DEFS = [
   { id: 'tails_tide',    name: 'Tails Tide',    desc: '75% Tails odds for all coins.' },
   { id: 'heads_rush',    name: 'Heads Rush',    desc: '75% Heads odds for all coins.' },
   { id: 'short_fuse',    name: 'Short Fuse',    desc: '2 Turns · starts at ×1.75 Base Mult.' },
-  { id: 'heavy_gravity', name: 'Heavy Gravity', desc: '1.35× Target · Doubles give +4 Mult.' }
+  { id: 'heavy_gravity', name: 'Heavy Gravity', desc: '1.35× Target · Doubles give +4 Mult.' },
+  { id: 'dead_slot',     name: 'Dead Slot',     desc: 'Disables 1 random Coin for the entire node.' }
 ];
 
 const TREASURE_DEFS = {
