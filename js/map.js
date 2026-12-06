@@ -415,7 +415,7 @@ window.openPayoutScreen = () => {
       <div class="payout-actions">
         <button class="purple" style="padding:14px;font-size:14px;" onclick="openShopFromMap()">★ BOUTIQUE SHOP (NEW STOCK!)</button>
         ${p.bossCleared
-          ? `<button class="primary" style="padding:14px;font-size:14px;" onclick="enterNextSector()">★ ENTER SECTOR ${state.sector + 1} (NG+) →</button>`
+          ? `<button class="primary" style="padding:14px;font-size:14px;" onclick="enterNextSector()">★ ENTER SECTOR ${state.sector + 1} →</button>`
           : `<button class="primary" style="padding:14px;font-size:14px;" onclick="openMapScreen()">✦ RETURN TO METRO WEB →</button>`
         }
       </div>
@@ -541,7 +541,6 @@ function updateMapHUD() {
       `<span class="map-chip curse" title="${c.desc}">☠ ${c.short}</span>`
     ).join('');
     statsEl.innerHTML = `
-      ${state.sector > 1 ? `<span class="map-chip ngplus">NG+ SECTOR ${state.sector}</span>` : ''}
       <span class="map-chip">NODES: ${cleared}/${total}</span>
       <span class="map-chip">BAG: ${state.masterBag.length}</span>
       <span class="map-chip">HAND: ${getEffectiveHandSize()} · DISC: ${getEffectiveDiscards()}</span>

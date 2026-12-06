@@ -261,7 +261,7 @@ function renderShop() {
   const enh = state.shop.enh;
   const lp = state.lastPayout;
   const backBtnHtml = state.map?.bossCleared
-    ? `<button class="primary" style="padding:11px 22px;font-size:14px;" onclick="enterNextSector()">★ Sector ${state.sector + 1} (NG+) →</button>`
+    ? `<button class="primary" style="padding:11px 22px;font-size:14px;" onclick="enterNextSector()">★ Sector ${state.sector + 1} →</button>`
     : `<button class="primary" style="padding:11px 22px;font-size:14px;" onclick="openMapScreen()">← Metro Web</button>`;
   modal.innerHTML = `
     <div class="shop-top-header">
