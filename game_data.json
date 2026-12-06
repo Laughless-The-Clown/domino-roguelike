@@ -656,7 +656,7 @@
       "name": "Bounce",
       "cost": 5,
       "reflectsAtArmEnd": true,
-      "description": "At an Arm End, reflects the wave back 1 Ring to re-score the parent tile."
+      "description": "At an Arm End, reflects the wave back 1 Step to re-score the parent tile."
     },
     {
       "id": "wild_pip",
@@ -817,7 +817,7 @@
     {
       "id": "bottleneck",
       "name": "The Bottleneck",
-      "description": "Scoring wave stops completely after Ring 3."
+      "description": "Scoring wave stops completely after Step 3."
     },
     {
       "id": "tremor",
@@ -852,7 +852,7 @@
     {
       "id": "dampener",
       "name": "The Dampener",
-      "description": "Scoring wave loses -1 Mult per Ring past Ring 1."
+      "description": "Scoring wave loses -1 Mult per Step past Step 1."
     }
   ],
   "starterDecks": [

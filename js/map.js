@@ -229,7 +229,7 @@ function generateSectorMap(sector = 1) {
   // --- BOSS WING TEMPLATES ---
   const buildBossWing = (root, angle) => {
     const bossDef = BOSS_BLINDS[Math.floor(Math.random() * BOSS_BLINDS.length)]
-      || { id: 'bottleneck', name: 'The Bottleneck', desc: 'Wave stops after Ring 3.' };
+      || { id: 'bottleneck', name: 'The Bottleneck', desc: 'Wave stops after Step 3.' };
     const variant = Math.random();
     const entry = placeRel(root, angle, 128, 0, 'standard', 1);
     connect(root.id, entry.id);

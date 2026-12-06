@@ -37,7 +37,7 @@ async function fireWave() {
 
   while (frontier.length > 0) {
     if (state.activeBoss?.id === 'bottleneck' && ring > 3) {
-      addLog('The Bottleneck stops the wave after Ring 3!');
+      addLog('The Bottleneck stops the wave after Step 3!');
       break;
     }
     animState.activeRing = ring;
@@ -180,7 +180,7 @@ async function fireWave() {
   // Ring Depth Bonus
   if (maxRing > 0) {
     state.liveMult += maxRing * 100;
-    addLog(`Ring Depth (${maxRing}): +${maxRing} Mult`);
+    addLog(`Step Depth (${maxRing}): +${maxRing} Mult`);
   }
 
   // All-Fives Terminal Bonus

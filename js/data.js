@@ -98,8 +98,8 @@ function formatCoinTrigger(trig) {
   switch (trig.type) {
     case 'PIP_MATCH': return trig.pips.length === 1 && trig.pips[0] === 0 ? 'Blank (0)' : `${trig.pips.join(' or ')} pip`;
     case 'ARM_END': return 'Arm End';
-    case 'RING_MIN': return `Ring ${trig.minRing}+`;
-    case 'RING_RANGE': return `Ring ${trig.minRing}–${trig.maxRing}`;
+    case 'RING_MIN': return `Step ${trig.minRing}+`;
+    case 'RING_RANGE': return `Step ${trig.minRing}–${trig.maxRing}`;
     case 'DOUBLE': return 'Double';
     case 'PIP_PARITY': return trig.parity === 'odd' ? 'Odd pip' : 'Even pip (2–8)';
     case 'BENT_TILE': return '90° Bent Tile';
