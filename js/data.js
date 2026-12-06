@@ -6,6 +6,8 @@ let COIN_MODIFIERS = [];
 let ENHANCEMENTS = [];
 let PIP_TYPES = [];
 let VOUCHERS = [];
+let STAMP_CARD_CONFIG = { stampsRequired: 6 };
+let SHOP_GAMBLES = [];
 let BOSS_BLINDS = [];
 let SHOP_RULES = {
   allowDuplicateCoinsDefault: false,
@@ -161,6 +163,16 @@ async function loadGameData() {
   VOUCHERS = (GAME_DATA.vouchers || []).map(v => ({
     ...v,
     desc: v.effect || v.description || v.desc || ''
+  }));
+
+  STAMP_CARD_CONFIG = {
+    stampsRequired: 6,
+    ...(GAME_DATA.stampCard || {})
+  };
+
+  SHOP_GAMBLES = (GAME_DATA.shopGambles || []).map(g => ({
+    ...g,
+    desc: g.desc || g.description || ''
   }));
 
   // Keep Boss Blinds supported by current runtime rules

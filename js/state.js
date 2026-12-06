@@ -116,8 +116,9 @@ function startNewRun() {
     maxDiscards: rules.discardsPerRound ?? 2,
     interestCap: econ.interestCap ?? 5,
     rerollBaseCost: econ.rerollBaseCost ?? 4,
+    baseTilePip: Array.isArray(rules.baseTilePips) ? rules.baseTilePips[0] : 3,
     ownedVouchers: [],
-    anteVoucher: null,
+    stampCard: null,
     masterBag: createDeck(),
     coins: [cloneCoin(starterA), cloneCoin(starterB)],
     shop: null,
@@ -126,7 +127,7 @@ function startNewRun() {
     lastPayout: null,
     map: null
   };
-  rollAnteVoucher();
+  rollSectorStampCard();
   if (typeof resetTileCollectionState === 'function') resetTileCollectionState();
   state.map = generateSectorMap(1);
   refreshShopStock();
@@ -134,9 +135,64 @@ function startNewRun() {
   startNodeEncounter(state.map.nodes[0]);
 }
 
-function rollAnteVoucher() {
+function rollSectorStampCard() {
+  const needed = STAMP_CARD_CONFIG?.stampsRequired || 6;
   const avail = VOUCHERS.filter(v => !state.ownedVouchers.includes(v.id));
-  state.anteVoucher = avail.length > 0 ? { ...avail[Math.floor(Math.random() * avail.length)], sold: false } : null;
+  const reward = avail.length > 0 ? { ...avail[Math.floor(Math.random() * avail.length)] } : null;
+  state.stampCard = {
+    stamps: 0,
+    needed,
+    reward,
+    completed: !reward
+  };
+}
+
+function applyStampReward(reward) {
+  if (!reward || state.ownedVouchers.includes(reward.id)) return;
+  state.ownedVouchers.push(reward.id);
+  if (reward.id === 'deep_pockets') state.interestCap = 10;
+  if (reward.id === 'extra_hand') state.handSize = 8;
+  if (reward.id === 'loaded_table') {
+    state.rerollBaseCost = 2;
+    if (state.shop && state.shop.rerollCost > getEffectiveRerollBase()) {
+      state.shop.rerollCost = getEffectiveRerollBase();
+    }
+  }
+  if (reward.id === 'coin_purse') state.maxCoinSlots = Math.min(6, state.maxCoinSlots + 1);
+  if (reward.id === 'sleight_of_hand') state.maxDiscards += 1;
+}
+
+function awardStamp(count = 1) {
+  const card = state.stampCard;
+  if (!card || !card.reward || card.completed) {
+    return {
+      awarded: 0,
+      prevStamps: card ? card.stamps : 0,
+      newStamps: card ? card.stamps : 0,
+      needed: card ? card.needed : 6,
+      completedNow: false,
+      alreadyComplete: true,
+      reward: card?.reward || null
+    };
+  }
+  const prevStamps = card.stamps;
+  card.stamps = Math.min(card.needed, card.stamps + count);
+  const awarded = card.stamps - prevStamps;
+  let completedNow = false;
+  if (card.stamps >= card.needed && !card.completed) {
+    card.completed = true;
+    completedNow = true;
+    applyStampReward(card.reward);
+  }
+  return {
+    awarded,
+    prevStamps,
+    newStamps: card.stamps,
+    needed: card.needed,
+    completedNow,
+    alreadyComplete: false,
+    reward: card.reward
+  };
 }
 
 function getTargetScore(ante, blindIdx) {
@@ -187,29 +243,30 @@ function startNodeEncounter(node) {
   state.selectedHandUid = null;
   state.pendingModifier = null;
 
+  const bp = state.baseTilePip ?? 3;
   const pool = state.masterBag.map(t => ({ ...t }));
-  const baseIdx = pool.findIndex(t => t.pipA === 3 && t.pipB === 3);
-  const baseTile = baseIdx >= 0 ? pool.splice(baseIdx, 1)[0] : { uid: 999, pipA: 3, pipB: 3, enhancement: 'none' };
+  const baseIdx = pool.findIndex(t => t.pipA === bp && t.pipB === bp);
+  const baseTile = baseIdx >= 0 ? pool.splice(baseIdx, 1)[0] : { uid: 999, pipA: bp, pipB: bp, enhancement: 'none', pipType: 'none' };
   state.bag = shuffle(pool);
   state.discardPile = [];
   state.hand = [];
 
   const baseNode = {
-    id: 0, uid: baseTile.uid, pipA: 3, pipB: 3, isDouble: true, isBent: false,
+    id: 0, uid: baseTile.uid, pipA: bp, pipB: bp, isDouble: true, isBent: false,
     enhancement: baseTile.enhancement || 'none',
     pipType: baseTile.pipType || 'none',
-    cells: [{ x: 0, y: -1, pip: 3 }, { x: 0, y: 1, pip: 3 }],
+    cells: [{ x: 0, y: -1, pip: bp }, { x: 0, y: 1, pip: bp }],
     neighbors: [], ring: 0
   };
   state.boardNodes.push(baseNode);
-  occupyHalf(0, -1, 0, 3);
-  occupyHalf(0, 1, 0, 3);
+  occupyHalf(0, -1, 0, bp);
+  occupyHalf(0, 1, 0, bp);
 
   state.openSockets = [
-    { parentId: 0, x:  2, y:  0, dir: 0, reqPip: 3 },
-    { parentId: 0, x: -2, y:  0, dir: 2, reqPip: 3 },
-    { parentId: 0, x:  0, y: -3, dir: 1, reqPip: 3 },
-    { parentId: 0, x:  0, y:  3, dir: 3, reqPip: 3 }
+    { parentId: 0, x:  2, y:  0, dir: 0, reqPip: bp },
+    { parentId: 0, x: -2, y:  0, dir: 2, reqPip: bp },
+    { parentId: 0, x:  0, y: -3, dir: 1, reqPip: bp },
+    { parentId: 0, x:  0, y:  3, dir: 3, reqPip: bp }
   ];
 
   drawToHand(getEffectiveHandSize());
@@ -240,10 +297,19 @@ function drawToHand(targetSize) {
   }
 }
 
+function tileMatchesBasePip(t, bp) {
+  const [pA, pB] = getTilePips(t);
+  const isMath = t.pipType === 'math';
+  const mA = isMath && pA >= 0 && pA <= 5 ? '+' : null;
+  const mB = isMath && pB >= 2 ? '-' : null;
+  return pipsMatchWithMath(pA, bp, mA, null) || pipsMatchWithMath(pB, bp, mB, null);
+}
+
 function ensureOpeningHandPlayable() {
-  const hasMatch = state.hand.some(t => t.pipA === 3 || t.pipB === 3 || t.enhancement === 'wild_pip');
+  const bp = state.baseTilePip ?? 3;
+  const hasMatch = state.hand.some(t => tileMatchesBasePip(t, bp));
   if (hasMatch) return;
-  const bagIdx = state.bag.findIndex(t => t.pipA === 3 || t.pipB === 3 || t.enhancement === 'wild_pip');
+  const bagIdx = state.bag.findIndex(t => tileMatchesBasePip(t, bp));
   if (bagIdx >= 0 && state.hand.length > 0) {
     const swapOut = state.hand[0];
     state.hand[0] = state.bag[bagIdx];

@@ -16,10 +16,10 @@ const ANOMALY_DEFS = [
 ];
 
 const TREASURE_DEFS = {
-  sanctuary:  { id: 'sanctuary',  icon: '✦', name: 'Sanctuary Decurse', desc: 'Cleanse 1 active Curse (or +$12 if uncursed)!' },
-  vault_slot: { id: 'vault_slot', icon: '★', name: 'Coin Vault',        desc: '+1 Coin Slot (up to 6) + $8!' },
-  vault_coin: { id: 'vault_coin', icon: '🪙', name: 'Mint Vault',        desc: 'Free Rare Pre-Modified Coin (or +$12 if full)!' },
-  forge:      { id: 'forge',      icon: '⚒', name: 'Master Forge',      desc: 'Choose up to 2 tiles to forge in your bag + $6!' }
+  sanctuary:   { id: 'sanctuary',   icon: '✦', name: 'Sanctuary Decurse', desc: 'Cleanse 1 active Curse (or +$12 if uncursed)!' },
+  stamp_vault: { id: 'stamp_vault', icon: '★', name: 'Stamp Vault',       desc: '+1 Free Stamp on your Sector Stamp Card + $6 (or +$12 if card is full)!' },
+  vault_coin:  { id: 'vault_coin',  icon: '🪙', name: 'Mint Vault',        desc: 'Free Rare Pre-Modified Coin (or +$12 if full)!' },
+  forge:       { id: 'forge',       icon: '⚒', name: 'Master Forge',      desc: 'Choose up to 2 tiles to forge in your bag + $6!' }
 };
 
 let mapCam = { x: 0, y: 0, zoom: 1, dragging: false, lastX: 0, lastY: 0, moved: false };
@@ -68,7 +68,7 @@ function generateSectorMap(sector = 1) {
 
   const pickCurse = () => ({ ...CURSE_DEFS[Math.floor(Math.random() * CURSE_DEFS.length)] });
   const pickAnomaly = () => ({ ...ANOMALY_DEFS[Math.floor(Math.random() * ANOMALY_DEFS.length)] });
-  const treasurePool = shuffle(['vault_coin', 'sanctuary', 'forge', 'vault_slot', 'vault_coin', 'sanctuary']);
+  const treasurePool = shuffle(['stamp_vault', 'vault_coin', 'sanctuary', 'forge', 'stamp_vault', 'sanctuary']);
   let treasureCursor = 0;
   const nextTreasure = () => TREASURE_DEFS[treasurePool[treasureCursor++ % treasurePool.length]];
 
@@ -418,11 +418,20 @@ function applyTreasureReward(treasure) {
     state.money += 12;
     return 'Uncursed Blessing: +$12!';
   }
-  if (treasure.id === 'vault_slot') {
-    const gainedSlot = state.maxCoinSlots < 6;
-    if (gainedSlot) state.maxCoinSlots++;
-    state.money += 8;
-    return gainedSlot ? '+1 Coin Slot & +$8!' : 'Max Slots Bonus: +$8!';
+  if (treasure.id === 'stamp_vault') {
+    const res = awardStamp(1);
+    if (res.awarded > 0) {
+      state.money += 6;
+      if (res.completedNow && res.reward) {
+        return {
+          text: `+1 Free Stamp (${res.newStamps}/${res.needed}) & +$6!`,
+          stampCompletedReward: res.reward
+        };
+      }
+      return `+1 Free Stamp (${res.newStamps}/${res.needed} toward ${res.reward?.name || 'Prize'}) & +$6!`;
+    }
+    state.money += 12;
+    return 'Stamp Card Full Bonus: +$12!';
   }
   if (treasure.id === 'vault_coin') {
     if (state.coins.length < state.maxCoinSlots) {
@@ -488,12 +497,20 @@ function resolveNodeVictory() {
   for (const lp of state.map.loops) {
     if (!lp.claimed && lp.nodeIds.every(id => state.map.nodes[id].conquered)) {
       lp.claimed = true;
-      const msg = applyTreasureReward(lp.treasure);
+      const result = applyTreasureReward(lp.treasure);
+      const msg = typeof result === 'string' ? result : result.text;
       unlockedRewards.push({
         title: `${lp.treasure.icon} LOOP TREASURE: ${lp.treasure.name.toUpperCase()}`,
         detail: msg,
         isForge: lp.treasure.id === 'forge'
       });
+      if (result && typeof result === 'object' && result.stampCompletedReward) {
+        const sr = result.stampCompletedReward;
+        unlockedRewards.push({
+          title: `★ STAMP CARD COMPLETE: ${sr.name.toUpperCase()}! ★`,
+          detail: sr.desc
+        });
+      }
     }
   }
 
@@ -669,7 +686,7 @@ window.openPayoutScreen = (skipTally = false) => {
 window.enterNextSector = () => {
   state.sector++;
   state.map = generateSectorMap(state.sector);
-  rollAnteVoucher();
+  rollSectorStampCard();
   selectedMapNodeId = 0;
   mapCam = { x: 0, y: 0, zoom: 1, dragging: false, lastX: 0, lastY: 0, moved: false };
   openMapScreen();
@@ -722,10 +739,20 @@ function updateMapHUD() {
     const curseHtml = state.curses.map(c =>
       `<span class="map-chip curse" title="${c.desc}">☠ ${c.short}</span>`
     ).join('');
+    const sc = state.stampCard;
+    const stampChipHtml = sc && sc.reward
+      ? `<span class="map-chip" style="border-color:${sc.completed ? '#c6ff00' : '#ffd400'};color:${sc.completed ? '#c6ff00' : '#ffe24a'};" title="${sc.reward.name}: ${sc.reward.desc}">★ STAMPS ${sc.stamps}/${sc.needed}${sc.completed ? ' ✓' : ` · ${sc.reward.name}`}</span>`
+      : '';
+    const bp = state.baseTilePip ?? 3;
+    const baseChipHtml = bp !== 3
+      ? `<span class="map-chip" style="border-color:#00e5ff;color:#6ae2ff;">BASE: ${bp}-${bp}</span>`
+      : '';
     statsEl.innerHTML = `
       <span class="map-chip">NODES: ${cleared}/${total}</span>
       <span class="map-chip">BAG: ${state.masterBag.length}</span>
       <span class="map-chip">HAND: ${getEffectiveHandSize()} · DISC: ${getEffectiveDiscards()}</span>
+      ${baseChipHtml}
+      ${stampChipHtml}
       ${curseHtml}
     `;
   }

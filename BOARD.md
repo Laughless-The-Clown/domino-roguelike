@@ -29,6 +29,7 @@
 | Prototype v1.2 (Model A + Shop) | Gemini | `[DONE]` | Delivered in Drive (`index_v1.2.html` -> rename to `index.html`) |
 | 24-Coin Expansion, Tails Modifiers & No-Duplicate Rules (`game_data.json` + `GDD.md`) | Gemini | `[DONE]` | Merged from `gemini/coin-expansion-and-no-dupes` into `main` |
 | Wire `index.html` to `game_data.json` + Split Monolith for `gemini-mirror` | Antigravity | `[DONE]` | Split into 11 modular CSS/JS files (all ≤ 31 KB), bound runtime to `game_data.json`, wired all 24 Coins + 8 Modifiers + No-Duplicate Shop + `Double Mint`, verified live with 0 console errors |
+| Per-Sector Stamp Card & 50/50 Shop Gambles | Antigravity | `[DONE]` | [Antigravity \| 2026-12-06] Replaced Balatro-style Vouchers with a 6-stamp per-sector Stamp Card (`js/gamble.js`), 10 node-refreshing 50/50 shop gambles ($6–$10 money sink incl. Double or Nothing 10/50/100%, Wild Pip Roulette w/ Back Out replacing `wild_pip` kit, Clone or Shatter, Anchor Shift base tile, etc.), and Stamp Vault (+1 free stamp) Loop Treasures |
 | Starter Decks & Mobile Touch Controls | Unassigned | `[OPEN]` | Next gameplay milestone after `game_data.json` wiring is live |
 
 ---

@@ -375,36 +375,241 @@
   }
   .pack-desc { font-size: 12px; font-weight: 800; color: rgba(255,255,255,0.96); text-shadow: 1px 1px 0 rgba(0,0,0,0.58); line-height: 1.25; }
 
-  /* 4. Right Column: Borderless Perforated VIP Voucher Ticket + Skewed Arcade Services */
+  /* 4. Right Column: Sector Stamp Card + 50/50 Shop Gamble Ticket + Skewed Arcade Services */
   .shop-services-col {
-    display: flex; flex-direction: column; justify-content: space-between; gap: 14px;
+    display: flex; flex-direction: column; justify-content: space-between; gap: 10px;
   }
-  .vip-ticket {
+  .stamp-gamble-panel {
+    flex: 1;
+    display: flex; flex-direction: column; gap: 8px;
+  }
+  .stamp-card-strip {
+    position: relative; isolation: isolate;
+    padding: 9px 13px 10px;
+    border-radius: 10px;
+    background:
+      var(--ht-diag-dots) 100% 0% / 140px 140px no-repeat,
+      linear-gradient(135deg, #102044 0%, #1c104a 60%, #3a0c58 100%);
+    box-shadow: 6px 7px 0 #000000;
+    transform: rotate(-1.1deg);
+    display: flex; flex-direction: column; gap: 5px;
+  }
+  .stamp-card-strip.is-complete {
+    background:
+      var(--ht-ring-burst) 100% 0% / 150px 150px no-repeat,
+      linear-gradient(135deg, #1b5e20 0%, #0d7a5f 60%, #006064 100%);
+  }
+  .stamp-strip-top {
+    display: flex; justify-content: space-between; align-items: center; gap: 8px;
+  }
+  .stamp-kicker {
+    font-size: 9.5px; font-weight: 900; letter-spacing: 0.1em; color: #ffe24a;
+    text-transform: uppercase;
+  }
+  .stamp-count-pill {
+    font-size: 10px; font-weight: 900; padding: 2px 8px; border-radius: 999px;
+    background: #c6ff00; color: #080b12; box-shadow: 2px 2px 0 #000;
+    transform: skewX(-8deg); white-space: nowrap;
+  }
+  .stamp-prize-row {
+    display: flex; align-items: baseline; gap: 6px; flex-wrap: wrap;
+    line-height: 1.15;
+  }
+  .stamp-prize-name {
+    font-size: 13px; font-weight: 900; color: #ffffff;
+    text-shadow: 1.5px 1.5px 0 #000; white-space: nowrap;
+  }
+  .stamp-prize-desc {
+    font-size: 10.5px; font-weight: 700; color: rgba(255, 255, 255, 0.88);
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%;
+  }
+  .stamp-holes-row {
+    display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px;
+    margin-top: 2px;
+  }
+  .stamp-hole {
+    height: 24px; border-radius: 50%;
+    border: 2px dashed rgba(255, 255, 255, 0.4);
+    background: rgba(6, 10, 22, 0.55);
+    color: rgba(255, 255, 255, 0.5);
+    font-size: 10px; font-weight: 900;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .stamp-hole.is-stamped {
+    border: 2px solid #080b12;
+    background: linear-gradient(160deg, #fff056 0%, #c6ff00 100%);
+    color: #080b12;
+    font-size: 13px;
+    box-shadow: 2px 2px 0 #000000;
+  }
+  .stamp-holes-row.big { gap: 12px; max-width: 340px; margin: 6px auto 2px; width: 100%; }
+  .stamp-holes-row.big .stamp-hole { height: 42px; font-size: 14px; }
+  .stamp-holes-row.big .stamp-hole.is-stamped { font-size: 22px; box-shadow: 3px 4px 0 #000000; }
+  .stamp-hole.just-punched {
+    animation: stampPunch 0.55s cubic-bezier(0.22, 1.55, 0.36, 1) forwards;
+  }
+  @keyframes stampPunch {
+    0%   { transform: scale(2.4) rotate(-22deg); opacity: 0; }
+    65%  { transform: scale(0.88) rotate(5deg); opacity: 1; }
+    100% { transform: scale(1) rotate(0deg); opacity: 1; }
+  }
+
+  .gamble-ticket {
     flex: 1; position: relative; isolation: isolate;
     border: none; outline: none; background: transparent;
-    padding: 14px 20px;
-    display: flex; flex-direction: column; justify-content: space-between; gap: 6px;
-    transform: rotate(2.1deg) translateY(-4px);
-    filter: drop-shadow(8px 10px 0 #000000);
+    padding: 11px 16px 10px;
+    display: flex; flex-direction: column; justify-content: space-between; gap: 4px;
+    transform: rotate(1.6deg);
+    filter: drop-shadow(7px 9px 0 #000000);
     transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), filter 0.2s;
   }
-  .vip-ticket::before {
+  .gamble-ticket::before {
     content: ''; position: absolute; inset: 0; z-index: -1;
     border-radius: 12px;
     background:
-      var(--ht-sq-corner-tl) 0% 0% / 170px 170px no-repeat,
-      var(--ht-diamond) 105% 105% / 160px 160px no-repeat,
+      var(--ht-sq-corner-tl) 0% 0% / 150px 150px no-repeat,
+      var(--ht-diamond) 105% 105% / 140px 140px no-repeat,
       repeating-linear-gradient(-45deg, rgba(255,255,255,0.11) 0 10px, transparent 10px 20px),
       linear-gradient(135deg, #ff2468 0%, #e6004c 58%, #a60048 100%);
     -webkit-mask:
-      radial-gradient(circle 10px at 0% 50%, transparent 98%, #000 100%) left center / 52% 100% no-repeat,
-      radial-gradient(circle 10px at 100% 50%, transparent 98%, #000 100%) right center / 52% 100% no-repeat;
+      radial-gradient(circle 9px at 0% 50%, transparent 98%, #000 100%) left center / 52% 100% no-repeat,
+      radial-gradient(circle 9px at 100% 50%, transparent 98%, #000 100%) right center / 52% 100% no-repeat;
     mask:
-      radial-gradient(circle 10px at 0% 50%, transparent 98%, #000 100%) left center / 52% 100% no-repeat,
-      radial-gradient(circle 10px at 100% 50%, transparent 98%, #000 100%) right center / 52% 100% no-repeat;
+      radial-gradient(circle 9px at 0% 50%, transparent 98%, #000 100%) left center / 52% 100% no-repeat,
+      radial-gradient(circle 9px at 100% 50%, transparent 98%, #000 100%) right center / 52% 100% no-repeat;
   }
-  .vip-ticket:hover:not(.is-sold) { transform: translateY(-8px) rotate(0deg) scale(1.04); z-index: 6; }
-  .vip-ticket.is-sold { opacity: 0.42; filter: grayscale(0.75); }
+  .gamble-ticket:hover:not(.is-sold) { transform: translateY(-6px) rotate(0deg) scale(1.03); z-index: 6; }
+  .gamble-ticket.is-sold { opacity: 0.45; filter: grayscale(0.75); }
+  .gamble-kicker {
+    font-size: 9.5px; font-weight: 900; letter-spacing: 0.1em; color: #ffe24a;
+    text-transform: uppercase; text-shadow: 1.5px 1.5px 0 #080b12;
+  }
+  .gamble-title {
+    font-size: 16px; font-weight: 900; color: #fff; text-shadow: 2px 2px 0 #080b12;
+    line-height: 1.1;
+  }
+  .gamble-desc {
+    font-size: 11px; font-weight: 800; color: #ffe5ee; line-height: 1.24;
+  }
+
+  /* Interactive Gamble Screens (Stake Picker & Result Reveal) */
+  .gamble-prompt-sub {
+    font-size: 14.5px; font-weight: 800; color: #ffffff;
+    text-shadow: 1.5px 1.5px 0 #000000;
+    text-align: center; max-width: 760px; margin: 0 auto;
+  }
+  .don-stake-grid {
+    display: grid; grid-template-columns: repeat(3, minmax(210px, 260px)); gap: 22px;
+  }
+  .don-stake-card {
+    position: relative; isolation: isolate;
+    padding: 20px 18px;
+    display: flex; flex-direction: column; align-items: center; gap: 10px;
+    cursor: pointer;
+    filter: drop-shadow(8px 10px 0 #000000);
+    transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  .don-stake-card::before {
+    content: ''; position: absolute; inset: 0; z-index: -1; border-radius: 10px;
+    clip-path: polygon(3% 0%, 100% 3%, 97% 100%, 0% 97%);
+  }
+  .don-stake-card.pct-10 { transform: rotate(-2deg); }
+  .don-stake-card.pct-10::before {
+    background: var(--ht-diag-dots) 100% 0% / 160px 160px no-repeat, linear-gradient(150deg, #00e5ff 0%, #0077ff 100%);
+  }
+  .don-stake-card.pct-50 { transform: rotate(1.4deg) translateY(-6px); }
+  .don-stake-card.pct-50::before {
+    background: var(--ht-ring-burst) 100% 0% / 160px 160px no-repeat, linear-gradient(150deg, #ffd41f 0%, #ff7300 100%);
+  }
+  .don-stake-card.pct-100 { transform: rotate(-1.4deg); }
+  .don-stake-card.pct-100::before {
+    background: var(--ht-diamond) 100% 100% / 160px 160px no-repeat, linear-gradient(150deg, #ff2468 0%, #9b1dff 100%);
+  }
+  .don-stake-card:hover { transform: translateY(-10px) rotate(0deg) scale(1.05); z-index: 6; }
+  .don-pct {
+    font-size: 40px; font-weight: 900; color: #ffffff;
+    text-shadow: 3px 4px 0 #000000; transform: skewX(-8deg); line-height: 1;
+  }
+  .don-amt {
+    font-size: 13px; font-weight: 900; color: #080b12; background: #c6ff00;
+    padding: 3px 12px; border-radius: 999px; box-shadow: 3px 3px 0 #000;
+    transform: skewX(-8deg);
+  }
+  .don-odds { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; }
+
+  .gamble-result-card {
+    position: relative; isolation: isolate;
+    width: 100%; max-width: 580px;
+    padding: 24px 28px;
+    display: flex; flex-direction: column; align-items: center; text-align: center; gap: 12px;
+    filter: drop-shadow(10px 12px 0 #000000);
+    animation: shopReveal 0.28s cubic-bezier(0.22, 1.35, 0.36, 1);
+  }
+  .gamble-result-card::before {
+    content: ''; position: absolute; inset: 0; z-index: -1; border-radius: 12px;
+    clip-path: polygon(1.5% 0%, 100% 2%, 98.5% 100%, 0% 98%);
+    background:
+      var(--ht-ring-burst) 100% 0% / 220px 220px no-repeat,
+      var(--ht-sq-corner) 0% 100% / 180px 180px no-repeat,
+      linear-gradient(150deg, #0b2452 0%, #141942 60%, #240c44 100%);
+  }
+  .gamble-result-card.tone-win::before {
+    background:
+      var(--ht-ring-burst) 100% 0% / 220px 220px no-repeat,
+      var(--ht-sq-corner) 0% 100% / 180px 180px no-repeat,
+      linear-gradient(150deg, #0077b6 0%, #0058a3 55%, #19266e 100%);
+  }
+  .gamble-result-card.tone-loss::before {
+    background:
+      var(--ht-diamond) 100% 100% / 220px 220px no-repeat,
+      var(--ht-diag-dots) 0% 0% / 180px 180px no-repeat,
+      linear-gradient(150deg, #7c0c38 0%, #4b0d3a 60%, #240826 100%);
+  }
+  .gamble-result-card.tone-wild::before {
+    background:
+      var(--ht-ring-burst) 100% 0% / 220px 220px no-repeat,
+      var(--ht-diag-dots) 0% 100% / 180px 180px no-repeat,
+      linear-gradient(150deg, #6d28d9 0%, #4c1d95 60%, #1e1b4b 100%);
+  }
+  .gamble-result-badge {
+    font-size: 14px; font-weight: 900; letter-spacing: 0.08em; text-transform: uppercase;
+    padding: 5px 18px; border-radius: 999px;
+    background: #c6ff00; color: #080b12; box-shadow: 4px 4px 0 #000000;
+    transform: skewX(-10deg);
+  }
+  .gamble-result-card.tone-loss .gamble-result-badge {
+    background: #ff245b; color: #ffffff;
+  }
+  .gamble-result-card.tone-wild .gamble-result-badge {
+    background: linear-gradient(90deg, #ffe24a, #c77dff); color: #080b12;
+  }
+  .gamble-result-tile.is-shattered {
+    opacity: 0.45; filter: grayscale(0.85) contrast(1.1);
+    transform: rotate(-10deg) scale(0.92);
+  }
+  .gamble-result-headline {
+    font-size: 22px; font-weight: 900; color: #ffffff; text-shadow: 2.5px 2.5px 0 #000000;
+  }
+  .gamble-result-detail {
+    font-size: 13.5px; font-weight: 800; color: rgba(255, 255, 255, 0.92); max-width: 460px; line-height: 1.35;
+  }
+  .gamble-result-stamp-box {
+    width: 100%; padding: 12px 16px; border-radius: 10px;
+    background: rgba(6, 10, 24, 0.58);
+    display: flex; flex-direction: column; gap: 6px;
+  }
+  .gamble-result-stamp-box.is-completed-now {
+    background: linear-gradient(135deg, rgba(198, 255, 0, 0.24), rgba(255, 212, 0, 0.24));
+    box-shadow: 0 0 0 2px #c6ff00;
+  }
+  .stamp-progress-note {
+    font-size: 12px; font-weight: 800; color: #ffe24a;
+  }
+  .stamp-unlock-banner {
+    font-size: 13.5px; font-weight: 900; color: #080b12;
+    background: linear-gradient(90deg, #ffe24a, #c6ff00);
+    padding: 7px 12px; border-radius: 8px; box-shadow: 3px 3px 0 #000;
+  }
 
   .arcade-service-row {
     display: grid; grid-template-columns: 1fr 1fr; gap: 12px;

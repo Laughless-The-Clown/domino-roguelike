@@ -59,6 +59,10 @@ function showTileTooltip(tile, anchorEl) {
     : null;
 
   const highNotes = [];
+  const [dispA, dispB] = getTilePips(tile);
+  if (dispA === -1 || dispB === -1) {
+    highNotes.push({ tag: 'WILD HALF', desc: 'Wild (★) half matches any pip on the board.' });
+  }
   if (tile.pipA === 7 && tile.pipB === 7) {
     highNotes.push({ tag: 'DOUBLE-7 PRISM', desc: '14 Base Pips · Prism Double · connects to 6, 7, or ★.' });
   } else {
@@ -75,7 +79,6 @@ function showTileTooltip(tile, anchorEl) {
   const title = parts.length ? parts.join(' + ') : highNotes[0].tag;
   const badge = (enhDef && pipDef) ? 'STACKED' : pipDef ? 'PIP TYPE' : enhDef ? 'ENHANCED' : 'SPECIAL PIP';
 
-  const [dispA, dispB] = getTilePips(tile);
   tt.innerHTML = `
     <div class="tt-head">
       <span class="tt-name">${dispA === -1 ? '★' : dispA}-${dispB === -1 ? '★' : dispB} · ${title}</span>
@@ -279,6 +282,7 @@ function createHandTileDOM(tile, interactive = true) {
   const dark = tile.enhancement === 'obsidian';
   const pipBadges = { gilded: '✦ GOLD', rainbow: '🌈', iron: '■ IRON', vampire: '🩸 VAMP', clover: '♣ CLOVER', math: '+/−' };
   const tagParts = [];
+  if (pA === -1 || pB === -1) tagParts.push('★ WILD');
   if (tile.enhancement && tile.enhancement !== 'none') tagParts.push(tile.enhancement.replace('_', ' ').toUpperCase());
   if (pipType !== 'none') tagParts.push(pipBadges[pipType] || pipType.toUpperCase());
   const tag = tagParts.length ? `<div class="enh-tag">${tagParts.join(' · ')}</div>` : '';

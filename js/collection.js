@@ -84,13 +84,14 @@ function getCollectionTileStats(tile) {
   const lo = Math.min(valA, valB);
   const hi = Math.max(valA, valB);
   const isPhysicalDouble = pA === pB && pA >= 0;
+  const hasWild = pA === -1 || pB === -1;
   const hasHighPip = pA >= 7 || pB >= 7;
   const isCrown9 = pA === 9 || pB === 9;
   const countsAsDouble = isPhysicalDouble || isCrown9;
   const hasEnh = !!tile.enhancement && tile.enhancement !== 'none';
   const hasPip = !!tile.pipType && tile.pipType !== 'none';
-  const modScore = (hasEnh ? 2 : 0) + (hasPip ? 2 : 0) + (hasHighPip ? 1 : 0) + (countsAsDouble ? 0.5 : 0);
-  return { pA, pB, valA, valB, sum, sortSum, lo, hi, isPhysicalDouble, hasHighPip, isCrown9, countsAsDouble, hasEnh, hasPip, modScore };
+  const modScore = (hasWild ? 2.5 : 0) + (hasEnh ? 2 : 0) + (hasPip ? 2 : 0) + (hasHighPip ? 1 : 0) + (countsAsDouble ? 0.5 : 0);
+  return { pA, pB, valA, valB, sum, sortSum, lo, hi, isPhysicalDouble, hasWild, hasHighPip, isCrown9, countsAsDouble, hasEnh, hasPip, modScore };
 }
 
 function getFilteredSortedCollection(sourceBag) {
@@ -105,7 +106,7 @@ function getFilteredSortedCollection(sourceBag) {
       case 'enhanced': return s.hasEnh;
       case 'painted':  return s.hasPip;
       case 'high':     return s.hasHighPip;
-      case 'standard': return !s.hasEnh && !s.hasPip && !s.hasHighPip;
+      case 'standard': return !s.hasEnh && !s.hasPip && !s.hasHighPip && !s.hasWild;
       default:         return true;
     }
   });

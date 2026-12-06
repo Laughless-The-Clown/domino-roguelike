@@ -42,6 +42,7 @@ function refreshShopStock() {
     payout: state.lastPayout || { clearPay: 0, earlyPay: 0, interest: 0, totalPay: 0 },
     rerollCost: getEffectiveRerollBase(),
     chiselUsed: false,
+    gamble: rollShopGamble(),
     activeModalView: null
   };
   rollMainStock();
@@ -103,7 +104,7 @@ function rollGrabBags() {
 
 function generateGrabBagTiles(bag) {
   const out = [];
-  const enhIds = ['none', 'crystal', 'obsidian', 'bounce', 'wild_pip', 'charged', 'phantom'];
+  const enhIds = ['none', 'crystal', 'obsidian', 'bounce', 'charged', 'phantom'];
   const pipIds = ['gilded', 'rainbow', 'iron', 'vampire', 'clover', 'math'];
   for (let i = 0; i < bag.choices; i++) {
     let pipA, pipB, enh, pipType;
@@ -132,6 +133,10 @@ function renderShop() {
   const p = state.shop.payout;
   const view = state.shop.activeModalView;
 
+  if (view && typeof renderGambleModalView === 'function' && renderGambleModalView(modal, view)) {
+    return;
+  }
+
   if (view && view.type === 'pick_enh') {
     modal.innerHTML = `
       <div class="shop-top-header">
@@ -151,7 +156,7 @@ function renderShop() {
       wrap.appendChild(createHandTileDOM(t, false));
       const meta = document.createElement('div');
       meta.className = 'draft-meta';
-      meta.textContent = `${t.pipA}-${t.pipB}`;
+      meta.textContent = formatTileFace(t);
       wrap.appendChild(meta);
       wrap.addEventListener('mouseenter', () => showTileTooltip(t, wrap));
       wrap.addEventListener('mouseleave', hideCoinTooltip);
@@ -189,7 +194,7 @@ function renderShop() {
       wrap.appendChild(createHandTileDOM(t, false));
       const meta = document.createElement('div');
       meta.className = 'draft-meta';
-      meta.textContent = `Shatter ${t.pipA}-${t.pipB}`;
+      meta.textContent = `Shatter ${formatTileFace(t)}`;
       wrap.appendChild(meta);
       wrap.addEventListener('mouseenter', () => showTileTooltip(t, wrap));
       wrap.addEventListener('mouseleave', hideCoinTooltip);
@@ -281,10 +286,10 @@ function renderShop() {
     return;
   }
 
-  const v = state.anteVoucher;
   const mod = state.shop.mod;
   const enh = state.shop.enh;
   const lp = state.lastPayout;
+  const bp = state.baseTilePip ?? 3;
   const backBtnHtml = state.map?.bossCleared
     ? `<button class="primary" style="padding:11px 22px;font-size:14px;" onclick="enterNextSector()">★ Sector ${state.sector + 1} →</button>`
     : `<button class="primary" style="padding:11px 22px;font-size:14px;" onclick="openMapScreen()">← Metro Web</button>`;
@@ -296,6 +301,7 @@ function renderShop() {
           ${lp ? `<span class="pay-chip total">LAST CLEAR +$${lp.totalPay}</span>` : ''}
           <span class="pay-chip">BAG: ${state.masterBag.length}</span>
           <span class="pay-chip">HAND: ${getEffectiveHandSize()} · DISC: ${getEffectiveDiscards()}</span>
+          ${bp !== 3 ? `<span class="pay-chip" style="background:#009dff;color:#051324;">BASE: ${bp}-${bp}</span>` : ''}
           ${state.curses.length > 0 ? `<span class="pay-chip" style="border-color:#ff245b;color:#ff8aa6;">☠ ${state.curses.length} CURSE${state.curses.length > 1 ? 'S' : ''}</span>` : ''}
         </div>
       </div>
@@ -366,15 +372,7 @@ function renderShop() {
         }).join('')}
 
         <div class="shop-services-col">
-          ${v ? `
-            <div class="vip-ticket ${v.sold ? 'is-sold' : ''}">
-              <div class="price-sticker">${v.sold ? 'OWNED' : '$' + v.cost}</div>
-              <div style="font-size:10px;font-weight:900;letter-spacing:0.12em;color:#ffe24a;">★ ANTE VIP VOUCHER ★</div>
-              <div style="font-size:18px;font-weight:900;color:#fff;text-shadow:2px 2px 0 #080b12;">${v.name}</div>
-              <div style="font-size:12px;font-weight:700;color:#ffe2ec;line-height:1.25;">${v.desc}</div>
-              <button class="gold" style="width:100%;margin-top:4px;" ${v.sold || state.money < v.cost ? 'disabled' : ''} onclick="buyVoucher()">${v.sold ? 'Owned ✓' : 'Claim Voucher · $'+v.cost}</button>
-            </div>
-          ` : `<div class="vip-ticket is-sold"><div style="font-size:16px;font-weight:900;">ALL VOUCHERS OWNED ★</div></div>`}
+          ${renderShopStampGamblePanel()}
 
           <div class="arcade-service-row">
             <button class="arcade-btn reroll" ${state.money < state.shop.rerollCost ? 'disabled' : ''} onclick="rerollShop()">
@@ -395,7 +393,7 @@ function renderShop() {
   if (previewEl) {
     const sampleTile = enh.kind === 'pipType'
       ? { uid: -1, pipA: 5, pipB: 6, enhancement: 'none', pipType: enh.id }
-      : { uid: -1, pipA: 5, pipB: enh.id === 'wild_pip' ? -1 : 6, enhancement: enh.id, pipType: 'none' };
+      : { uid: -1, pipA: 5, pipB: 6, enhancement: enh.id, pipType: 'none' };
     previewEl.appendChild(createHandTileDOM(sampleTile, false));
   }
   renderCoins();
@@ -545,7 +543,7 @@ window.openMasterForgeScreen = () => {
       const tags = [];
       if (t.enhancement && t.enhancement !== 'none') tags.push(t.enhancement.replace('_', ' '));
       if (t.pipType && t.pipType !== 'none') tags.push(`${t.pipType} pips`);
-      meta.innerHTML = `<strong>${t.pipA}-${t.pipB}</strong>${tags.length ? `<br>${tags.join(' + ')}` : ''}`;
+      meta.innerHTML = `<strong>${formatTileFace(t)}</strong>${tags.length ? `<br>${tags.join(' + ')}` : ''}`;
       wrap.appendChild(meta);
       wrap.addEventListener('mouseenter', () => showTileTooltip(t, wrap));
       wrap.addEventListener('mouseleave', hideCoinTooltip);
@@ -557,7 +555,7 @@ window.openMasterForgeScreen = () => {
           else real.enhancement = upg.id;
         }
         upg.status = 'applied';
-        upg.tileLabel = `${t.pipA}-${t.pipB}`;
+        upg.tileLabel = formatTileFace(t);
         AudioFX.bagOpen();
         openMasterForgeScreen();
       };
@@ -606,20 +604,6 @@ window.buyChisel = () => {
   renderShop(); updateScoreUI();
 };
 
-window.buyVoucher = () => {
-  const v = state.anteVoucher;
-  if (!v || v.sold || state.money < v.cost) return;
-  state.money -= v.cost;
-  v.sold = true;
-  state.ownedVouchers.push(v.id);
-  if (v.id === 'deep_pockets') state.interestCap = 10;
-  if (v.id === 'extra_hand') state.handSize = 8;
-  if (v.id === 'loaded_table') state.rerollBaseCost = 2;
-  if (v.id === 'coin_purse') state.maxCoinSlots = Math.min(6, state.maxCoinSlots + 1);
-  if (v.id === 'sleight_of_hand') state.maxDiscards += 1;
-  renderCoins(); renderShop(); updateScoreUI();
-};
-
 window.rerollShop = () => {
   if (state.money < state.shop.rerollCost) return;
   state.money -= state.shop.rerollCost;
@@ -633,7 +617,7 @@ window.advanceBlind = () => {
   if (state.blindIndex > 2) {
     state.blindIndex = 0;
     state.ante++;
-    rollAnteVoucher();
+    rollSectorStampCard();
   }
   startBlind();
 };

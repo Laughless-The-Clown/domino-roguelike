@@ -659,13 +659,6 @@
       "description": "At an Arm End, reflects the wave back 1 Step to re-score the parent tile."
     },
     {
-      "id": "wild_pip",
-      "name": "Wild-Pip",
-      "cost": 5,
-      "convertsPipBToWild": true,
-      "description": "Converts one half into a Wild (-1) matching any pip."
-    },
-    {
       "id": "charged",
       "name": "Charged",
       "cost": 5,
@@ -912,6 +905,101 @@
       "coinSlotDelta": -1,
       "ringDepthBonusPerRing": 0,
       "targetMultiplier": 1.0
+    }
+  ],
+  "stampCard": {
+    "stampsRequired": 6
+  },
+  "shopGambles": [
+    {
+      "id": "double_or_nothing",
+      "name": "Double or Nothing",
+      "icon": "🎲",
+      "cost": 6,
+      "mode": "pick_stake",
+      "tag": "CASH FLIP",
+      "desc": "Stake 10%, 50%, or 100% of your bank on a 50/50 flip to double it or lose it."
+    },
+    {
+      "id": "wild_pip_roulette",
+      "name": "Wild Pip Roulette",
+      "icon": "★",
+      "cost": 8,
+      "mode": "pick_wild",
+      "tag": "50/50 HALF",
+      "desc": "Inspect 5 tiles & pick 1: 50/50 which half turns Wild (★). Back out = no stamp!"
+    },
+    {
+      "id": "clone_or_shatter",
+      "name": "Clone or Shatter",
+      "icon": "⚔",
+      "cost": 8,
+      "mode": "pick_clone",
+      "tag": "DUPE / BREAK",
+      "desc": "Pick 1 of 5 tiles: 50% gain an exact copy, 50% shatter it forever."
+    },
+    {
+      "id": "anchor_shift",
+      "name": "Anchor Shift",
+      "icon": "⚓",
+      "cost": 7,
+      "mode": "instant",
+      "tag": "BASE TILE",
+      "desc": "50% your Starting Base Tile gains +1/+1 pips, 50% it loses -1/-1 pips."
+    },
+    {
+      "id": "high_low_double",
+      "name": "High-Low Double",
+      "icon": "❖",
+      "cost": 7,
+      "mode": "instant",
+      "tag": "MAKE DOUBLE",
+      "desc": "Random non-double tile becomes a Double: 50% matches higher pip, 50% lower pip."
+    },
+    {
+      "id": "pip_surge",
+      "name": "Pip Surge",
+      "icon": "⚡",
+      "cost": 7,
+      "mode": "instant",
+      "tag": "+2 / -2 PIPS",
+      "desc": "Random tile half: 50% gains +2 pips (up to 9!), 50% loses -2 pips (min 0)."
+    },
+    {
+      "id": "mint_or_crack",
+      "name": "Mint or Crack",
+      "icon": "🪙",
+      "cost": 9,
+      "mode": "instant",
+      "tag": "COIN MOD",
+      "desc": "Random owned Coin: 50% gains a strong Modifier, 50% turns Cracked (both sides, 25% shatter)."
+    },
+    {
+      "id": "quarry_gamble",
+      "name": "Quarry Gamble",
+      "icon": "💎",
+      "cost": 6,
+      "mode": "instant",
+      "tag": "BAG ADD",
+      "desc": "50% add a rare High-Pip (7/8/9) or Double-7 tile, 50% add a 0-0 Blank tile."
+    },
+    {
+      "id": "phantom_or_obsidian",
+      "name": "Phantom or Obsidian",
+      "icon": "👻",
+      "cost": 8,
+      "mode": "instant",
+      "tag": "TILE FORGE",
+      "desc": "Random tile: 50% becomes Phantom (free place!), 50% becomes Obsidian (+40 Pips/+4M, stops wave)."
+    },
+    {
+      "id": "curse_broker",
+      "name": "Curse Broker",
+      "icon": "☠",
+      "cost": 10,
+      "mode": "instant",
+      "tag": "HIGH STAKES",
+      "desc": "50% cleanse 1 Curse (or +$14 if uncursed), 50% take 1 Curse + $4 hush money."
     }
   ],
   "vouchers": [
