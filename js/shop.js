@@ -138,7 +138,7 @@ function renderShop() {
         <div class="shop-title">Apply ${view.enh.name}</div>
         <div class="bank-pill">$${state.money}</div>
       </div>
-      <div style="font-size:14px;color:var(--muted);text-align:center;">Pick 1 of these 5 tiles from your bag to permanently enhance (${view.enh.desc}):</div>
+      <div style="font-size:14px;color:var(--muted);text-align:center;">Pick 1 of these ${view.sample.length} tile${view.sample.length === 1 ? '' : 's'} from your bag to permanently ${view.enh.kind === 'pipType' ? 'paint' : 'enhance'} (${view.enh.desc}):</div>
       <div class="pack-reveal"><div class="pick-tiles" id="pick-row"></div></div>
     `;
     const row = document.getElementById('pick-row');
@@ -327,7 +327,7 @@ function renderShop() {
           <div id="shop-enh-preview" style="transform:scale(0.86);margin:-8px 0;"></div>
           <div class="cap-title">${enh.name}</div>
           <div class="cap-desc">${enh.desc}</div>
-          <button class="purple" style="width:100%;margin-top:2px;" ${enh.sold || state.money < enh.cost ? 'disabled' : ''} onclick="buyShopEnh()">${enh.sold ? 'Sold' : (enh.kind === 'pipType' ? 'Paint Pips' : 'Enhance Tile') + ' · $' + enh.cost}</button>
+          <button class="purple" style="width:100%;margin-top:2px;" ${enh.sold || state.money < enh.cost || getEligibleEnhTiles(enh).length === 0 ? 'disabled' : ''} onclick="buyShopEnh()">${enh.sold ? 'Sold' : getEligibleEnhTiles(enh).length === 0 ? 'All Tiles Match' : (enh.kind === 'pipType' ? 'Paint Pips' : 'Enhance Tile') + ' · $' + enh.cost}</button>
         </div>
       </div>
 
@@ -402,12 +402,21 @@ window.buyShopMod = () => {
   renderCoins(); renderShop(); updateScoreUI();
 };
 
+function getEligibleEnhTiles(enh) {
+  if (!enh) return [];
+  if (enh.kind === 'pipType') {
+    return state.masterBag.filter(t => (t.pipType || 'none') !== enh.id);
+  }
+  return state.masterBag.filter(t => (t.enhancement || 'none') !== enh.id);
+}
+
 window.buyShopEnh = () => {
   const e = state.shop.enh;
-  if (e.sold || state.money < e.cost) return;
+  const eligible = getEligibleEnhTiles(e);
+  if (e.sold || state.money < e.cost || eligible.length === 0) return;
   state.money -= e.cost;
   e.sold = true;
-  state.shop.activeModalView = { type: 'pick_enh', enh: e, sample: shuffle([...state.masterBag]).slice(0, 5) };
+  state.shop.activeModalView = { type: 'pick_enh', enh: e, sample: shuffle([...eligible]).slice(0, 5) };
   renderShop(); updateScoreUI();
 };
 
