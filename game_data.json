@@ -576,7 +576,7 @@
         "addMult": 300
       },
       "tails": {
-        "label": "Paint tile's pips Rainbow (if none)",
+        "label": "Paint tile's pips Rainbow this node (if none)",
         "paintPipType": "rainbow"
       }
     }

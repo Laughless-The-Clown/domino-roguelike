@@ -440,17 +440,15 @@ function applyCoinSideEffect(effect, coin, node, opts = {}) {
     state.liveMult += coin.storedMult;
   }
 
-  // Unicorn Coin: Permanently paint the triggering tile's pips Rainbow if it has no pip type!
+  // Unicorn Coin: Temporarily paint the triggering board tile's pips Rainbow for this node only (if it has no pip type)
   if (effect.paintPipType && node) {
     if (!node.pipType || node.pipType === 'none') {
       node.pipType = effect.paintPipType;
-      const real = state.masterBag.find(m => m.uid === node.uid);
-      if (real) real.pipType = effect.paintPipType;
       const cx = (node.cells[0].x + node.cells[1].x) / 2;
       const cy = (node.cells[0].y + node.cells[1].y) / 2;
       spawnVectorBurst(cx, cy, '#ff2ea6', 16, true);
       spawnPopup(node, '🦄 RAINBOW PIPS!', '#ff2ea6');
-      addLog(`Unicorn Coin painted ${node.pipA}-${node.pipB}'s pips Rainbow!`);
+      addLog(`Unicorn Coin painted ${node.pipA}-${node.pipB}'s pips Rainbow for this node!`);
     } else {
       state.livePips += 15;
       spawnPopup(node, '🦄 +15 PIPS', '#00e5ff');
