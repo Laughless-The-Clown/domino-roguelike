@@ -61,8 +61,9 @@ async function fireWave() {
     const nextFrontier = [];
     for (const id of frontier) {
       const node = state.boardNodes[id];
+      const pNode = parent.get(id) >= 0 ? state.boardNodes[parent.get(id)] : null;
       node.ring = ring;
-      await scoreTile(node, coinsUsedThisTurn);
+      await scoreTile(node, coinsUsedThisTurn, pNode);
 
       if (node.isDouble && state.activeBoss?.id !== 'monolith') {
         const dblAdd = state.activeAnomaly?.id === 'heavy_gravity' ? 400 : 200;
@@ -124,6 +125,18 @@ async function fireWave() {
 
       if (children === 0 && id !== 0) {
         armEndNodes.push(node);
+        // Iron Pips Arm-End Bonus (x1.35 Mult!)
+        if (node.pipType === 'iron') {
+          state.liveMult = Math.floor((state.liveMult * 135) / 100);
+          const icx = (node.cells[0].x + node.cells[1].x) / 2;
+          const icy = (node.cells[0].y + node.cells[1].y) / 2;
+          spawnEffectStamp('heavy_anvil', icx, icy, { color: '#94a3b8', life: 32 });
+          spawnBeamToElement(node, '#eq-mult', '#cbd5e1', 'comet');
+          spawnCollageShape('nested_star', node, { score: Math.max(55, Math.floor((state.livePips * state.liveMult) / 350)) });
+          triggerShake(8);
+          spawnPopup(node, '■ IRON ×1.35!', '#cbd5e1');
+          updateScoreUI();
+        }
         if (node.cells[1].pip === 8) {
           state.liveMult += 300;
           const hcx = (node.cells[0].x + node.cells[1].x) / 2;
@@ -235,7 +248,7 @@ async function fireWave() {
   }
 }
 
-async function scoreTile(node, usedSet) {
+async function scoreTile(node, usedSet, parentNode = null) {
   const p = (node.pipA > 0 ? node.pipA : 0) + (node.pipB > 0 ? node.pipB : 0);
   state.livePips += p;
   node.hitAnim = 1.0;
@@ -271,6 +284,15 @@ async function scoreTile(node, usedSet) {
       state.liveMult += 100;
       spawnBeamToElement(node, '#eq-mult', '#c6ff00', 'comet');
       spawnPopup(node, '🌈 +1M', '#c6ff00');
+    }
+  } else if (node.pipType === 'vampire' && parentNode) {
+    const vp = (parentNode.pipA > 0 ? parentNode.pipA : 0) + (parentNode.pipB > 0 ? parentNode.pipB : 0);
+    if (vp > 0) {
+      state.livePips += vp;
+      spawnBeamToElement(node, '#eq-pips', '#ff245b', 'comet');
+      spawnVectorBurst(cx, cy, '#ff245b', 10, false);
+      spawnCollageShape('bullseye', node, { score: Math.max(20, Math.floor((vp * state.liveMult) / 100)) });
+      spawnPopup(node, `🩸 +${vp}P`, '#ff245b');
     }
   }
 
@@ -467,6 +489,14 @@ async function flipCoin(coinIdx, node, usedSet, opts = {}) {
     const isHeads = forceTails ? false : (Math.random() < chance);
     triggerH = isHeads; triggerT = !isHeads;
     coin.lastFace = isHeads ? 'H' : 'T';
+  }
+
+  // Clover Pips (♣): 50% safe chance to trigger BOTH Heads & Tails!
+  if (node?.pipType === 'clover' && !(triggerH && triggerT) && Math.random() < 0.5) {
+    triggerH = true;
+    triggerT = true;
+    coin.lastFace = 'B';
+    spawnPopup(node, '♣ LUCKY BOTH!', '#00e699');
   }
 
   if (coin.modifier === 'gilded') {

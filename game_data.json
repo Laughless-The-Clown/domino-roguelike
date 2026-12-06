@@ -678,6 +678,13 @@
       "cost": 5,
       "triggersRandomCoin": true,
       "description": "Forces a random Coin in your loadout to flip immediately when hit."
+    },
+    {
+      "id": "phantom",
+      "name": "Phantom",
+      "cost": 5,
+      "freePlacement": true,
+      "description": "Free Placement: placing this tile does not cost one of your Placements this turn."
     }
   ],
   "pipTypes": [
@@ -695,6 +702,34 @@
       "connectedMultStep": 300,
       "soloMult": 100,
       "description": "Prismatic pips: +1 Mult solo, or builds +3/+6/+9 Mult per connected Rainbow tile scored! Stacks with tile types."
+    },
+    {
+      "id": "iron",
+      "name": "Iron Pips",
+      "cost": 5,
+      "armEndXMult": 135,
+      "description": "Square steel bolts: grants x1.35 Mult when this tile is an Arm End. Stacks with tile types."
+    },
+    {
+      "id": "vampire",
+      "name": "Vampire Pips",
+      "cost": 5,
+      "copyParentPips": true,
+      "description": "Crimson-ringed pips: copies its parent tile's pip value as Bonus Pips when scored. Stacks with tile types."
+    },
+    {
+      "id": "clover",
+      "name": "Clover Pips",
+      "cost": 5,
+      "luckyBothChance": 0.5,
+      "description": "Emerald ♣ pips: any Coin triggered by this tile has a 50% chance to trigger BOTH Heads & Tails safely!"
+    },
+    {
+      "id": "math",
+      "name": "Math Pips",
+      "cost": 4,
+      "plusMinusMatching": true,
+      "description": "+ / − pips: Top half (≤5) also connects to +1; bottom half (≥2) also connects to −1!"
     }
   ],
   "specialTiles": [

@@ -426,8 +426,8 @@ function applyTreasureReward(treasure) {
     return 'Vault Gold: +$12!';
   }
   if (treasure.id === 'forge') {
-    const enhIds = ['crystal', 'obsidian', 'bounce', 'wild_pip', 'charged'];
-    const pipIds = ['gilded', 'rainbow'];
+    const enhIds = ['crystal', 'obsidian', 'bounce', 'wild_pip', 'charged', 'phantom'];
+    const pipIds = ['gilded', 'rainbow', 'iron', 'vampire', 'clover', 'math'];
     const pool = shuffle(state.masterBag.filter(t => t.enhancement === 'none' || !t.pipType || t.pipType === 'none'));
     let enhanced = 0;
     for (let i = 0; i < Math.min(2, pool.length); i++) {

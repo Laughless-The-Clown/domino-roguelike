@@ -554,6 +554,10 @@
   .hand-tile.enh-bounce { background: linear-gradient(155deg, #e8fff5 0%, #9ff5d1 100%); }
   .hand-tile.enh-wild_pip { background: linear-gradient(155deg, #f6e8ff 0%, #dab5ff 100%); }
   .hand-tile.enh-charged { background: linear-gradient(155deg, #fff2d6 0%, #ffc466 100%); }
+  .hand-tile.enh-phantom {
+    background: linear-gradient(155deg, rgba(242,235,255,0.82) 0%, rgba(196,170,255,0.68) 100%);
+    border-style: dashed; border-color: #c078ff;
+  }
 
   .enh-tag {
     position: absolute; top: -10px; left: 50%; transform: translateX(-50%) skewX(-8deg);

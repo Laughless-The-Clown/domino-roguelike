@@ -423,13 +423,15 @@ function drawDominoOnCanvas(c1, c2, enhancement = 'none', alpha = 1, glowColor =
                 : enhancement === 'bounce' ? '#e3fff2'
                 : enhancement === 'wild_pip' ? '#f5e6ff'
                 : enhancement === 'charged' ? '#fff0cf'
+                : enhancement === 'phantom' ? 'rgba(232, 220, 255, 0.78)'
                 : '#fbf8f0';
   ctx.strokeStyle = glowColor ? glowColor
                   : enhancement === 'gold_inlaid' ? '#ffd400'
                   : enhancement === 'crystal' ? '#00e5ff'
                   : enhancement === 'bounce' ? '#00e699'
                   : enhancement === 'wild_pip' ? '#c77dff'
-                  : enhancement === 'charged' ? '#ff9f1c' : '#090c12';
+                  : enhancement === 'charged' ? '#ff9f1c'
+                  : enhancement === 'phantom' ? '#c078ff' : '#090c12';
   ctx.lineWidth = glowColor ? 3.8 : 2.6;
   ctx.beginPath();
   ctx.roundRect(minX, minY, w, h, 9 * camera.zoom);
@@ -458,14 +460,14 @@ function drawDominoOnCanvas(c1, c2, enhancement = 'none', alpha = 1, glowColor =
   }
   ctx.stroke();
 
-  drawCanvasPips(p1.x, p1.y, c1.pip, halfPx, enhancement === 'obsidian', pipType, 0);
-  drawCanvasPips(p2.x, p2.y, c2.pip, halfPx, enhancement === 'obsidian', pipType, 3);
+  drawCanvasPips(p1.x, p1.y, c1.pip, halfPx, enhancement === 'obsidian', pipType, 0, c1.mathMode || null);
+  drawCanvasPips(p2.x, p2.y, c2.pip, halfPx, enhancement === 'obsidian', pipType, 3, c2.mathMode || null);
   ctx.restore();
 }
 
-function drawCanvasPips(cx, cy, pip, sz, dark, pipType = 'none', offsetIdx = 0) {
+function drawCanvasPips(cx, cy, pip, sz, dark, pipType = 'none', offsetIdx = 0, mathMode = null) {
   if (pip === -1) {
-    ctx.fillStyle = pipType === 'gilded' ? '#ffd400' : pipType === 'rainbow' ? '#ff2ea6' : '#c77dff';
+    ctx.fillStyle = pipType === 'gilded' ? '#ffd400' : pipType === 'rainbow' ? '#ff2ea6' : pipType === 'clover' ? '#00e676' : '#c77dff';
     ctx.font = `bold ${Math.round(sz * 0.45)}px sans-serif`;
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.fillText('★', cx, cy + 1);
@@ -483,25 +485,43 @@ function drawCanvasPips(cx, cy, pip, sz, dark, pipType = 'none', offsetIdx = 0) 
   const rainbowCols = ['#ff2ea6', '#ff9f1c', '#ffe24a', '#9be619', '#00d0ff', '#a855f7'];
   for (let i = 0; i < pts.length; i++) {
     const [ox, oy] = pts[i];
-    ctx.beginPath();
-    ctx.arc(cx + ox, cy + oy, pipType !== 'none' ? r * 1.12 : r, 0, Math.PI * 2);
+    const px = cx + ox, py = cy + oy;
     if (pipType === 'gilded') {
-      ctx.fillStyle = '#ffd400';
-      ctx.fill();
-      ctx.strokeStyle = '#784400';
-      ctx.lineWidth = Math.max(1.2, sz * 0.024);
-      ctx.stroke();
-      ctx.beginPath();
-      ctx.arc(cx + ox - r * 0.25, cy + oy - r * 0.25, r * 0.28, 0, Math.PI * 2);
-      ctx.fillStyle = '#fff9c4';
-      ctx.fill();
+      ctx.beginPath(); ctx.arc(px, py, r * 1.12, 0, Math.PI * 2);
+      ctx.fillStyle = '#ffd400'; ctx.fill();
+      ctx.strokeStyle = '#784400'; ctx.lineWidth = Math.max(1.2, sz * 0.024); ctx.stroke();
+      ctx.beginPath(); ctx.arc(px - r * 0.25, py - r * 0.25, r * 0.28, 0, Math.PI * 2);
+      ctx.fillStyle = '#fff9c4'; ctx.fill();
     } else if (pipType === 'rainbow') {
-      ctx.fillStyle = rainbowCols[(i + offsetIdx) % rainbowCols.length];
-      ctx.fill();
-      ctx.strokeStyle = '#080b12';
-      ctx.lineWidth = Math.max(1.2, sz * 0.024);
-      ctx.stroke();
+      ctx.beginPath(); ctx.arc(px, py, r * 1.12, 0, Math.PI * 2);
+      ctx.fillStyle = rainbowCols[(i + offsetIdx) % rainbowCols.length]; ctx.fill();
+      ctx.strokeStyle = '#080b12'; ctx.lineWidth = Math.max(1.2, sz * 0.024); ctx.stroke();
+    } else if (pipType === 'iron') {
+      const s = r * 2.05;
+      ctx.fillStyle = '#94a3b8'; ctx.strokeStyle = '#1e293b'; ctx.lineWidth = Math.max(1.2, sz * 0.026);
+      ctx.beginPath(); ctx.roundRect(px - s / 2, py - s / 2, s, s, 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#f8fafc'; ctx.fillRect(px - s / 2 + 1.5, py - s / 2 + 1.5, s * 0.34, s * 0.34);
+    } else if (pipType === 'vampire') {
+      ctx.beginPath(); ctx.arc(px, py, r * 1.24, 0, Math.PI * 2);
+      ctx.fillStyle = '#ffffff'; ctx.fill();
+      ctx.strokeStyle = '#080b12'; ctx.lineWidth = Math.max(1, sz * 0.02); ctx.stroke();
+      ctx.beginPath(); ctx.arc(px, py, r * 0.78, 0, Math.PI * 2);
+      ctx.fillStyle = '#e11d48'; ctx.fill();
+    } else if (pipType === 'clover') {
+      ctx.font = `900 ${Math.round(sz * (pip >= 7 ? 0.22 : 0.27))}px sans-serif`;
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.lineWidth = Math.max(1.2, sz * 0.025); ctx.strokeStyle = '#062e19';
+      ctx.strokeText('♣', px, py + 1);
+      ctx.fillStyle = '#00e676'; ctx.fillText('♣', px, py + 1);
+    } else if (pipType === 'math' && mathMode) {
+      const sym = mathMode === '+' ? '+' : '−';
+      ctx.font = `900 ${Math.round(sz * (pip >= 7 ? 0.25 : 0.30))}px sans-serif`;
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.lineWidth = Math.max(1.5, sz * 0.03); ctx.strokeStyle = '#080b12';
+      ctx.strokeText(sym, px, py + 1);
+      ctx.fillStyle = mathMode === '+' ? '#00c8ff' : '#ff6b35'; ctx.fillText(sym, px, py + 1);
     } else {
+      ctx.beginPath(); ctx.arc(px, py, r, 0, Math.PI * 2);
       ctx.fillStyle = dark ? '#f3f4f6' : (pip >= 7 ? '#d90b4f' : '#0e131c');
       ctx.fill();
     }
@@ -583,7 +603,7 @@ function drawBoard() {
 
   // Animated Pulsing Frutiger Target Sockets & Ghost Preview
   const selTile = !state.discardMode ? state.hand.find(t => t.uid === state.selectedHandUid) : null;
-  if (selTile && state.placementsLeft > 0 && !animState.running) {
+  if (selTile && (state.placementsLeft > 0 || selTile.enhancement === 'phantom') && !animState.running) {
     const pulse = 1 + Math.sin(animState.time * 0.12) * 0.14;
     state.openSockets.forEach((s, idx) => {
       const legal = getLegalPlacements(selTile, s);

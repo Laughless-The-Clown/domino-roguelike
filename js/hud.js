@@ -154,10 +154,10 @@ window.sellCoin = (idx) => {
   renderCoins(); renderShop(); updateScoreUI();
 };
 
-function drawMiniPipSVG(pip, darkBg = false, pipType = 'none', offsetIdx = 0) {
+function drawMiniPipSVG(pip, darkBg = false, pipType = 'none', offsetIdx = 0, mathMode = null) {
   const col = darkBg ? '#f3f4f6' : (pip >= 7 ? '#b91c1c' : '#1b2430');
   if (pip === -1) {
-    const starCol = pipType === 'gilded' ? '#ffd400' : pipType === 'rainbow' ? '#ff2ea6' : '#c77dff';
+    const starCol = pipType === 'gilded' ? '#ffd400' : pipType === 'rainbow' ? '#ff2ea6' : pipType === 'clover' ? '#00e676' : '#c77dff';
     return `<svg width="48" height="44" viewBox="0 0 48 44"><text x="24" y="30" text-anchor="middle" font-size="24" fill="${starCol}" stroke="#080b12" stroke-width="1" font-weight="bold">★</text></svg>`;
   }
   const coords = {
@@ -181,6 +181,21 @@ function drawMiniPipSVG(pip, darkBg = false, pipType = 'none', offsetIdx = 0) {
       const rc = RAINBOW_PIP_COLORS[(idx + offsetIdx) % RAINBOW_PIP_COLORS.length];
       return `<circle cx="${x}" cy="${y}" r="${r + 0.5}" fill="${rc}" stroke="#080b12" stroke-width="1.3"/>`;
     }
+    if (pipType === 'iron') {
+      const s = r * 1.9;
+      return `<rect x="${x - s/2}" y="${y - s/2}" width="${s}" height="${s}" rx="1.2" fill="#94a3b8" stroke="#1e293b" stroke-width="1.4"/><rect x="${x - s/2 + 1.2}" y="${y - s/2 + 1.2}" width="${s * 0.35}" height="${s * 0.35}" fill="#f8fafc"/>`;
+    }
+    if (pipType === 'vampire') {
+      return `<circle cx="${x}" cy="${y}" r="${r + 1.1}" fill="#ffffff" stroke="#080b12" stroke-width="1.1"/><circle cx="${x}" cy="${y}" r="${r * 0.72}" fill="#e11d48"/>`;
+    }
+    if (pipType === 'clover') {
+      return `<text x="${x}" y="${y + 4}" text-anchor="middle" font-size="${pip >= 7 ? 10 : 12.5}" fill="#00c853" stroke="#062e19" stroke-width="0.6" font-weight="900">♣</text>`;
+    }
+    if (pipType === 'math' && mathMode) {
+      const sym = mathMode === '+' ? '+' : '−';
+      const mc = mathMode === '+' ? '#009dff' : '#ff5722';
+      return `<text x="${x}" y="${y + 4.2}" text-anchor="middle" font-size="${pip >= 7 ? 12 : 14}" fill="${mc}" stroke="#080b12" stroke-width="0.6" font-weight="900">${sym}</text>`;
+    }
     return `<circle cx="${x}" cy="${y}" r="${r}" fill="${col}"/>`;
   }).join('')}</svg>`;
 }
@@ -192,14 +207,17 @@ function createHandTileDOM(tile, interactive = true) {
   if (tile.enhancement && tile.enhancement !== 'none') el.classList.add(`enh-${tile.enhancement}`);
   const pipType = tile.pipType || 'none';
   const dark = tile.enhancement === 'obsidian';
+  const pipBadges = { gilded: '✦ GOLD', rainbow: '🌈', iron: '■ IRON', vampire: '🩸 VAMP', clover: '♣ CLOVER', math: '+/−' };
   const tagParts = [];
   if (tile.enhancement && tile.enhancement !== 'none') tagParts.push(tile.enhancement.replace('_', ' ').toUpperCase());
-  if (pipType !== 'none') tagParts.push(pipType === 'rainbow' ? '🌈' : '✦ GOLD');
+  if (pipType !== 'none') tagParts.push(pipBadges[pipType] || pipType.toUpperCase());
   const tag = tagParts.length ? `<div class="enh-tag">${tagParts.join(' · ')}</div>` : '';
+  const mA = pipType === 'math' && pA >= 0 && pA <= 5 ? '+' : null;
+  const mB = pipType === 'math' && pB >= 2 ? '-' : null;
   el.innerHTML = `
     ${tag}
-    <div style="flex:1;display:flex;align-items:center;justify-content:center;border-bottom:2px solid ${dark ? '#525b6c' : '#c6baa2'};">${drawMiniPipSVG(pA, dark, pipType, 0)}</div>
-    <div style="flex:1;display:flex;align-items:center;justify-content:center;">${drawMiniPipSVG(pB, dark, pipType, 3)}</div>
+    <div style="flex:1;display:flex;align-items:center;justify-content:center;border-bottom:2px solid ${dark ? '#525b6c' : '#c6baa2'};">${drawMiniPipSVG(pA, dark, pipType, 0, mA)}</div>
+    <div style="flex:1;display:flex;align-items:center;justify-content:center;">${drawMiniPipSVG(pB, dark, pipType, 3, mB)}</div>
   `;
   if (interactive) {
     if (state.discardMode) {

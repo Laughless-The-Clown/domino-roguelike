@@ -103,8 +103,8 @@ function rollGrabBags() {
 
 function generateGrabBagTiles(bag) {
   const out = [];
-  const enhIds = ['none', 'crystal', 'obsidian', 'bounce', 'wild_pip', 'charged'];
-  const pipIds = ['gilded', 'rainbow'];
+  const enhIds = ['none', 'crystal', 'obsidian', 'bounce', 'wild_pip', 'charged', 'phantom'];
+  const pipIds = ['gilded', 'rainbow', 'iron', 'vampire', 'clover', 'math'];
   for (let i = 0; i < bag.choices; i++) {
     let pipA, pipB, enh, pipType;
     if (bag.kind === 'quarry_bag') {

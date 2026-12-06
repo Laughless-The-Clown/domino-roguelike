@@ -240,21 +240,35 @@ function pipsMatch(incoming, required) {
   return false;
 }
 
+function pipsMatchWithMath(incoming, required, inMath = null, reqMath = null) {
+  if (pipsMatch(incoming, required)) return true;
+  if (inMath === '+' && incoming >= 0 && incoming <= 5 && pipsMatch(incoming + 1, required)) return true;
+  if (inMath === '-' && incoming >= 2 && pipsMatch(incoming - 1, required)) return true;
+  if (reqMath === '+' && required >= 0 && required <= 5 && pipsMatch(incoming, required + 1)) return true;
+  if (reqMath === '-' && required >= 2 && pipsMatch(incoming, required - 1)) return true;
+  return false;
+}
+
 function getTilePips(t) {
   return [t.pipA, t.enhancement === 'wild_pip' ? -1 : t.pipB];
 }
 
 function getLegalPlacements(tile, socket) {
   const [pA, pB] = getTilePips(tile);
+  const isMath = tile.pipType === 'math';
+  const mA = isMath && pA >= 0 && pA <= 5 ? '+' : null;
+  const mB = isMath && pB >= 2 ? '-' : null;
+  const reqM = socket.reqMath || null;
+
   const isDouble = (pA === pB && pA >= 0);
   const allowSplit = isDouble && state.activeBoss?.id !== 'monolith';
 
   if (allowSplit) {
-    if (!pipsMatch(pA, socket.reqPip)) return [];
+    if (!pipsMatchWithMath(pA, socket.reqPip, mA, reqM) && !pipsMatchWithMath(pB, socket.reqPip, mB, reqM)) return [];
     const perpDir = (socket.dir + 1) % 4;
     const pVec = DIRS[perpDir];
-    const c1 = { x: socket.x + pVec.dx, y: socket.y + pVec.dy, pip: pA };
-    const c2 = { x: socket.x - pVec.dx, y: socket.y - pVec.dy, pip: pB };
+    const c1 = { x: socket.x + pVec.dx, y: socket.y + pVec.dy, pip: pA, mathMode: mA };
+    const c2 = { x: socket.x - pVec.dx, y: socket.y - pVec.dy, pip: pB, mathMode: mB };
     if (isHalfFree(c1.x, c1.y) && isHalfFree(c2.x, c2.y)) {
       return [{ c1, c2, dir: socket.dir, perpDir, isDouble: true, isCenteredT: true }];
     }
@@ -262,16 +276,16 @@ function getLegalPlacements(tile, socket) {
   }
 
   const orientations = [];
-  if (pipsMatch(pA, socket.reqPip)) orientations.push({ near: pA, far: pB });
-  if (pA !== pB && pipsMatch(pB, socket.reqPip)) orientations.push({ near: pB, far: pA });
+  if (pipsMatchWithMath(pA, socket.reqPip, mA, reqM)) orientations.push({ near: pA, far: pB, nearM: mA, farM: mB });
+  if ((pA !== pB || mA !== mB) && pipsMatchWithMath(pB, socket.reqPip, mB, reqM)) orientations.push({ near: pB, far: pA, nearM: mB, farM: mA });
   if (orientations.length === 0) return [];
 
   const dirList = [socket.dir, (socket.dir + 1) % 4, (socket.dir + 3) % 4];
   const results = [];
   for (const ori of orientations) {
     for (const d of dirList) {
-      const c1 = { x: socket.x, y: socket.y, pip: ori.near };
-      const c2 = { x: socket.x + 2 * DIRS[d].dx, y: socket.y + 2 * DIRS[d].dy, pip: ori.far };
+      const c1 = { x: socket.x, y: socket.y, pip: ori.near, mathMode: ori.nearM };
+      const c2 = { x: socket.x + 2 * DIRS[d].dx, y: socket.y + 2 * DIRS[d].dy, pip: ori.far, mathMode: ori.farM };
       if (isHalfFree(c1.x, c1.y) && isHalfFree(c2.x, c2.y)) {
         results.push({ c1, c2, dir: d, isDouble, isCenteredT: false });
       }
@@ -281,7 +295,8 @@ function getLegalPlacements(tile, socket) {
 }
 
 function isTilePlayable(tile) {
-  if (state.placementsLeft <= 0 || animState.running) return false;
+  if (animState.running) return false;
+  if (state.placementsLeft <= 0 && tile.enhancement !== 'phantom') return false;
   return state.openSockets.some(s => getLegalPlacements(tile, s).length > 0);
 }
 
@@ -310,9 +325,10 @@ function findSideTouchBonds(cells, parentId) {
 }
 
 function placeTileOnSocket(socketIdx) {
-  if (animState.running || state.placementsLeft <= 0 || state.discardMode) return;
+  if (animState.running || state.discardMode) return;
   const tile = state.hand.find(t => t.uid === state.selectedHandUid);
   if (!tile) return;
+  if (state.placementsLeft <= 0 && tile.enhancement !== 'phantom') return;
   const socket = state.openSockets[socketIdx];
   const legal = getLegalPlacements(tile, socket);
   if (legal.length === 0) return;
@@ -347,9 +363,9 @@ function placeTileOnSocket(socketIdx) {
     idx !== socketIdx && isHalfFree(s.x, s.y)
   );
 
-  const addSock = (x, y, dir, reqPip) => {
+  const addSock = (x, y, dir, reqPip, reqMath = null) => {
     if (isHalfFree(x, y) && !state.openSockets.some(s => s.x === x && s.y === y)) {
-      state.openSockets.push({ parentId: newId, x, y, dir, reqPip });
+      state.openSockets.push({ parentId: newId, x, y, dir, reqPip, reqMath });
     }
   };
 
@@ -357,16 +373,21 @@ function placeTileOnSocket(socketIdx) {
     const fwd = DIRS[chosen.dir];
     const p1Dir = chosen.perpDir;
     const p2Dir = (chosen.perpDir + 2) % 4;
-    addSock(socket.x + 2 * fwd.dx, socket.y + 2 * fwd.dy, chosen.dir, chosen.c1.pip);
-    addSock(chosen.c1.x + 2 * DIRS[p1Dir].dx, chosen.c1.y + 2 * DIRS[p1Dir].dy, p1Dir, chosen.c1.pip);
-    addSock(chosen.c2.x + 2 * DIRS[p2Dir].dx, chosen.c2.y + 2 * DIRS[p2Dir].dy, p2Dir, chosen.c2.pip);
+    addSock(socket.x + 2 * fwd.dx, socket.y + 2 * fwd.dy, chosen.dir, chosen.c1.pip, chosen.c1.mathMode);
+    addSock(chosen.c1.x + 2 * DIRS[p1Dir].dx, chosen.c1.y + 2 * DIRS[p1Dir].dy, p1Dir, chosen.c1.pip, chosen.c1.mathMode);
+    addSock(chosen.c2.x + 2 * DIRS[p2Dir].dx, chosen.c2.y + 2 * DIRS[p2Dir].dy, p2Dir, chosen.c2.pip, chosen.c2.mathMode);
   } else {
     const fwd = DIRS[chosen.dir];
-    addSock(chosen.c2.x + 2 * fwd.dx, chosen.c2.y + 2 * fwd.dy, chosen.dir, chosen.c2.pip);
+    addSock(chosen.c2.x + 2 * fwd.dx, chosen.c2.y + 2 * fwd.dy, chosen.dir, chosen.c2.pip, chosen.c2.mathMode);
   }
 
   state.hand = state.hand.filter(t => t.uid !== tile.uid);
-  state.placementsLeft--;
+  if (tile.enhancement !== 'phantom') {
+    state.placementsLeft--;
+  } else {
+    spawnPopup(node, '👻 FREE PLACE!', '#c078ff');
+    addLog(`Phantom tile (${node.pipA}-${node.pipB}) placed for FREE!`);
+  }
   state.placementsThisTurn++;
   AudioFX.clack(state.maxPlacements - state.placementsLeft);
 
