@@ -7,6 +7,7 @@
 <link rel="stylesheet" href="css/base.css" />
 <link rel="stylesheet" href="css/shop.css" />
 <link rel="stylesheet" href="css/map.css" />
+<link rel="stylesheet" href="css/collection.css" />
 </head>
 <body data-theme="small">
 
@@ -117,6 +118,7 @@
     <div id="map-coin-tray" class="coin-rail"></div>
     <div class="map-right-actions">
       <div id="map-bank-pill" class="bank-pill">$4</div>
+      <button id="btn-map-collection" class="collection-btn" onclick="openTileCollection()">▦ TILES <span id="map-bag-count" class="coll-count-pill">28</span></button>
       <button id="btn-map-shop" onclick="openShopFromMap()">★ SHOP<span class="shop-new-badge">NEW!</span></button>
       <button id="btn-map-settings" title="Settings" onclick="openSettings()">⚙</button>
       <button class="danger" onclick="startNewRun()">New Run</button>
@@ -164,6 +166,28 @@
   </div>
 </div>
 
+<!-- TILE COLLECTION MODAL -->
+<div id="collection-modal" aria-hidden="true">
+  <div class="collection-card">
+    <div class="collection-header">
+      <div class="collection-title-group">
+        <div class="collection-title">▦ TILE COLLECTION</div>
+        <span id="coll-showing-pill" class="collection-showing-pill">28 TILES IN BAG</span>
+      </div>
+      <button id="btn-collection-x" class="settings-x" aria-label="Close">✕</button>
+    </div>
+    <div id="coll-summary" class="collection-summary"></div>
+    <div id="coll-controls" class="collection-controls"></div>
+    <div class="collection-grid-wrap">
+      <div id="coll-grid" class="collection-grid"></div>
+    </div>
+    <div class="collection-footer">
+      <span class="collection-hint">Hover any modified or high-pip tile to inspect its effects. Click a pip count above to filter by pip.</span>
+      <button id="btn-collection-close" class="primary" style="padding:9px 22px;font-size:13px;">CLOSE</button>
+    </div>
+  </div>
+</div>
+
 <!-- SETTINGS MODAL -->
 <div id="settings-modal" aria-hidden="true">
   <div class="settings-card">
@@ -207,6 +231,7 @@
 <script src="js/shop.js"></script>
 <script src="js/map.js"></script>
 <script src="js/hud.js"></script>
+<script src="js/collection.js"></script>
 <script src="js/canvas.js"></script>
 <script src="js/main.js"></script>
 </body>

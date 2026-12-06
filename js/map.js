@@ -696,6 +696,9 @@ function updateMapHUD() {
   const bankEl = document.getElementById('map-bank-pill');
   if (bankEl) bankEl.textContent = `$${state.money}`;
 
+  const bagCountEl = document.getElementById('map-bag-count');
+  if (bagCountEl) bagCountEl.textContent = String(state.masterBag.length);
+
   const shopBtn = document.getElementById('btn-map-shop');
   if (shopBtn) shopBtn.classList.toggle('has-fresh', !!state.shopFresh);
 

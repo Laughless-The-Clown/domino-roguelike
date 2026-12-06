@@ -45,6 +45,8 @@ window.addEventListener('keydown', (e) => {
   if (e.key === 'Escape') {
     const sm = document.getElementById('settings-modal');
     if (sm && sm.classList.contains('open')) { closeSettings(); return; }
+    const cm = document.getElementById('collection-modal');
+    if (cm && cm.classList.contains('open')) { closeTileCollection(); return; }
   }
   if (document.getElementById('title-screen')?.classList.contains('open')) return;
   if (e.key === 'r' || e.key === 'R') { rotateOffset++; drawBoard(); }
@@ -118,6 +120,12 @@ document.getElementById('btn-settings-close').onclick = closeSettings;
 document.getElementById('btn-settings-x').onclick = closeSettings;
 document.getElementById('settings-modal').addEventListener('click', (e) => {
   if (e.target.id === 'settings-modal') closeSettings();
+});
+
+document.getElementById('btn-collection-close').onclick = closeTileCollection;
+document.getElementById('btn-collection-x').onclick = closeTileCollection;
+document.getElementById('collection-modal').addEventListener('click', (e) => {
+  if (e.target.id === 'collection-modal') closeTileCollection();
 });
 
 document.getElementById('btn-title-settings').onclick = openSettings;

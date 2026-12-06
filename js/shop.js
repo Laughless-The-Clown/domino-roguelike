@@ -287,6 +287,7 @@ function renderShop() {
       <div id="shop-coin-tray" class="coin-rail"></div>
       <div class="shop-right-bar">
         <div class="bank-pill">$${state.money}</div>
+        <button id="btn-shop-collection" class="collection-btn" onclick="openTileCollection()">▦ TILES <span class="coll-count-pill">${state.masterBag.length}</span></button>
         ${backBtnHtml}
       </div>
     </div>
