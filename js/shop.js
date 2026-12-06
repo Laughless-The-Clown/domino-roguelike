@@ -146,7 +146,10 @@ function renderShop() {
       meta.className = 'draft-meta';
       meta.textContent = `${t.pipA}-${t.pipB}`;
       wrap.appendChild(meta);
+      wrap.addEventListener('mouseenter', () => showTileTooltip(t, wrap));
+      wrap.addEventListener('mouseleave', hideCoinTooltip);
       wrap.onclick = () => {
+        hideCoinTooltip();
         const real = state.masterBag.find(m => m.uid === t.uid);
         if (real) real.enhancement = view.enh.id;
         state.shop.activeModalView = null;
@@ -175,7 +178,10 @@ function renderShop() {
       meta.className = 'draft-meta';
       meta.textContent = `Shatter ${t.pipA}-${t.pipB}`;
       wrap.appendChild(meta);
+      wrap.addEventListener('mouseenter', () => showTileTooltip(t, wrap));
+      wrap.addEventListener('mouseleave', hideCoinTooltip);
       wrap.onclick = () => {
+        hideCoinTooltip();
         state.masterBag = state.masterBag.filter(m => m.uid !== t.uid);
         state.shop.activeModalView = null;
         renderShop();
@@ -205,7 +211,10 @@ function renderShop() {
         : (t.pipB === 7 ? 'Lucky 7 (matches 6/7)' : t.pipB === 8 ? 'Heavy 8 (+3M End)' : t.pipB === 9 ? 'Crown 9 (Double)' : 'Standard');
       meta.innerHTML = `<strong>${t.pipA}-${t.pipB}</strong><br>${t.enhancement !== 'none' ? t.enhancement.replace('_', ' ') : highNote}`;
       wrap.appendChild(meta);
+      wrap.addEventListener('mouseenter', () => showTileTooltip(t, wrap));
+      wrap.addEventListener('mouseleave', hideCoinTooltip);
       wrap.onclick = () => {
+        hideCoinTooltip();
         state.masterBag.push(t);
         view.options = view.options.filter(o => o.uid !== t.uid);
         view.picksLeft--;

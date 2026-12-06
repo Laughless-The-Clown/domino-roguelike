@@ -28,6 +28,46 @@ function hideCoinTooltip() {
   if (tt) tt.classList.remove('show');
 }
 
+function showTileTooltip(tile, anchorEl) {
+  const tt = document.getElementById('coin-tooltip');
+  if (!tt || !tile) return;
+
+  const enhDef = tile.enhancement && tile.enhancement !== 'none'
+    ? ENHANCEMENTS.find(e => e.id === tile.enhancement)
+    : null;
+
+  const highNotes = [];
+  if (tile.pipA === 7 && tile.pipB === 7) {
+    highNotes.push({ tag: 'DOUBLE-7 PRISM', desc: '14 Base Pips · Prism Double · connects to 6, 7, or ★.' });
+  } else {
+    if (tile.pipA === 7 || tile.pipB === 7) highNotes.push({ tag: 'LUCKY 7', desc: 'Bridges cleanly from 6, 7, or ★.' });
+    if (tile.pipA === 8 || tile.pipB === 8) highNotes.push({ tag: 'HEAVY 8', desc: '+3 Mult when exposed at an Arm End.' });
+    if (tile.pipA === 9 || tile.pipB === 9) highNotes.push({ tag: 'CROWN 9', desc: 'Counts as a Double for Coin triggers.' });
+  }
+
+  // Only show tooltip if this domino has a special enhancement or high-pip type
+  if (!enhDef && highNotes.length === 0) return;
+
+  const title = enhDef ? enhDef.name.replace(/\s+Kit$/, '') : highNotes[0].tag;
+  const badge = enhDef ? 'ENHANCED' : 'SPECIAL PIP';
+
+  tt.innerHTML = `
+    <div class="tt-head">
+      <span class="tt-name">${tile.pipA}-${tile.pipB === -1 ? '★' : tile.pipB} · ${title}</span>
+      <span class="tt-rarity">${badge}</span>
+    </div>
+    ${enhDef ? `<div class="tt-side t" style="margin-bottom:${highNotes.length ? '5px' : '0'};">${enhDef.desc}</div>` : ''}
+    ${highNotes.map(h => `<div class="tt-mod" style="margin-top:${enhDef ? '4px' : '0'};">★ ${h.tag}: ${h.desc}</div>`).join('')}
+  `;
+
+  const r = anchorEl.getBoundingClientRect();
+  const left = Math.max(12, Math.min(window.innerWidth - 258, r.left + r.width / 2 - 123));
+  const top = r.bottom + 12;
+  tt.style.left = `${left}px`;
+  tt.style.top = `${Math.min(window.innerHeight - 150, top)}px`;
+  tt.classList.add('show');
+}
+
 function renderAll() {
   renderCoins();
   renderHand();
