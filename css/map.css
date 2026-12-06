@@ -38,7 +38,7 @@ canvas#map-canvas:active { cursor: grabbing; }
   background: transparent; border: none; outline: none;
   padding: 10px 22px;
   transform: rotate(-0.45deg);
-  filter: drop-shadow(7px 8px 0 rgba(6, 10, 24, 0.42));
+  filter: drop-shadow(7px 8px 0 #000000);
   pointer-events: auto;
 }
 #map-top-bar::before {
@@ -54,7 +54,7 @@ canvas#map-canvas:active { cursor: grabbing; }
 .map-sector-title {
   font-size: 20px; font-weight: 900; letter-spacing: 0.03em; line-height: 1;
   color: #ffffff;
-  text-shadow: 3px 3px 0 rgba(6, 10, 24, 0.65);
+  text-shadow: 3px 3px 0 #000000;
   transform: skewX(-6deg);
 }
 .map-stats-row { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
@@ -81,7 +81,7 @@ canvas#map-canvas:active { cursor: grabbing; }
   position: absolute; top: -9px; right: -8px;
   background: #c6ff00; color: #080b12; border: none;
   font-size: 9px; font-weight: 900; padding: 2px 7px; border-radius: 6px;
-  transform: rotate(8deg); box-shadow: 3px 3px 0 rgba(6, 10, 24, 0.5);
+  transform: rotate(8deg); box-shadow: 3px 3px 0 #000000;
   display: none;
 }
 #btn-map-shop.has-fresh .shop-new-badge {
@@ -95,7 +95,7 @@ canvas#map-canvas:active { cursor: grabbing; }
   isolation: isolate;
   background: transparent; border: none; outline: none;
   padding: 15px 18px;
-  filter: drop-shadow(8px 10px 0 rgba(6, 10, 24, 0.48));
+  filter: drop-shadow(8px 10px 0 #000000);
   display: none; flex-direction: column; gap: 9px;
   pointer-events: auto;
   transform-origin: left center;
@@ -146,7 +146,7 @@ canvas#map-canvas:active { cursor: grabbing; }
 .nb-type-pill {
   font-size: 10px; font-weight: 900; letter-spacing: 0.08em; text-transform: uppercase;
   padding: 3px 10px; border-radius: 7px; border: none;
-  transform: skewX(-9deg); box-shadow: 3px 3px 0 rgba(6, 10, 24, 0.45);
+  transform: skewX(-9deg); box-shadow: 3px 3px 0 #000000;
 }
 .nb-type-pill.origin   { background: #00f0ff; color: #080b12; }
 .nb-type-pill.standard { background: #ffffff; color: #080b12; }
@@ -155,7 +155,7 @@ canvas#map-canvas:active { cursor: grabbing; }
 .nb-type-pill.anomaly  { background: #ff5ab8; color: #fff; }
 .nb-type-pill.boss     { background: #ffe24a; color: #080b12; }
 
-.nb-name { font-size: 18.5px; font-weight: 900; color: #fff; text-shadow: 2px 2px 0 rgba(6, 10, 24, 0.72); }
+.nb-name { font-size: 18.5px; font-weight: 900; color: #fff; text-shadow: 2px 2px 0 #000000; }
 .nb-stats { display: flex; gap: 8px; }
 .nb-stat {
   flex: 1; background: rgba(8, 12, 26, 0.48); border: none; border-radius: 9px;
@@ -182,13 +182,13 @@ canvas#map-canvas:active { cursor: grabbing; }
   border: none; outline: none;
   border-radius: 10px; padding: 9px 15px;
   transform: skewX(-8deg) rotate(0.8deg);
-  box-shadow: 6px 6px 0 rgba(6, 10, 24, 0.44);
+  box-shadow: 6px 6px 0 #000000;
   display: flex; gap: 11px; align-items: center; flex-wrap: wrap;
   font-size: 11px; font-weight: 900; color: #ffffff;
-  text-shadow: 1px 1px 0 rgba(6, 10, 24, 0.55);
+  text-shadow: 1px 1px 0 #000000;
   pointer-events: auto;
 }
-.leg-dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; border: none; box-shadow: 1.5px 1.5px 0 rgba(6,10,24,0.65); margin-right: 4px; vertical-align: middle; }
+.leg-dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; border: none; box-shadow: 1.5px 1.5px 0 #000000; margin-right: 4px; vertical-align: middle; }
 
 /* =========================================================
    NON-BLOCKING BORDERLESS SKEWED VICTORY DOCK
@@ -199,7 +199,7 @@ canvas#map-canvas:active { cursor: grabbing; }
   isolation: isolate;
   background: transparent; border: none; outline: none;
   padding: 14px 24px;
-  filter: drop-shadow(8px 9px 0 rgba(6, 10, 24, 0.48)) drop-shadow(0 0 28px rgba(198, 255, 0, 0.45));
+  filter: drop-shadow(8px 9px 0 #000000) drop-shadow(0 0 28px rgba(198, 255, 0, 0.45));
   pointer-events: auto;
 }
 #victory-dock::before {
@@ -229,7 +229,7 @@ body.victory-ready #hand-dock {
   background: transparent; border: none; outline: none;
   padding: 26px 30px;
   transform: rotate(-1.3deg);
-  filter: drop-shadow(11px 13px 0 rgba(6, 10, 24, 0.48));
+  filter: drop-shadow(11px 13px 0 #000000);
   display: flex; flex-direction: column; gap: 14px;
 }
 .payout-modal-card::before {
@@ -266,7 +266,7 @@ body.victory-ready #hand-dock {
   border-top: 2px dashed rgba(255,255,255,0.32); padding-top: 8px; margin-top: 4px;
   font-size: 16px; color: #fff;
 }
-.payout-line.total strong { font-size: 24px; color: #c6ff00; text-shadow: 2px 2px 0 rgba(6, 10, 24, 0.7); }
+.payout-line.total strong { font-size: 24px; color: #c6ff00; text-shadow: 2px 2px 0 #000000; }
 .payout-line.total strong.slam { animation: scoreSlam 0.44s cubic-bezier(0.22, 1.65, 0.36, 1); }
 
 .reward-banner-box {
@@ -275,7 +275,7 @@ body.victory-ready #hand-dock {
     var(--ht-diag-dots) right / 140px 140px no-repeat,
     linear-gradient(135deg, #ffe24a 0%, #ff8a00 100%);
   color: #140b00;
-  box-shadow: 5px 5px 0 rgba(6, 10, 24, 0.44);
+  box-shadow: 5px 5px 0 #000000;
   display: flex; flex-direction: column; gap: 4px;
   opacity: 0; transform: scale(0.85) skewX(-3deg);
   transition: opacity 0.28s ease, transform 0.34s cubic-bezier(0.22, 1.5, 0.36, 1);

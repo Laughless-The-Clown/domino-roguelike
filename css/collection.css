@@ -36,7 +36,7 @@ button.mini-pill.bag-btn {
   font-size: 10px;
   font-weight: 900;
   letter-spacing: 0.02em;
-  box-shadow: 3px 3px 0 rgba(6, 10, 24, 0.42);
+  box-shadow: 3px 3px 0 #000000;
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -110,7 +110,7 @@ button.mini-pill.bag-btn strong {
   border: none;
   outline: none;
   transform: rotate(-0.55deg);
-  filter: drop-shadow(11px 13px 0 rgba(6, 10, 24, 0.48));
+  filter: drop-shadow(11px 13px 0 #000000);
   overflow: visible;
 }
 .collection-card::before {
@@ -150,7 +150,7 @@ button.mini-pill.bag-btn strong {
   padding: 6px 18px;
   border-radius: 9px;
   border: none;
-  box-shadow: 4px 4px 0 rgba(6, 10, 24, 0.48);
+  box-shadow: 4px 4px 0 #000000;
   transform: skewX(-10deg);
 }
 .collection-showing-pill {
@@ -230,7 +230,7 @@ button.mini-pill.bag-btn strong {
   background: rgba(8, 12, 26, 0.56);
   color: #ffffff;
   border: none;
-  box-shadow: 3px 3px 0 rgba(6, 10, 24, 0.42);
+  box-shadow: 3px 3px 0 #000000;
   cursor: pointer;
   font-variant-numeric: tabular-nums;
 }
@@ -254,7 +254,7 @@ button.mini-pill.bag-btn strong {
   background: #c6ff00;
   color: #080b12;
   outline: none;
-  box-shadow: 4px 4px 0 rgba(6, 10, 24, 0.55);
+  box-shadow: 4px 4px 0 #000000;
 }
 .coll-pip-chip.active .p-num,
 .coll-pip-chip.active .p-cnt {
@@ -281,7 +281,7 @@ button.mini-pill.bag-btn strong {
   font-weight: 900;
   letter-spacing: 0.06em;
   color: #ffffff;
-  text-shadow: 1px 1px 0 rgba(6, 10, 24, 0.55);
+  text-shadow: 1px 1px 0 #000000;
   text-transform: uppercase;
   margin-right: 2px;
 }
@@ -293,7 +293,7 @@ button.mini-pill.bag-btn strong {
   background: rgba(8, 12, 26, 0.52);
   color: #ffffff;
   border: none;
-  box-shadow: 3px 3px 0 rgba(6, 10, 24, 0.42);
+  box-shadow: 3px 3px 0 #000000;
 }
 .coll-pill-btn.active {
   background: linear-gradient(180deg, #ffe24a 0%, #ff9800 100%);
@@ -311,7 +311,7 @@ button.mini-pill.bag-btn strong {
   background: #c6ff00;
   color: #080b12;
   border: none;
-  box-shadow: 3px 3px 0 rgba(6, 10, 24, 0.42);
+  box-shadow: 3px 3px 0 #000000;
 }
 
 /* Scrollable Tile Grid */
@@ -344,7 +344,7 @@ button.mini-pill.bag-btn strong {
     linear-gradient(158deg, rgba(255, 255, 255, 0.22) 0%, rgba(12, 22, 58, 0.46) 100%);
   border: none;
   outline: none;
-  box-shadow: 4px 5px 0 rgba(6, 10, 24, 0.38);
+  box-shadow: 4px 5px 0 #000000;
   transition: transform 0.16s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.12s ease;
   cursor: default;
 }
@@ -371,7 +371,7 @@ button.mini-pill.bag-btn strong {
   border-radius: 5px;
   border: none;
   transform: skewX(-8deg);
-  box-shadow: 2px 2px 0 rgba(6, 10, 24, 0.45);
+  box-shadow: 2px 2px 0 #000000;
   z-index: 4;
   line-height: 1.2;
 }
@@ -422,7 +422,7 @@ button.mini-pill.bag-btn strong {
   font-size: 11px;
   font-weight: 900;
   color: #ffffff;
-  text-shadow: 1px 1px 0 rgba(6, 10, 24, 0.65);
+  text-shadow: 1px 1px 0 #000000;
   letter-spacing: 0.02em;
   font-variant-numeric: tabular-nums;
 }
@@ -462,5 +462,5 @@ button.mini-pill.bag-btn strong {
   font-size: 11.5px;
   font-weight: 800;
   color: rgba(255, 255, 255, 0.92);
-  text-shadow: 1px 1px 0 rgba(6, 10, 24, 0.5);
+  text-shadow: 1px 1px 0 #000000;
 }

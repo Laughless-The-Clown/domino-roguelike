@@ -24,7 +24,8 @@ function showCoinTooltip(coin, anchorEl) {
   `;
   const r = anchorEl.getBoundingClientRect();
   const left = Math.max(12, Math.min(window.innerWidth - 258, r.left + r.width / 2 - 123));
-  const top = r.bottom + 12;
+  const hasSellChip = anchorEl.querySelector && !!anchorEl.querySelector('.coin-sell-chip');
+  const top = r.bottom + (hasSellChip ? 24 : 12);
   tt.style.left = `${left}px`;
   tt.style.top = `${top}px`;
   tt.classList.add('show');
