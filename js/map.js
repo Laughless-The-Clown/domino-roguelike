@@ -428,11 +428,20 @@ function applyTreasureReward(treasure) {
   if (treasure.id === 'forge') {
     const enhIds = ['crystal', 'obsidian', 'bounce', 'wild_pip', 'charged', 'phantom'];
     const pipIds = ['gilded', 'rainbow', 'iron', 'vampire', 'clover', 'math'];
-    const pool = shuffle(state.masterBag.filter(t => t.enhancement === 'none' || !t.pipType || t.pipType === 'none'));
+    const pool = shuffle(state.masterBag.filter(t => (!t.enhancement || t.enhancement === 'none') || (!t.pipType || t.pipType === 'none')));
     let enhanced = 0;
     for (let i = 0; i < Math.min(2, pool.length); i++) {
-      if (Math.random() < 0.45) pool[i].pipType = pipIds[Math.floor(Math.random() * pipIds.length)];
-      else pool[i].enhancement = enhIds[Math.floor(Math.random() * enhIds.length)];
+      const tile = pool[i];
+      const needsEnh = !tile.enhancement || tile.enhancement === 'none';
+      const needsPip = !tile.pipType || tile.pipType === 'none';
+      if (needsEnh && needsPip) {
+        if (Math.random() < 0.45) tile.pipType = pipIds[Math.floor(Math.random() * pipIds.length)];
+        else tile.enhancement = enhIds[Math.floor(Math.random() * enhIds.length)];
+      } else if (needsPip) {
+        tile.pipType = pipIds[Math.floor(Math.random() * pipIds.length)];
+      } else if (needsEnh) {
+        tile.enhancement = enhIds[Math.floor(Math.random() * enhIds.length)];
+      }
       enhanced++;
     }
     state.money += 6;
