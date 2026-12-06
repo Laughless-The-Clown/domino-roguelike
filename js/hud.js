@@ -364,7 +364,7 @@ function renderHand() {
   const btnDisc = document.getElementById('btn-discard');
   const btnConf = document.getElementById('btn-confirm-discard');
   const btnFire = document.getElementById('btn-fire');
-  btnDisc.textContent = state.discardMode ? 'Cancel' : `Disc (${state.discardsLeft})`;
+  btnDisc.textContent = state.discardMode ? 'Cancel' : 'Discard';
   btnDisc.disabled = animState.running || (!state.discardMode && (state.discardsLeft <= 0 || state.bag.length === 0));
   btnConf.style.display = state.discardMode ? 'block' : 'none';
   btnConf.textContent = `Confirm (${state.selectedDiscardUids.length}/3)`;
