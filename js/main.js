@@ -137,15 +137,19 @@ document.getElementById('btn-discard').onclick = () => {
 document.getElementById('btn-confirm-discard').onclick = () => {
   const count = state.selectedDiscardUids.length;
   if (count === 0 || state.discardsLeft <= 0) return;
+  let removed = 0;
   for (const uid of state.selectedDiscardUids) {
     const idx = state.hand.findIndex(t => t.uid === uid);
-    if (idx >= 0) state.discardPile.push(state.hand.splice(idx, 1)[0]);
+    if (idx >= 0) {
+      state.discardPile.push(state.hand.splice(idx, 1)[0]);
+      removed++;
+    }
   }
   state.discardsLeft--;
-  drawToHand(getEffectiveHandSize());
+  drawToHand(Math.min(getEffectiveHandSize(), state.hand.length + removed));
   state.discardMode = false;
   state.selectedDiscardUids = [];
-  addLog(`Discarded ${count} tile(s) (no reshuffle). Bag left: ${state.bag.length}`);
+  addLog(`Discarded ${removed} tile(s) (no reshuffle). Bag left: ${state.bag.length}`);
   autoSelectPlayable();
   renderAll();
 };
