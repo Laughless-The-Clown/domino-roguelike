@@ -2,39 +2,68 @@
 const canvas = document.getElementById('board');
 const ctx = canvas.getContext('2d');
 
+const NON_BOSS_THEMES = ['blue', 'green', 'purple', 'orange', 'teal', 'magenta', 'gold'];
+
 const THEME_PALETTES = {
-  small: {
+  blue: {
     bg1: '#0a1628', bg2: '#050a14', ray: 'rgba(0, 180, 255, 0.10)',
     ring1: '#00b4ff', ring2: '#ffffff', star: '#7ae8ff',
     shades: ['#7ae8ff', '#00b4ff', '#0057d9'] // 3 shades of Blue + Black & White
   },
-  big: {
+  green: {
     bg1: '#0f1d0b', bg2: '#060c04', ray: 'rgba(140, 230, 0, 0.10)',
     ring1: '#8ce600', ring2: '#ffffff', star: '#dcff66',
     shades: ['#dcff66', '#8ce600', '#2a8000'] // 3 shades of Green + Black & White
   },
+  purple: {
+    bg1: '#1a0c2e', bg2: '#090412', ray: 'rgba(176, 92, 255, 0.11)',
+    ring1: '#a855f7', ring2: '#ffffff', star: '#e2b6ff',
+    shades: ['#e2b6ff', '#a855f7', '#5b21b6'] // 3 shades of Purple + Black & White
+  },
+  orange: {
+    bg1: '#261306', bg2: '#0e0602', ray: 'rgba(255, 130, 30, 0.11)',
+    ring1: '#ff7a1a', ring2: '#ffffff', star: '#ffd08a',
+    shades: ['#ffd08a', '#ff7a1a', '#b83c00'] // 3 shades of Orange + Black & White
+  },
+  teal: {
+    bg1: '#062022', bg2: '#020c0e', ray: 'rgba(0, 218, 190, 0.10)',
+    ring1: '#00d4b8', ring2: '#ffffff', star: '#7efce8',
+    shades: ['#7efce8', '#00d4b8', '#00756b'] // 3 shades of Teal + Black & White
+  },
+  magenta: {
+    bg1: '#24081d', bg2: '#0c030b', ray: 'rgba(255, 46, 147, 0.11)',
+    ring1: '#ff2e93', ring2: '#ffffff', star: '#ff9ad2',
+    shades: ['#ff9ad2', '#ff2e93', '#a60059'] // 3 shades of Magenta + Black & White
+  },
+  gold: {
+    bg1: '#221a05', bg2: '#0c0902', ray: 'rgba(245, 190, 0, 0.10)',
+    ring1: '#f5b800', ring2: '#ffffff', star: '#fff08a',
+    shades: ['#fff08a', '#f5b800', '#996300'] // 3 shades of Gold + Black & White
+  },
   boss: {
     bg1: '#260714', bg2: '#0d0207', ray: 'rgba(255, 23, 85, 0.12)',
     ring1: '#ff1755', ring2: '#ffffff', star: '#ff7aa8',
-    shades: ['#ff7aa8', '#ff1755', '#9e0030'] // 3 shades of Crimson/Pink + Black & White
-  },
-  shop: {
-    bg1: '#210a1c', bg2: '#0c0510', ray: 'rgba(255, 46, 147, 0.10)',
-    ring1: '#ff2e93', ring2: '#ffffff', star: '#ff99cc',
-    shades: ['#ff99cc', '#ff2e93', '#a60059'] // 3 shades of Pink + Black & White
+    shades: ['#ff7aa8', '#ff1755', '#9e0030'] // 3 shades of Crimson Red + Black & White
   }
 };
 
+function pickRandomNodeTheme(prevTheme) {
+  const choices = NON_BOSS_THEMES.filter(t => t !== prevTheme);
+  return choices[Math.floor(Math.random() * choices.length)] || 'blue';
+}
+
 function getActiveThemeKey() {
-  if (document.body.classList.contains('in-shop')) return 'shop';
-  return ['small', 'big', 'boss'][state.blindIndex || 0] || 'small';
+  const inShop = document.body.classList.contains('in-shop');
+  const inMap = document.body.classList.contains('in-map');
+  if (inShop || inMap) return state.lastNonBossTheme || 'blue';
+  return state.activeTheme || state.lastNonBossTheme || 'blue';
 }
 
 function syncTheme() {
-  const key = getActiveThemeKey();
-  if (document.body.dataset.theme !== key) document.body.dataset.theme = key;
   const overlayShown = document.getElementById('overlay')?.classList.contains('show');
   document.body.classList.toggle('in-shop', !!overlayShown);
+  const key = getActiveThemeKey();
+  if (document.body.dataset.theme !== key) document.body.dataset.theme = key;
 }
 
 let bannerTimer = null;

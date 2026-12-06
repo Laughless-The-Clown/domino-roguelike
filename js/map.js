@@ -651,6 +651,7 @@ window.openMapScreen = () => {
   document.body.classList.remove('in-shop', 'wave-active');
   document.body.classList.add('in-map');
   document.getElementById('map-screen').classList.add('show');
+  syncTheme();
 
   // Start clean with no pop-up bubble until the player clicks a node or treasure!
   selectedMapNodeId = null;
@@ -858,13 +859,14 @@ function drawMapCanvas() {
   const w = mc.width, h = mc.height;
   g.clearRect(0, 0, w, h);
 
-  // Subtle rotating Frutiger sunburst behind the star-map (static when Disable Motion is on)
+  // Subtle rotating Frutiger sunburst behind the star-map (inherits previous non-boss node's color!)
   const noMotion = typeof GameSettings !== 'undefined' && GameSettings.reduceMotion;
   const t = noMotion ? 0 : performance.now() * 0.001;
+  const mapPal = THEME_PALETTES[getActiveThemeKey()] || THEME_PALETTES.blue;
   g.save();
   g.translate(w / 2, h / 2);
   g.rotate(t * 0.04);
-  g.fillStyle = 'rgba(0, 208, 255, 0.045)';
+  g.fillStyle = mapPal.ray || 'rgba(0, 208, 255, 0.06)';
   const rayR = Math.hypot(w, h) * 0.75;
   for (let i = 0; i < 16; i++) {
     const a1 = (i * 2 * Math.PI) / 16;

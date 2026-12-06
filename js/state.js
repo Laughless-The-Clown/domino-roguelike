@@ -147,6 +147,13 @@ function startNodeEncounter(node) {
   state.activeNode = node;
   state.ante = state.sector;
   state.blindIndex = (node.type === 'boss' || node.type === 'curse') ? 2 : (node.type === 'surge' || node.type === 'anomaly') ? 1 : 0;
+  if (node.type === 'boss') {
+    state.activeTheme = 'boss';
+  } else {
+    const nextTheme = pickRandomNodeTheme(state.lastNonBossTheme);
+    state.activeTheme = nextTheme;
+    state.lastNonBossTheme = nextTheme;
+  }
   state.activeBoss = node.boss || null;
   state.activeAnomaly = node.anomaly || null;
   state.targetScore = computeNodeTarget(state.sector, state.nodesCleared || 0, node.targetMult || 1.0);

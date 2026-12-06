@@ -24,10 +24,14 @@
     --shadow-hard-lg: 5px 5px 0px #05070c;
   }
 
-  body[data-theme="small"] { --accent: #00d0ff; --accent-2: #0077ff; --accent-3: #b8ff1a; --hot: #ff1e7a; }
-  body[data-theme="big"]   { --accent: #b8ff1a; --accent-2: #35c700; --accent-3: #00e5ff; --hot: #ff2e93; }
-  body[data-theme="boss"]  { --accent: #ff224e; --accent-2: #ff627d; --accent-3: #ffd400; --hot: #ff0055; }
-  body[data-theme="shop"]  { --accent: #ff3ca6; --accent-2: #00d8ff; --accent-3: #c6ff00; --hot: #ff1e7a; }
+  body[data-theme="blue"], body[data-theme="small"] { --accent: #00d0ff; --accent-2: #0077ff; --accent-3: #b8ff1a; --hot: #ff1e7a; --bg-1: #0a1628; --bg-2: #050a14; --ray-col: rgba(0, 180, 255, 0.10); }
+  body[data-theme="green"], body[data-theme="big"]  { --accent: #b8ff1a; --accent-2: #35c700; --accent-3: #00e5ff; --hot: #ff2e93; --bg-1: #0f1d0b; --bg-2: #060c04; --ray-col: rgba(140, 230, 0, 0.10); }
+  body[data-theme="purple"]  { --accent: #c078ff; --accent-2: #7c3aed; --accent-3: #00e5ff; --hot: #ff2ea6; --bg-1: #1a0c2e; --bg-2: #090412; --ray-col: rgba(176, 92, 255, 0.11); }
+  body[data-theme="orange"]  { --accent: #ff8a2b; --accent-2: #e04d00; --accent-3: #ffd400; --hot: #ff245b; --bg-1: #261306; --bg-2: #0e0602; --ray-col: rgba(255, 130, 30, 0.11); }
+  body[data-theme="teal"]    { --accent: #00e5c3; --accent-2: #009485; --accent-3: #b8ff1a; --hot: #ff2ea6; --bg-1: #062022; --bg-2: #020c0e; --ray-col: rgba(0, 218, 190, 0.10); }
+  body[data-theme="magenta"], body[data-theme="shop"] { --accent: #ff3ca6; --accent-2: #c8006e; --accent-3: #c6ff00; --hot: #ff1e7a; --bg-1: #24081d; --bg-2: #0c030b; --ray-col: rgba(255, 46, 147, 0.11); }
+  body[data-theme="gold"]    { --accent: #ffd400; --accent-2: #c98a00; --accent-3: #00e5ff; --hot: #ff245b; --bg-1: #221a05; --bg-2: #0c0902; --ray-col: rgba(245, 190, 0, 0.10); }
+  body[data-theme="boss"]    { --accent: #ff224e; --accent-2: #ff627d; --accent-3: #ffd400; --hot: #ff0055; --bg-1: #260714; --bg-2: #0d0207; --ray-col: rgba(255, 23, 85, 0.12); }
 
   * { box-sizing: border-box; user-select: none; }
   html, body {

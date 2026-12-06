@@ -3,19 +3,19 @@
      ========================================================= */
   #overlay {
     position: fixed; inset: 0; width: 100vw; height: 100vh;
-    background: linear-gradient(155deg, #1b0a28 0%, #0b1224 55%, #070b14 100%);
+    background: linear-gradient(155deg, var(--bg-1, #1b0a28) 0%, var(--bg-2, #070b14) 100%);
     display: none; flex-direction: column; z-index: 40;
     padding: 14px 22px 18px; overflow: hidden;
   }
   #overlay.show { display: flex; animation: shopReveal 0.34s cubic-bezier(0.22, 1.25, 0.36, 1); }
-  /* Animated Rotating Frutiger Metro Sunburst Backdrop */
+  /* Animated Rotating Frutiger Metro Sunburst Backdrop (inherits previous non-boss node's color!) */
   #overlay::before {
     content: ''; position: absolute; left: 50%; top: 50%;
     width: 170vmax; height: 170vmax;
     transform: translate(-50%, -50%);
     background: repeating-conic-gradient(
       from 0deg,
-      rgba(255, 60, 166, 0.085) 0deg 11.25deg,
+      var(--ray-col, rgba(0, 180, 255, 0.10)) 0deg 11.25deg,
       transparent 11.25deg 22.5deg
     );
     animation: shopSunSpin 48s linear infinite;
@@ -24,11 +24,11 @@
   #overlay::after {
     content: ''; position: absolute; inset: 0;
     background:
-      radial-gradient(circle, rgba(0, 216, 255, 0.12) 1.8px, transparent 2px) 0 0 / 18px 18px,
-      radial-gradient(circle at 95% 8%, rgba(255, 60, 166, 0.34) 0 88px, transparent 89px),
-      radial-gradient(circle at 95% 8%, transparent 0 102px, rgba(0, 216, 255, 0.28) 102px 118px, transparent 119px),
-      radial-gradient(circle at 5% 94%, rgba(198, 255, 0, 0.28) 0 78px, transparent 79px),
-      radial-gradient(circle at 5% 94%, transparent 0 92px, rgba(255, 60, 166, 0.24) 92px 106px, transparent 107px);
+      radial-gradient(circle, color-mix(in srgb, var(--accent) 16%, transparent) 1.8px, transparent 2px) 0 0 / 18px 18px,
+      radial-gradient(circle at 95% 8%, color-mix(in srgb, var(--accent) 34%, transparent) 0 88px, transparent 89px),
+      radial-gradient(circle at 95% 8%, transparent 0 102px, color-mix(in srgb, var(--accent-3) 26%, transparent) 102px 118px, transparent 119px),
+      radial-gradient(circle at 5% 94%, color-mix(in srgb, var(--accent-3) 28%, transparent) 0 78px, transparent 79px),
+      radial-gradient(circle at 5% 94%, transparent 0 92px, color-mix(in srgb, var(--accent) 26%, transparent) 92px 106px, transparent 107px);
     pointer-events: none; z-index: 0;
   }
   @keyframes shopSunSpin {
