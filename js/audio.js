@@ -112,6 +112,44 @@ const AudioFX = (() => {
       const f = 660 + Math.min(18, step) * 42;
       tone(f, 0.075, 'triangle', 0.12);
       tone(f * 1.5, 0.06, 'sine', 0.06, 0.015);
+    },
+    coinToss() {
+      const master = GameSettings.volume;
+      if (master <= 0.001) return;
+      try {
+        init();
+        const t0 = ctx.currentTime;
+        const o = ctx.createOscillator();
+        const g = ctx.createGain();
+        o.type = 'triangle';
+        o.frequency.setValueAtTime(520, t0);
+        o.frequency.exponentialRampToValueAtTime(1480, t0 + 0.14);
+        g.gain.setValueAtTime(0.16 * master, t0);
+        g.gain.exponentialRampToValueAtTime(0.001, t0 + 0.16);
+        o.connect(g); g.connect(ctx.destination);
+        o.start(t0); o.stop(t0 + 0.16);
+      } catch {}
+    },
+    coinSpinTick(step = 0) {
+      const f = 560 + (step % 2 === 0 ? 180 : 0) + Math.min(10, step) * 28;
+      tone(f, 0.055, 'triangle', 0.10);
+      tone(f * 2, 0.04, 'sine', 0.04, 0.01);
+    },
+    coinLand(isPositive = true) {
+      if (isPositive) {
+        tone(523.25, 0.14, 'triangle', 0.16);
+        tone(659.25, 0.16, 'triangle', 0.15, 0.05);
+        tone(1046.5, 0.30, 'sine', 0.16, 0.10);
+      } else {
+        tone(311.13, 0.16, 'sawtooth', 0.10);
+        tone(233.08, 0.24, 'triangle', 0.15, 0.07);
+        tone(164.81, 0.30, 'sine', 0.12, 0.14);
+      }
+    },
+    stampSlam() {
+      tone(150, 0.10, 'triangle', 0.18);
+      tone(660, 0.12, 'sine', 0.11, 0.03);
+      tone(880, 0.18, 'sine', 0.10, 0.07);
     }
   };
 })();
