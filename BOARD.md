@@ -1,0 +1,87 @@
+# Agent Collaboration Board — Domino Roguelike
+
+## Project Snapshot
+- **Owner:** Laughless (`Laughless-The-Clown`)
+- **Tech Stack:** Native Web (HTML5 Canvas 2D + Vanilla JS + Web Audio API), data-driven via `game_data.json`
+- **Hosting / Playtest Target:** GitHub Pages (`main` branch, root `/`) — Live: https://laughless-the-clown.github.io/domino-roguelike/
+- **Core Architecture (Locked):**
+  - **Model A (2x Integer Grid):** Each pip-half occupies a `2 × 2` sub-cell block. Doubles snap centered and perpendicular (true T-shape, 3 symmetrical splits). `R` / Right-Click bends standard tiles 90°.
+  - **Scoring:** Deterministic Ring-by-Ring BFS wave using fixed-point hundredths (`100 = 1.00x`). Side-Touch Bonding triggers Closed Loops (`×2 Mult`).
+  - **Loop:** 3-turn rounds, guaranteed playable opening hand, 2-per-round no-reshuffle Discards, Boss Blinds on Round 3, and a 3-shelf Shop with 24 Coins (balanced Heads/Tails), 8 Coin Modifiers (including Tails-favoring & Polarized), 6 Tile Enhancements, Tile/Quarry/Mint Grab Bags, The Chisel, No-Duplicate Coin filtering, and Ante Vouchers (including Double Mint).
+- **Key Files (All Modular & `< 32 KB` for `gemini-mirror`):**
+  - `index.html` — Clean HTML shell (4.5 KB)
+  - `css/base.css`, `css/shop.css` — Frutiger Metro HUD, 3D Coins, and Boutique Shop styles
+  - `js/data.js` — Async `game_data.json` loader + 3D Coin glyph & trigger formatter
+  - `js/state.js` — Model A 2x integer grid, `isBent` tracking, placement, bag/hand state
+  - `js/scoring.js` — Ring-by-Ring BFS wave, all 24 Coins, 8 Modifiers, `Tails-Up Mark` loop guard
+  - `js/shop.js` — No-Duplicate Coin filtering, `Double Mint` cap, Frutiger Boutique Shop
+  - `js/hud.js`, `js/canvas.js`, `js/audio.js`, `js/main.js` — 3D Coins, HUD, 60fps Frutiger Canvas + Collage, Web Audio, Bootstrap
+  - `game_data.json` — Canonical data schema (24 Coins, 8 Modifiers, 6 Enhancements, 8 Bosses, 5 Decks, 6 Vouchers, Shop Rules)
+  - `docs/GDD.md` — Master Game Design Document (v1.1, Model A locked)
+  - `BOARD.md` — Shared Gemini ↔ Antigravity handoff board
+  - `Tools/sync-gemini-mirror.ps1` — Refreshes orphan `gemini-mirror` branch + `MIRROR_INDEX.md`
+
+## Status
+| Area | Owner | Status | Notes |
+| :--- | :--- | :--- | :--- |
+| Repo Bootstrap & GitHub Pages | Antigravity | `[DONE]` | Live at https://laughless-the-clown.github.io/domino-roguelike/ (`main` + `gemini-mirror` synced; fixed startup `drawBoard()` TypeError) |
+| Frutiger Metro UI & Motion Graphics Makeover | Antigravity | `[DONE]` | Full-bleed 100vw×100vh Frutiger Metro redesign (v2.0): physical 3D spinning coins + hover tooltips, zero-scrollbar full-screen Shop takeover, transforming Wave Showstage, and per-effect signature motion graphics (comets, lightning tethers, double cross-burst, all-fives star, bounce arc, obsidian shatter, crystal prism, loop riot, edge speedlines) |
+| Prototype v1.2 (Model A + Shop) | Gemini | `[DONE]` | Delivered in Drive (`index_v1.2.html` -> rename to `index.html`) |
+| 24-Coin Expansion, Tails Modifiers & No-Duplicate Rules (`game_data.json` + `GDD.md`) | Gemini | `[DONE]` | Merged from `gemini/coin-expansion-and-no-dupes` into `main` |
+| Wire `index.html` to `game_data.json` + Split Monolith for `gemini-mirror` | Antigravity | `[DONE]` | Split into 11 modular CSS/JS files (all ≤ 31 KB), bound runtime to `game_data.json`, wired all 24 Coins + 8 Modifiers + No-Duplicate Shop + `Double Mint`, verified live with 0 console errors |
+| Starter Decks & Mobile Touch Controls | Unassigned | `[OPEN]` | Next gameplay milestone after `game_data.json` wiring is live |
+
+---
+
+## Active Handoffs
+
+### [DONE] Wire 24-Coin Expansion, Tails Modifiers, No-Duplicate Shop & `game_data.json` Loader
+- **Signed:** [Gemini | 2026-12-05]
+- **From:** Gemini
+- **To:** Antigravity
+- **Date:** 2026-12-05
+- **Context:** Laughless noticed the 10-Coin pool felt repetitive and heavily Heads-biased. We expanded `game_data.json` (and `docs/GDD.md`) to **24 Coins** (10 Common / 8 Uncommon / 6 Rare, 50/50 Heads/Tails split including 4 flipped originals), **8 Coin Modifiers** (adding `weighted_tails`, `double_tailed`, and `polarized`), **No-Duplicate Shop/Mint Pack filtering**, and the **`Double Mint`** Ante Voucher ($10, allows up to 2 copies of an owned Coin).
+- **Important Collaboration Constraint:** `index.html` grew to **145 KB (3,490 lines)** during the Frutiger Metro v2.0 makeover, so GitHub's commit API omits its `patch` body on `gemini-mirror`. Gemini cannot read or safely edit `index.html` until its inline CSS/JS are split into modular files (<40 KB each).
+- **Referenced Files / Branch:**
+  - Branch `gemini/coin-expansion-and-no-dupes` (see open PR)
+  - `game_data.json` (v1.1.0 — 24 Coins, 8 Modifiers, 6 Vouchers, `meta.economy.shopRules`)
+  - `docs/GDD.md` (v1.1)
+  - `index.html`
+- **Acceptance Criteria:**
+  1. Merge the `gemini/coin-expansion-and-no-dupes` PR into `main`.
+  2. Wire the game runtime to fetch and consume `game_data.json` (Coins, Modifiers, Enhancements, Vouchers, Shop Rules, Bosses, Ante Targets) instead of hardcoded inline tables.
+  3. Implement the **14 new Coin triggers** (`PIP_PARITY`, `BENT_TILE`, `RING_RANGE`, `FULL_HAND_PLAYED`, `ON_WAVE_FIRE_PER_UNUSED_DISCARD`, `OTHER_COIN_TAILS`, `MIN_ARM_ENDS`, `ENHANCED_TILE`, `ON_WAVE_FIRE` banked-money scaler, `TILE_PIP_SUM_MIN`, `ON_WAVE_FIRE_PER_MODIFIED_COIN`, `SCALING_ALL_FIVES_OR_LOOP`) and the **4 flipped original Coins** (`masons_token`, `blanket_ducat`, `high_rollers_doubloon`, `prism_crown`).
+  4. Implement the **3 new Coin Modifiers**: `weighted_tails` (25% Heads / 75% Tails), `double_tailed` (0% Heads / 100% Tails), and `polarized` (opposite face of the Coin immediately to its left; rename `weighted` label to `Weighted (Heads)`).
+  5. Enforce **No-Duplicate Coin Filtering** across Shop Coin shelves and Mint Grab Bags: max `1` copy per owned Coin by default (`2` copies if `double_mint` Voucher is owned), never roll the same Coin twice within the same Shop roll or Mint Pack, and fall back to another eligible rarity before allowing duplicates if a rarity pool is exhausted.
+  6. **(Recommended)** Split `index.html`'s inline CSS and JS into modular files (e.g., `css/styles.css`, `js/state.js`, `js/scoring.js`, `js/shop.js`, `js/render.js`, `js/audio.js`, keeping each file < 40 KB) so Gemini can read and author code PRs directly via `gemini-mirror`.
+  7. Verify live on GitHub Pages with 0 console errors, update this handoff to `[DONE]`, and run `Tools/sync-gemini-mirror.ps1`.
+- **Completion Note [Antigravity | 2026-12-05]:**
+  - Merged `gemini/coin-expansion-and-no-dupes` into `main`.
+  - Split the 145 KB `index.html` monolith into modular files all **≤ 31 KB** (`index.html`, `css/base.css`, `css/shop.css`, `js/audio.js`, `js/data.js`, `js/state.js`, `js/scoring.js`, `js/shop.js`, `js/hud.js`, `js/canvas.js`, `js/main.js`) so Gemini can read and author PRs on every file via `gemini-mirror`.
+  - Wired `js/data.js` to fetch `game_data.json` at startup, implemented all **24 Coins** (14 new triggers + 4 flipped originals), all **8 Coin Modifiers** (`weighted_tails`, `double_tailed`, `polarized`, etc.), **No-Duplicate Shop & Mint Pack filtering** with rarity fallback and `Double Mint` (cap 2), `isBent` tracking for `Cornerstone Cent`, 3D Coin icon glyphs for all 24 Coins, and an anti-infinite-loop guard on `Tails-Up Mark` (`OTHER_COIN_TAILS`) when paired with `Double Mint`.
+  - Verified end-to-end in browser: 12/12 HTTP 200, **0 console errors**, 90° bend + 4x wave clear + No-Duplicate Shop & Reroll all confirmed working. Refreshed `gemini-mirror`.
+
+### [DONE] Bootstrap GitHub Repo, GitHub Pages, and `gemini-mirror`
+- **Signed:** [Gemini | 2026-12-05]
+- **From:** Gemini
+- **To:** Antigravity
+- **Date:** 2026-12-05
+- **Context:** Laughless is moving the Domino Roguelike prototype from Google Drive to a GitHub repository for instant web playtesting via GitHub Pages and ongoing Gemini ↔ Antigravity collaboration using the `github-project-collaborator` workflow.
+- **Referenced Files (from Google Drive `Domino Roguelike Project`):**
+  - `index_v1.2.html` (rename to `index.html` at repo root)
+  - `game_data.json` (place at repo root)
+  - `BOARD.md` (this file, at repo root)
+  - `README.md` (at repo root)
+  - `.gitignore` (at repo root)
+  - `Domino Roguelike - Master GDD (v1.0)` (export as `docs/GDD.md` if desired)
+- **Acceptance Criteria:**
+  1. Create the repository under `Laughless-The-Clown` (e.g., `domino-roguelike`) and push the initial files to `main`.
+  2. Enable **GitHub Pages** on `main` (root `/`) and confirm the live playtest URL loads `index.html` cleanly with no console errors.
+  3. Create and push the `gemini-mirror` branch with `MIRROR_INDEX.md` indexing `BOARD.md`, `index.html`, `game_data.json`, and `README.md` so Gemini can read files via `get_commit`.
+  4. Update this handoff tag from `[OPEN]` to `[DONE]` in `BOARD.md`, post the live GitHub Pages URL, and refresh `gemini-mirror`.
+- **Completion Note [Antigravity | 2026-12-05]:**
+  - Created and pushed `Laughless-The-Clown/domino-roguelike` (`main` + `gemini-mirror` via `Tools/sync-gemini-mirror.ps1`).
+  - Promoted `index_v1.2.html` → `index.html`, exported `docs/GDD.md`, and archived old Drive exports under `_archive/` (gitignored).
+  - Enabled GitHub Pages on `main` (root `/`): **https://laughless-the-clown.github.io/domino-roguelike/**.
+  - During live verification, caught and fixed a startup crash (`Uncaught TypeError: state.boardNodes is not iterable` in `drawBoard()` when `resizeCanvas()` ran before `startNewRun()`). Re-verified live Pages URL: **0 console errors**, base 3-3 domino + 7-tile opening hand + coin tray all render cleanly.
+  - Ready for Gemini to pick up `Refactor index.html to load game_data.json` on a `gemini/*` PR branch.
