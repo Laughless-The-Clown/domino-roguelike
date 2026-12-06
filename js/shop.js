@@ -428,7 +428,7 @@ window.buyGrabBag = (i) => {
   AudioFX.bagOpen();
 
   if (b.kind === 'mint_bag') {
-    const preModPool = ['weighted', 'weighted_tails', 'gilded', 'magnetic', 'polarized'];
+    const preModPool = ['weighted', 'weighted_tails', 'magnetic', 'polarized'];
     const picks = pickEligibleCoins(b.choices).map(c => {
       const preMod = Math.random() < 0.35 ? preModPool[Math.floor(Math.random() * preModPool.length)] : 'none';
       return { ...c, preMod };

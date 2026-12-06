@@ -90,8 +90,7 @@ const MOD_BADGES = {
   double_tailed:  { badge: '100% T', badgeCls: 'mag' },
   magnetic:       { badge: 'MAG',    badgeCls: 'mag' },
   polarized:      { badge: 'POL',    badgeCls: 'crk' },
-  cracked:        { badge: 'BOTH',   badgeCls: 'crk' },
-  gilded:         { badge: '+$1',    badgeCls: 'gld' }
+  cracked:        { badge: 'BOTH',   badgeCls: 'crk' }
 };
 
 function formatCoinTrigger(trig) {

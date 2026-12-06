@@ -415,7 +415,7 @@ function applyTreasureReward(treasure) {
   if (treasure.id === 'vault_coin') {
     if (state.coins.length < state.maxCoinSlots) {
       const rares = pickEligibleCoins(1);
-      const preMods = ['weighted', 'weighted_tails', 'gilded', 'magnetic', 'polarized'];
+      const preMods = ['weighted', 'weighted_tails', 'magnetic', 'polarized'];
       const mod = preMods[Math.floor(Math.random() * preMods.length)];
       if (rares.length > 0) {
         state.coins.push(cloneCoin(rares[0], mod));

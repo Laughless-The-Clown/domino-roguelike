@@ -631,13 +631,6 @@
       "triggerBoth": true,
       "shatterChance": 0.25,
       "description": "Triggers both Heads and Tails; 1-in-4 chance to shatter after round."
-    },
-    {
-      "id": "gilded",
-      "name": "Gilded",
-      "cost": 5,
-      "bonusMoneyPerFlip": 1,
-      "description": "Generates +$1 every time this Coin flips."
     }
   ],
   "tileEnhancements": [

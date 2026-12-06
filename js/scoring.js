@@ -499,10 +499,6 @@ async function flipCoin(coinIdx, node, usedSet, opts = {}) {
     spawnPopup(node, '♣ LUCKY BOTH!', '#00e699');
   }
 
-  if (coin.modifier === 'gilded') {
-    state.money += 1;
-  }
-
   AudioFX.coin(triggerH);
 
   const preScore = Math.floor((state.livePips * state.liveMult) / 100);
