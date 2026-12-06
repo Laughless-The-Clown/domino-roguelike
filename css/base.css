@@ -214,6 +214,20 @@
   }
   .coin-slot.filled[draggable="true"] { cursor: grab; }
   .coin-slot.filled[draggable="true"]:active { cursor: grabbing; }
+  .coin-slot.is-tarnished .coin-disc {
+    filter: grayscale(0.92) brightness(0.55) contrast(1.1);
+    opacity: 0.78;
+  }
+  .coin-slot.is-tarnished .coin-shadow {
+    opacity: 0.5;
+  }
+  .coin-tarnish-mark {
+    position: absolute; inset: 0; z-index: 8; pointer-events: none;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 34px; font-weight: 900; line-height: 1;
+    color: #ff245b;
+    text-shadow: 2px 2px 0 #000000, -1px -1px 0 #000000;
+  }
   .coin-slot.dragging { opacity: 0.38; transform: scale(0.92); }
   .coin-slot.drag-over .coin-disc {
     transform: translateY(-5px) scale(1.16);

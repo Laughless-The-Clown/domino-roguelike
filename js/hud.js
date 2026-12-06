@@ -9,11 +9,16 @@ function showCoinTooltip(coin, anchorEl) {
   const tCls = tailsUp ? 'active' : 'dim';
   const hPill = coin.lastFace === 'B' ? '<span class="tt-face-pill">BOTH</span>' : headsUp ? '<span class="tt-face-pill">UP</span>' : '';
   const tPill = coin.lastFace === 'B' ? '<span class="tt-face-pill">BOTH</span>' : tailsUp ? '<span class="tt-face-pill">UP</span>' : '';
+  const isTarnished = state.activeBoss?.id === 'tarnish'
+    && state.tarnishedCoinId === coin.instanceId
+    && !document.body.classList.contains('in-shop')
+    && !document.body.classList.contains('in-map');
   tt.innerHTML = `
     <div class="tt-head">
       <span class="tt-name">${coin.icon} ${coin.name}</span>
       <span class="tt-rarity">${coin.rarity}</span>
     </div>
+    ${isTarnished ? `<div class="tt-mod" style="color:#ff8aa6;background:rgba(255,36,91,0.22);margin-bottom:6px;">☠ TARNISHED: Disabled by The Tarnish this round!</div>` : ''}
     <div class="tt-trig">Triggers on: <strong style="color:#fff;">${coin.trigger}</strong></div>
     <div class="tt-sides">
       <div class="tt-side h ${hCls}"><span>HEADS (${Math.round(coin.headsChance * 100)}%): ${coin.headsText}</span>${hPill}</div>
@@ -100,7 +105,7 @@ let draggedCoinIdx = null;
 function renderCoinsToContainer(container, flippingId = null, inShop = false) {
   if (!container) return;
   container.innerHTML = '';
-  const canDrag = !animState.running && !state.pendingModifier;
+  const canDrag = inShop && !animState.running && !state.pendingModifier;
   for (let i = 0; i < state.maxCoinSlots; i++) {
     const c = state.coins[i];
     const slot = document.createElement('div');
@@ -111,6 +116,8 @@ function renderCoinsToContainer(container, flippingId = null, inShop = false) {
     } else {
       slot.className = 'coin-slot filled';
       if (c.lastFace === 'T') slot.classList.add('is-tails');
+      const isTarnished = !inShop && !document.body.classList.contains('in-map') && state.activeBoss?.id === 'tarnish' && state.tarnishedCoinId === c.instanceId;
+      if (isTarnished) slot.classList.add('is-tarnished');
       slot.setAttribute('style', getCoinStyleAttr(c));
       if (canDrag) {
         slot.draggable = true;
@@ -171,6 +178,7 @@ function renderCoinsToContainer(container, flippingId = null, inShop = false) {
       }
       const modDef = COIN_MODIFIERS.find(m => m.id === c.modifier);
       const badge = modDef ? `<div class="coin-badge ${modDef.badgeCls}">${modDef.badge}</div>` : '';
+      const tarnishMark = isTarnished ? `<div class="coin-tarnish-mark" title="Disabled by The Tarnish">✕</div>` : '';
       const sellChip = inShop && state.shop && !state.pendingModifier
         ? `<button class="coin-sell-chip" onclick="event.stopPropagation(); hideCoinTooltip(); sellCoin(${i})">Sell $${Math.floor(c.cost/2)}</button>` : '';
       slot.innerHTML = `
@@ -184,6 +192,7 @@ function renderCoinsToContainer(container, flippingId = null, inShop = false) {
             <div class="coin-glyph">${c.icon}</div>
           </div>
         </div>
+        ${tarnishMark}
         ${sellChip}
         ${popTag}
       `;

@@ -837,7 +837,7 @@
     {
       "id": "tarnish",
       "name": "The Tarnish",
-      "description": "Each Coin can only trigger once per turn."
+      "description": "Disables 1 random Coin for the entire round."
     },
     {
       "id": "hollow",

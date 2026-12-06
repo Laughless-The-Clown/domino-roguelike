@@ -331,7 +331,7 @@ async function triggerCoinsForTile(node, ring, usedSet) {
   const pipSum = (node.pipA > 0 ? node.pipA : 0) + (node.pipB > 0 ? node.pipB : 0);
   for (let i = 0; i < state.coins.length; i++) {
     const coin = state.coins[i];
-    if (state.activeBoss?.id === 'tarnish' && usedSet.has(coin.instanceId)) continue;
+    if (state.activeBoss?.id === 'tarnish' && state.tarnishedCoinId === coin.instanceId) continue;
     const trig = coin.triggerDef || {};
     let match = false;
 
@@ -360,7 +360,7 @@ async function triggerCoinsForTile(node, ring, usedSet) {
 async function triggerCoinsForEvent(evt, node, ring, usedSet, ctx = {}) {
   for (let i = 0; i < state.coins.length; i++) {
     const coin = state.coins[i];
-    if (state.activeBoss?.id === 'tarnish' && usedSet.has(coin.instanceId)) continue;
+    if (state.activeBoss?.id === 'tarnish' && state.tarnishedCoinId === coin.instanceId) continue;
     const trig = coin.triggerDef || {};
     let match = false;
     let unitCount = 1;
@@ -535,7 +535,7 @@ async function flipCoin(coinIdx, node, usedSet, opts = {}) {
     for (let j = 0; j < state.coins.length; j++) {
       const other = state.coins[j];
       if (j === coinIdx || other.triggerDef?.type !== 'OTHER_COIN_TAILS') continue;
-      if (state.activeBoss?.id === 'tarnish' && usedSet.has(other.instanceId)) continue;
+      if (state.activeBoss?.id === 'tarnish' && state.tarnishedCoinId === other.instanceId) continue;
       await flipCoin(j, node, usedSet, { fromTailsUpChain: true });
     }
   }

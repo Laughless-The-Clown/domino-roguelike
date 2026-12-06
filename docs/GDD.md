@@ -145,7 +145,7 @@ Every Coin has no dead sides, and the 24-Coin roster is split evenly between Hea
 
 - The Counterfeit: All Coins forced to land on Tails.
 
-- The Tarnish: Each Coin triggers at most once per turn.
+- The Tarnish: Disables 1 random Coin for the entire round.
 
 - The Hollow: All 5 and 6 pips debuffed to 0 (Blanks).
 

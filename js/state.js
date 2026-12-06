@@ -156,6 +156,9 @@ function startNodeEncounter(node) {
     state.lastNonBossTheme = nextTheme;
   }
   state.activeBoss = node.boss || null;
+  state.tarnishedCoinId = (state.activeBoss?.id === 'tarnish' && state.coins.length > 0)
+    ? state.coins[Math.floor(Math.random() * state.coins.length)].instanceId
+    : null;
   state.activeAnomaly = node.anomaly || null;
   state.targetScore = computeNodeTarget(state.sector, state.nodesCleared || 0, node.targetMult || 1.0);
   state.turn = 1;
