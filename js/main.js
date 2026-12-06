@@ -42,6 +42,11 @@ canvas.addEventListener('wheel', (e) => {
 }, { passive: false });
 
 window.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') {
+    const sm = document.getElementById('settings-modal');
+    if (sm && sm.classList.contains('open')) { closeSettings(); return; }
+  }
+  if (document.getElementById('title-screen')?.classList.contains('open')) return;
   if (e.key === 'r' || e.key === 'R') { rotateOffset++; drawBoard(); }
   if (e.code === 'Space') { e.preventDefault(); centerCamera(); }
 });
@@ -56,6 +61,72 @@ document.getElementById('btn-speed').onclick = () => {
 };
 document.getElementById('btn-log').onclick = () => {
   document.getElementById('log-drawer').classList.toggle('open');
+};
+document.getElementById('btn-settings').onclick = () => openSettings();
+
+// === TITLE SCREEN & SETTINGS HANDLERS ===
+function syncSettingsUI() {
+  const volSlider = document.getElementById('opt-volume');
+  const volVal = document.getElementById('opt-volume-val');
+  const motCheck = document.getElementById('opt-reduce-motion');
+  const pct = Math.round((GameSettings.volume ?? 0.8) * 100);
+  if (volSlider) volSlider.value = String(pct);
+  if (volVal) volVal.textContent = `${pct}%`;
+  if (motCheck) motCheck.checked = !!GameSettings.reduceMotion;
+}
+
+function openSettings() {
+  syncSettingsUI();
+  const modal = document.getElementById('settings-modal');
+  if (modal) {
+    modal.classList.add('open');
+    modal.setAttribute('aria-hidden', 'false');
+  }
+  AudioFX.popUp(true);
+}
+window.openSettings = openSettings;
+
+function closeSettings() {
+  const modal = document.getElementById('settings-modal');
+  if (modal) {
+    modal.classList.remove('open');
+    modal.setAttribute('aria-hidden', 'true');
+  }
+  AudioFX.popUp(false);
+}
+window.closeSettings = closeSettings;
+
+let lastVolTick = 0;
+document.getElementById('opt-volume').addEventListener('input', (e) => {
+  const pct = Math.max(0, Math.min(100, Number(e.target.value) || 0));
+  GameSettings.volume = pct / 100;
+  const volVal = document.getElementById('opt-volume-val');
+  if (volVal) volVal.textContent = `${pct}%`;
+  const now = performance.now();
+  if (now - lastVolTick > 90 && pct > 0) {
+    lastVolTick = now;
+    AudioFX.cashTick();
+  }
+});
+
+document.getElementById('opt-reduce-motion').addEventListener('change', (e) => {
+  GameSettings.reduceMotion = !!e.target.checked;
+  AudioFX.clack(2);
+});
+
+document.getElementById('btn-settings-close').onclick = closeSettings;
+document.getElementById('btn-settings-x').onclick = closeSettings;
+document.getElementById('settings-modal').addEventListener('click', (e) => {
+  if (e.target.id === 'settings-modal') closeSettings();
+});
+
+document.getElementById('btn-title-settings').onclick = openSettings;
+document.getElementById('btn-title-start').onclick = () => {
+  const ts = document.getElementById('title-screen');
+  if (ts) ts.classList.remove('open');
+  AudioFX.bagOpen();
+  resizeCanvas();
+  startNewRun();
 };
 document.getElementById('btn-discard').onclick = () => {
   state.discardMode = !state.discardMode;
@@ -87,13 +158,14 @@ function addLog(msg) {
 }
 function clearLog() { document.getElementById('log').innerHTML = ''; }
 
-// === ASYNC BOOTSTRAP (LOAD game_data.json THEN LAUNCH) ===
+// === ASYNC BOOTSTRAP (LOAD game_data.json THEN SHOW TITLE SCREEN) ===
 (async function boot() {
   try {
+    GameSettings.apply();
+    syncSettingsUI();
     await loadGameData();
     bindMapInputs();
     resizeCanvas();
-    startNewRun();
     animLoop();
   } catch (err) {
     console.error('Bootstrap failed:', err);

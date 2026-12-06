@@ -40,6 +40,7 @@
     <button id="btn-speed">1x</button>
     <button id="btn-center">Center</button>
     <button id="btn-log">Log</button>
+    <button id="btn-settings" title="Settings">⚙</button>
     <button id="btn-new" class="danger">New Run</button>
   </div>
 
@@ -117,6 +118,7 @@
     <div class="map-right-actions">
       <div id="map-bank-pill" class="bank-pill">$4</div>
       <button id="btn-map-shop" onclick="openShopFromMap()">★ SHOP<span class="shop-new-badge">NEW!</span></button>
+      <button id="btn-map-settings" title="Settings" onclick="openSettings()">⚙</button>
       <button class="danger" onclick="startNewRun()">New Run</button>
     </div>
   </div>
@@ -141,6 +143,61 @@
 <!-- FULL-SCREEN FRUTIGER METRO SHOP TAKEOVER -->
 <div id="overlay">
   <div class="shop-modal" id="modal-body"></div>
+</div>
+
+<!-- FRUTIGER METRO TITLE SCREEN -->
+<div id="title-screen" class="open">
+  <div class="title-deco title-deco-ring"></div>
+  <div class="title-deco title-deco-star">★</div>
+  <div class="title-deco title-deco-pip">⬡</div>
+  <div class="title-card">
+    <div class="title-kicker">★ FRUTIGER METRO EDITION ★</div>
+    <h1 class="title-logo">
+      <span class="title-word-top">DOMINO</span>
+      <span class="title-word-bot">ROGUELIKE</span>
+    </h1>
+    <p class="title-tagline">Chain pips. Flip coins. Ride the Metro Web.</p>
+    <div class="title-actions">
+      <button id="btn-title-start" class="primary title-btn-main">▶ START RUN</button>
+      <button id="btn-title-settings" class="title-btn-sub">⚙ SETTINGS</button>
+    </div>
+  </div>
+</div>
+
+<!-- SETTINGS MODAL -->
+<div id="settings-modal" aria-hidden="true">
+  <div class="settings-card">
+    <div class="settings-header">
+      <div class="settings-title">⚙ SETTINGS</div>
+      <button id="btn-settings-x" class="settings-x" aria-label="Close">✕</button>
+    </div>
+    <div class="settings-body">
+      <div class="setting-row">
+        <div class="setting-info">
+          <label for="opt-volume" class="setting-label">Volume</label>
+          <span class="setting-desc">Master audio level for chimes, coins &amp; wave SFX</span>
+        </div>
+        <div class="setting-slider-wrap">
+          <input type="range" id="opt-volume" min="0" max="100" step="1" value="80" />
+          <span id="opt-volume-val" class="setting-val">80%</span>
+        </div>
+      </div>
+
+      <div class="setting-row">
+        <div class="setting-info">
+          <label for="opt-reduce-motion" class="setting-label">Disable Motion</label>
+          <span class="setting-desc">Stops spinning sunbursts, rotating shapes &amp; screen shake</span>
+        </div>
+        <label class="metro-switch">
+          <input type="checkbox" id="opt-reduce-motion" />
+          <span class="metro-switch-track"></span>
+        </label>
+      </div>
+    </div>
+    <div class="settings-footer">
+      <button id="btn-settings-close" class="primary" style="padding:10px 26px;font-size:14px;">DONE</button>
+    </div>
+  </div>
 </div>
 
 <script src="js/audio.js"></script>

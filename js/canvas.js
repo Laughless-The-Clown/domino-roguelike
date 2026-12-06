@@ -52,6 +52,7 @@ function showBanner(text, bg = '#b8ff1a', fg = '#080b12') {
 }
 
 function triggerShake(amount = 6) {
+  if (typeof GameSettings !== 'undefined' && GameSettings.reduceMotion) return;
   animState.shake = Math.min(24, Math.max(animState.shake, amount));
 }
 
@@ -79,7 +80,156 @@ function spawnTargetRipple(gx, gy, color = '#00d0ff', maxR = 115, rings = 2) {
   animState.ripples.push({ gx, gy, color, r: 8, maxR, rings, life: 28, maxLife: 28 });
 }
 
-// Launch curved Frutiger energy comet from a board tile to any DOM HUD element (Pips, Mult, Money, or 3D Coin!)
+// Pre-generate crisp Frutiger Metro cartoon vector lightning geometry (tapered ribbon + forked branches + impact splash)
+function buildVectorLightning(sx, sy, tx, ty) {
+  const dx = tx - sx, dy = ty - sy;
+  const dist = Math.max(40, Math.hypot(dx, dy));
+  const ux = dx / dist, uy = dy / dist;
+  const nx = -uy, ny = ux; // perpendicular normal
+
+  const segs = Math.max(6, Math.min(9, Math.round(dist / 62)));
+  const spine = [];
+  let side = Math.random() < 0.5 ? 1 : -1;
+  for (let i = 0; i <= segs; i++) {
+    const t = i / segs;
+    let offset = 0;
+    if (i > 0 && i < segs) {
+      side = -side;
+      const amp = Math.min(34, dist * 0.095) * (0.55 + Math.random() * 0.75);
+      offset = side * amp;
+    }
+    const baseX = sx + dx * t + nx * offset;
+    const baseY = sy + dy * t + ny * offset;
+    // Tapered width profile: sharp needle at coin tip (t=1), chunky angular flare mid-bolt, sharp base
+    const profile = (i === 0 || i === segs) ? 0.6 : (Math.sin(t * Math.PI) * 1.15 + 0.35);
+    const halfW = (i === 0 || i === segs) ? 0.8 : (6.5 + Math.random() * 4.5) * profile;
+    spine.push({ x: baseX, y: baseY, w: halfW, t });
+  }
+
+  // 2-3 sharp tapered forked sub-branches splitting from middle kinks
+  const branches = [];
+  const branchCount = 2 + (Math.random() < 0.55 ? 1 : 0);
+  for (let b = 0; b < branchCount; b++) {
+    const idx = Math.max(1, Math.min(segs - 2, Math.floor((b + 1) * segs / (branchCount + 1))));
+    const origin = spine[idx];
+    const bSide = (b % 2 === 0 ? 1 : -1) * (Math.random() < 0.7 ? 1 : -1);
+    const bLen = Math.min(72, dist * (0.16 + Math.random() * 0.14));
+    const fwd = 0.25 + Math.random() * 0.35;
+    const midX = origin.x + (ux * fwd + nx * bSide * 0.85) * bLen * 0.52;
+    const midY = origin.y + (uy * fwd + ny * bSide * 0.85) * bLen * 0.52;
+    const tipX = midX + (ux * (fwd + 0.2) + nx * bSide * 0.55) * bLen * 0.62 + nx * (-bSide * 10);
+    const tipY = midY + (uy * (fwd + 0.2) + ny * bSide * 0.55) * bLen * 0.62 + ny * (-bSide * 10);
+    branches.push([
+      { x: origin.x, y: origin.y, w: origin.w * 0.52 },
+      { x: midX, y: midY, w: origin.w * 0.26 },
+      { x: tipX, y: tipY, w: 0.4 }
+    ]);
+  }
+
+  // Spiky comic impact splash at the tile origin (sx, sy)
+  const splash = [];
+  const spikeCount = 7;
+  for (let s = 0; s < spikeCount; s++) {
+    const ang = (Math.PI * 2 * s) / spikeCount + (Math.random() - 0.5) * 0.35;
+    const len = 18 + Math.random() * 22;
+    const spread = 0.22 + Math.random() * 0.14;
+    splash.push({ ang, len, spread });
+  }
+  return { spine, branches, splash };
+}
+
+function traceTaperedBoltPolygon(pts, widthScale = 1) {
+  const left = [], right = [];
+  for (let i = 0; i < pts.length; i++) {
+    const prev = pts[Math.max(0, i - 1)];
+    const next = pts[Math.min(pts.length - 1, i + 1)];
+    const tx = next.x - prev.x, ty = next.y - prev.y;
+    const len = Math.max(0.001, Math.hypot(tx, ty));
+    const nx = -ty / len, ny = tx / len;
+    const hw = pts[i].w * widthScale;
+    left.push({ x: pts[i].x + nx * hw, y: pts[i].y + ny * hw });
+    right.push({ x: pts[i].x - nx * hw, y: pts[i].y - ny * hw });
+  }
+  ctx.beginPath();
+  ctx.moveTo(left[0].x, left[0].y);
+  for (let i = 1; i < left.length; i++) ctx.lineTo(left[i].x, left[i].y);
+  for (let i = right.length - 1; i >= 0; i--) ctx.lineTo(right[i].x, right[i].y);
+  ctx.closePath();
+}
+
+function drawVectorLightning(bm, prog) {
+  const bolt = bm.bolt;
+  if (!bolt) return;
+  // Snappy cartoon flash: full thickness at impact, crisply thins & fades out
+  const widthScale = Math.max(0.25, 1.12 - prog * 0.72);
+  ctx.lineJoin = 'miter';
+  ctx.miterLimit = 6;
+
+  // 1. Spiky vector impact splash at the tile base
+  ctx.save();
+  ctx.translate(bm.sx, bm.sy);
+  const splashScale = (0.75 + Math.min(1, prog * 3.5) * 0.45) * (1 - prog * 0.25);
+  ctx.scale(splashScale, splashScale);
+  ctx.beginPath();
+  for (let i = 0; i < bolt.splash.length; i++) {
+    const sp = bolt.splash[i];
+    const rIn = 5;
+    const a1 = sp.ang - sp.spread;
+    const a2 = sp.ang + sp.spread;
+    if (i === 0) ctx.moveTo(Math.cos(a1) * rIn, Math.sin(a1) * rIn);
+    else ctx.lineTo(Math.cos(a1) * rIn, Math.sin(a1) * rIn);
+    ctx.lineTo(Math.cos(sp.ang) * sp.len, Math.sin(sp.ang) * sp.len);
+    ctx.lineTo(Math.cos(a2) * rIn, Math.sin(a2) * rIn);
+  }
+  ctx.closePath();
+  ctx.fillStyle = bm.color;
+  ctx.strokeStyle = '#080b12';
+  ctx.lineWidth = 2.5;
+  ctx.fill();
+  ctx.stroke();
+
+  // Inner white hot splash core
+  ctx.beginPath();
+  for (let i = 0; i < bolt.splash.length; i++) {
+    const sp = bolt.splash[i];
+    const rIn = 2.5;
+    const a1 = sp.ang - sp.spread * 0.7;
+    const a2 = sp.ang + sp.spread * 0.7;
+    if (i === 0) ctx.moveTo(Math.cos(a1) * rIn, Math.sin(a1) * rIn);
+    else ctx.lineTo(Math.cos(a1) * rIn, Math.sin(a1) * rIn);
+    ctx.lineTo(Math.cos(sp.ang) * sp.len * 0.52, Math.sin(sp.ang) * sp.len * 0.52);
+    ctx.lineTo(Math.cos(a2) * rIn, Math.sin(a2) * rIn);
+  }
+  ctx.closePath();
+  ctx.fillStyle = '#ffffff';
+  ctx.fill();
+  ctx.restore();
+
+  // 2. Forked sharp sub-branches
+  for (const br of bolt.branches) {
+    traceTaperedBoltPolygon(br, widthScale);
+    ctx.fillStyle = bm.color;
+    ctx.strokeStyle = '#080b12';
+    ctx.lineWidth = 2.2;
+    ctx.fill();
+    ctx.stroke();
+  }
+
+  // 3. Main tapered cartoon lightning polygon (bold black ink outline + vivid fill)
+  traceTaperedBoltPolygon(bolt.spine, widthScale);
+  ctx.fillStyle = bm.color;
+  ctx.strokeStyle = '#080b12';
+  ctx.lineWidth = 3.2;
+  ctx.fill();
+  ctx.stroke();
+
+  // 4. Crisp white inner core bolt
+  traceTaperedBoltPolygon(bolt.spine, widthScale * 0.44);
+  ctx.fillStyle = '#ffffff';
+  ctx.fill();
+}
+
+// Launch curved Frutiger energy comet or cartoon vector lightning from a board tile to any DOM HUD element!
 function spawnBeamToElement(node, elOrSelector, color = '#00d0ff', kind = 'comet') {
   const el = typeof elOrSelector === 'string' ? document.querySelector(elOrSelector) : elOrSelector;
   if (!el || !node) return;
@@ -90,11 +240,13 @@ function spawnBeamToElement(node, elOrSelector, color = '#00d0ff', kind = 'comet
   const cx = (node.cells[0].x + node.cells[1].x) / 2;
   const cy = (node.cells[0].y + node.cells[1].y) / 2;
   const sp = worldToScreen(cx, cy);
+  const life = kind === 'lightning' ? 26 : 22;
   animState.beams.push({
     sx: sp.x, sy: sp.y, tx, ty,
     ctrlX: (sp.x + tx) / 2 + (Math.random() - 0.5) * 140,
     ctrlY: Math.min(sp.y, ty) - 60 - Math.random() * 60,
-    color, kind, life: 22, maxLife: 22
+    color, kind, life, maxLife: life,
+    bolt: kind === 'lightning' ? buildVectorLightning(sp.x, sp.y, tx, ty) : null
   });
 }
 
@@ -230,11 +382,12 @@ function drawBullseyeCluster(cx, cy, r, c1, c2, c3, alpha = 0.22) {
 
 function drawCollageLayer() {
   if (!animState.collage || animState.collage.length === 0) return;
+  const reduceMotion = typeof GameSettings !== 'undefined' && GameSettings.reduceMotion;
   const scoring = animState.running;
-  // Energetic during scoring waves; almost at a standstill while laying tiles!
-  const rotMult = scoring ? (1 + animState.comboHeat * 0.45) : 0.008;
-  const beatScale = scoring ? (1 + animState.beatPulse * 0.13) : 1.0;
-  const breathAmp = scoring ? 0.030 : 0.0008;
+  // Energetic during scoring waves; almost at a standstill while laying tiles (and completely still when Disable Motion is on)!
+  const rotMult = reduceMotion ? 0 : (scoring ? (1 + animState.comboHeat * 0.45) : 0.008);
+  const beatScale = (scoring && !reduceMotion) ? (1 + animState.beatPulse * 0.13) : 1.0;
+  const breathAmp = reduceMotion ? 0 : (scoring ? 0.030 : 0.0008);
   const breathFreq = scoring ? 0.035 : 0.005;
 
   const cx0 = canvas.width / 2;
@@ -339,12 +492,15 @@ function drawFrutigerBackdrop() {
   drawBullseyeCluster(w - 30, 32, 76 * beat, pal.ring1, pal.ring2, pal.star, 0.20);
   drawBullseyeCluster(w - 108, 16, 36 * beat, pal.star, '#ffffff', pal.ring1, 0.18);
 
-  // Spinning outlined 5-point stars in corners
+  // Spinning outlined 5-point stars in corners (static when Disable Motion is enabled)
+  const reduceMotion = typeof GameSettings !== 'undefined' && GameSettings.reduceMotion;
+  const starRot = reduceMotion ? 0.35 : animState.time * 0.012;
+  const starRotR = reduceMotion ? -0.45 : -animState.time * 0.015;
   ctx.save();
   ctx.globalAlpha = 0.26 + animState.beatPulse * 0.18;
-  drawVectorStar(84, h - 104, 24 * beat, 10 * beat, 5, animState.time * 0.012, '#090c12', pal.ring1, 3);
-  drawVectorStar(84, h - 104, 13 * beat, 5.5 * beat, 5, animState.time * 0.012, pal.star, '#090c12', 1.5);
-  drawVectorStar(w - 92, 92, 20 * beat, 8.5 * beat, 5, -animState.time * 0.015, '#090c12', pal.star, 3);
+  drawVectorStar(84, h - 104, 24 * beat, 10 * beat, 5, starRot, '#090c12', pal.ring1, 3);
+  drawVectorStar(84, h - 104, 13 * beat, 5.5 * beat, 5, starRot, pal.star, '#090c12', 1.5);
+  drawVectorStar(w - 92, 92, 20 * beat, 8.5 * beat, 5, starRotR, '#090c12', pal.star, 3);
   ctx.restore();
 
   // Escalating Frutiger Metro Edge Speedlines when Wave Heat >= 2!
@@ -604,7 +760,8 @@ function drawBoard() {
   // Animated Pulsing Frutiger Target Sockets & Ghost Preview
   const selTile = !state.discardMode ? state.hand.find(t => t.uid === state.selectedHandUid) : null;
   if (selTile && (state.placementsLeft > 0 || selTile.enhancement === 'phantom') && !animState.running) {
-    const pulse = 1 + Math.sin(animState.time * 0.12) * 0.14;
+    const noMotion = typeof GameSettings !== 'undefined' && GameSettings.reduceMotion;
+    const pulse = noMotion ? 1.0 : (1 + Math.sin(animState.time * 0.12) * 0.14);
     state.openSockets.forEach((s, idx) => {
       const legal = getLegalPlacements(selTile, s);
       if (legal.length === 0) return;
@@ -612,9 +769,9 @@ function drawBoard() {
       const isHov = idx === hoveredSocketIdx;
       const col = isHov ? '#ffd400' : '#b8ff1a';
       ctx.save();
-      // Outer rotating dashed reticle
+      // Outer rotating dashed reticle (static when Disable Motion is enabled)
       ctx.translate(pt.x, pt.y);
-      ctx.rotate(animState.time * (isHov ? 0.06 : 0.025));
+      if (!noMotion) ctx.rotate(animState.time * (isHov ? 0.06 : 0.025));
       ctx.strokeStyle = col;
       ctx.lineWidth = isHov ? 3 : 2.2;
       ctx.setLineDash([6, 5]);
@@ -792,23 +949,7 @@ function drawBoard() {
     ctx.save();
     ctx.globalAlpha = Math.max(0, 1 - prog * 0.85);
     if (bm.kind === 'lightning') {
-      ctx.strokeStyle = bm.color;
-      ctx.lineWidth = 5 * (1 - prog * 0.6);
-      ctx.lineJoin = 'round';
-      ctx.beginPath();
-      ctx.moveTo(bm.sx, bm.sy);
-      const steps = 6;
-      for (let s = 1; s < steps; s++) {
-        const t = s / steps;
-        const lx = bm.sx + (bm.tx - bm.sx) * t + (Math.random() - 0.5) * 26;
-        const ly = bm.sy + (bm.ty - bm.sy) * t + (Math.random() - 0.5) * 26;
-        ctx.lineTo(lx, ly);
-      }
-      ctx.lineTo(bm.tx, bm.ty);
-      ctx.stroke();
-      ctx.strokeStyle = '#ffffff';
-      ctx.lineWidth = 2;
-      ctx.stroke();
+      drawVectorLightning(bm, prog);
     } else {
       // Smooth curved comet head flying along quadratic Bezier toward Pips/Mult/Money
       const t = Math.min(1, prog * 1.25);
@@ -832,9 +973,9 @@ function drawBoard() {
   for (let i = animState.popups.length - 1; i >= 0; i--) {
     const p = animState.popups[i];
     const pt = worldToScreen(p.gx, p.gy);
-    const age = (p.maxLife || 52) - p.life;
+    const age = (p.maxLife || 86) - p.life;
     const popScale = age < 7 ? 0.55 + (age / 7) * 0.65 : (age < 13 ? 1.2 - ((age - 7) / 6) * 0.2 : 1.0);
-    const rise = age * 0.85;
+    const rise = age * 0.55;
 
     ctx.save();
     ctx.globalAlpha = Math.min(1, p.life / 14);
@@ -876,9 +1017,10 @@ function drawBoard() {
 
 function animLoop() {
   animState.time++;
-  const spinSpeed = animState.running
+  const noMotion = typeof GameSettings !== 'undefined' && GameSettings.reduceMotion;
+  const spinSpeed = noMotion ? 0 : (animState.running
     ? (0.0045 + animState.comboHeat * 0.004)
-    : 0.00012;
+    : 0.00012);
   animState.sunAngle += spinSpeed;
   drawBoard();
   requestAnimationFrame(animLoop);

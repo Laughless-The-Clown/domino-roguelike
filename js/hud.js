@@ -348,6 +348,6 @@ function spawnPopup(node, text, color) {
   animState.popups.push({
     gx: cx + (nearby % 2 === 0 ? -0.25 : 0.25),
     gy: cy - 0.45 - nearby * 0.95,
-    text, color, life: 54, maxLife: 54
+    text, color, life: 86, maxLife: 86
   });
 }

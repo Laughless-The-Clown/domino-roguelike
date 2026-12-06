@@ -1,3 +1,29 @@
+// === USER SETTINGS (PERSISTED IN LOCALSTORAGE) ===
+const GameSettings = (() => {
+  const KEY = 'domino_roguelike_settings_v1';
+  let data = { volume: 0.75, reduceMotion: false };
+  try {
+    const saved = JSON.parse(localStorage.getItem(KEY) || 'null');
+    if (saved && typeof saved === 'object') {
+      if (typeof saved.volume === 'number') data.volume = Math.max(0, Math.min(1, saved.volume));
+      if (typeof saved.reduceMotion === 'boolean') data.reduceMotion = saved.reduceMotion;
+    }
+  } catch {}
+  function save() {
+    try { localStorage.setItem(KEY, JSON.stringify(data)); } catch {}
+  }
+  function apply() {
+    document.body.classList.toggle('reduce-motion', !!data.reduceMotion);
+  }
+  return {
+    get volume() { return data.volume; },
+    set volume(v) { data.volume = Math.max(0, Math.min(1, v)); save(); },
+    get reduceMotion() { return data.reduceMotion; },
+    set reduceMotion(b) { data.reduceMotion = !!b; save(); apply(); },
+    apply
+  };
+})();
+
 // === WEB AUDIO SYNTHESIZER (FRUTIGER METRO CHIMES & COMBO ESCALATION) ===
 const AudioFX = (() => {
   let ctx = null;
@@ -8,6 +34,8 @@ const AudioFX = (() => {
   }
 
   function tone(freq, dur, type = 'sine', vol = 0.12, delaySec = 0) {
+    const master = GameSettings.volume;
+    if (master <= 0.001) return;
     try {
       init();
       const t0 = ctx.currentTime + delaySec;
@@ -15,7 +43,7 @@ const AudioFX = (() => {
       const g = ctx.createGain();
       o.type = type;
       o.frequency.setValueAtTime(freq, t0);
-      g.gain.setValueAtTime(vol, t0);
+      g.gain.setValueAtTime(vol * master, t0);
       g.gain.exponentialRampToValueAtTime(0.001, t0 + dur);
       o.connect(g);
       g.connect(ctx.destination);
@@ -59,6 +87,8 @@ const AudioFX = (() => {
       tone(659.25, 0.18, 'sine', 0.12, 0.12);
     },
     popUp(opening = true) {
+      const master = GameSettings.volume;
+      if (master <= 0.001) return;
       try {
         init();
         const t0 = ctx.currentTime;
@@ -72,7 +102,7 @@ const AudioFX = (() => {
           o.frequency.setValueAtTime(760, t0);
           o.frequency.exponentialRampToValueAtTime(280, t0 + 0.08);
         }
-        g.gain.setValueAtTime(0.14, t0);
+        g.gain.setValueAtTime(0.14 * master, t0);
         g.gain.exponentialRampToValueAtTime(0.001, t0 + 0.11);
         o.connect(g); g.connect(ctx.destination);
         o.start(t0); o.stop(t0 + 0.11);

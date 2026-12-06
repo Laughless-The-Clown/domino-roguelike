@@ -858,8 +858,9 @@ function drawMapCanvas() {
   const w = mc.width, h = mc.height;
   g.clearRect(0, 0, w, h);
 
-  // Subtle rotating Frutiger sunburst behind the star-map
-  const t = performance.now() * 0.001;
+  // Subtle rotating Frutiger sunburst behind the star-map (static when Disable Motion is on)
+  const noMotion = typeof GameSettings !== 'undefined' && GameSettings.reduceMotion;
+  const t = noMotion ? 0 : performance.now() * 0.001;
   g.save();
   g.translate(w / 2, h / 2);
   g.rotate(t * 0.04);
