@@ -18,7 +18,7 @@ const TREASURE_DEFS = {
   sanctuary:  { id: 'sanctuary',  icon: '✦', name: 'Sanctuary Decurse', desc: 'Cleanse 1 active Curse (or +$12 if uncursed)!' },
   vault_slot: { id: 'vault_slot', icon: '★', name: 'Coin Vault',        desc: '+1 Coin Slot (up to 6) + $8!' },
   vault_coin: { id: 'vault_coin', icon: '🪙', name: 'Mint Vault',        desc: 'Free Rare Pre-Modified Coin (or +$12 if full)!' },
-  forge:      { id: 'forge',      icon: '⚒', name: 'Master Forge',      desc: 'Permanently enhance 2 tiles in your bag + $6!' }
+  forge:      { id: 'forge',      icon: '⚒', name: 'Master Forge',      desc: 'Choose up to 2 tiles to forge in your bag + $6!' }
 };
 
 let mapCam = { x: 0, y: 0, zoom: 1, dragging: false, lastX: 0, lastY: 0, moved: false };
@@ -437,26 +437,11 @@ function applyTreasureReward(treasure) {
     return 'Vault Gold: +$12!';
   }
   if (treasure.id === 'forge') {
-    const enhIds = ['crystal', 'obsidian', 'bounce', 'wild_pip', 'charged', 'phantom'];
-    const pipIds = ['gilded', 'rainbow', 'iron', 'vampire', 'clover', 'math'];
-    const pool = shuffle(state.masterBag.filter(t => (!t.enhancement || t.enhancement === 'none') || (!t.pipType || t.pipType === 'none')));
-    let enhanced = 0;
-    for (let i = 0; i < Math.min(2, pool.length); i++) {
-      const tile = pool[i];
-      const needsEnh = !tile.enhancement || tile.enhancement === 'none';
-      const needsPip = !tile.pipType || tile.pipType === 'none';
-      if (needsEnh && needsPip) {
-        if (Math.random() < 0.45) tile.pipType = pipIds[Math.floor(Math.random() * pipIds.length)];
-        else tile.enhancement = enhIds[Math.floor(Math.random() * enhIds.length)];
-      } else if (needsPip) {
-        tile.pipType = pipIds[Math.floor(Math.random() * pipIds.length)];
-      } else if (needsEnh) {
-        tile.enhancement = enhIds[Math.floor(Math.random() * enhIds.length)];
-      }
-      enhanced++;
-    }
+    if (!state.pendingForge) state.pendingForge = { upgrades: [] };
+    const rolled = createMasterForgeUpgrades(2);
+    state.pendingForge.upgrades.push(...rolled);
     state.money += 6;
-    return `Master Forge upgraded ${enhanced} tile(s) & +$6!`;
+    return `Master Forge unlocked! +$6 & ${rolled.length} Tile Forge upgrades ready — pick your tiles or skip.`;
   }
   return '+$10!';
 }
@@ -497,12 +482,17 @@ function resolveNodeVictory() {
   }
 
   // Check Loop-Pocket Treasures
+  state.pendingForge = null;
   const unlockedRewards = [];
   for (const lp of state.map.loops) {
     if (!lp.claimed && lp.nodeIds.every(id => state.map.nodes[id].conquered)) {
       lp.claimed = true;
       const msg = applyTreasureReward(lp.treasure);
-      unlockedRewards.push({ title: `${lp.treasure.icon} LOOP TREASURE: ${lp.treasure.name.toUpperCase()}`, detail: msg });
+      unlockedRewards.push({
+        title: `${lp.treasure.icon} LOOP TREASURE: ${lp.treasure.name.toUpperCase()}`,
+        detail: msg,
+        isForge: lp.treasure.id === 'forge'
+      });
     }
   }
 
@@ -540,12 +530,16 @@ function resolveNodeVictory() {
 
 let payoutTallyToken = 0;
 
-window.openPayoutScreen = () => {
+window.openPayoutScreen = (skipTally = false) => {
   hideVictoryDock();
   const p = state.lastPayout;
   if (!p) { openMapScreen(); return; }
   const myToken = ++payoutTallyToken;
   const startBank = Math.max(0, state.money - p.totalPay);
+  const forgeUpgrades = state.pendingForge?.upgrades || [];
+  const forgeRemaining = forgeUpgrades.filter(u => u.status === 'pending').length;
+  const forgeApplied = forgeUpgrades.filter(u => u.status === 'applied').length;
+  const forgeSkipped = forgeUpgrades.filter(u => u.status === 'skipped').length;
   document.body.classList.add('in-shop');
   const modal = document.getElementById('modal-body');
   modal.innerHTML = `
@@ -554,28 +548,45 @@ window.openPayoutScreen = () => {
         ${p.bossCleared ? `★ SECTOR ${state.sector} BOSS DEFEATED! ★` : `★ NODE CLEARED: ${p.nodeName.toUpperCase()} ★`}
       </div>
       <div class="payout-lines">
-        <div id="pl-clear" class="payout-line"><span>Node Clear Reward</span><strong id="pv-clear">+$0</strong></div>
-        <div id="pl-early" class="payout-line"><span>Early Clear Bonus</span><strong id="pv-early">+$0</strong></div>
-        <div id="pl-int" class="payout-line"><span>Bank Interest (cap $${state.interestCap})</span><strong id="pv-int">+$0</strong></div>
-        <div id="pl-total" class="payout-line total">
-          <span>TOTAL EARNED (Bank: $<span id="pv-bank">${startBank}</span>)</span>
-          <strong id="pv-total">+$0</strong>
+        <div id="pl-clear" class="payout-line ${skipTally ? 'shown' : ''}"><span>Node Clear Reward</span><strong id="pv-clear">+$${skipTally ? p.clearPay : 0}</strong></div>
+        <div id="pl-early" class="payout-line ${skipTally ? 'shown' : ''}"><span>Early Clear Bonus</span><strong id="pv-early">+$${skipTally ? p.earlyPay : 0}</strong></div>
+        <div id="pl-int" class="payout-line ${skipTally ? 'shown' : ''}"><span>Bank Interest (cap $${state.interestCap})</span><strong id="pv-int">+$${skipTally ? p.interest : 0}</strong></div>
+        <div id="pl-total" class="payout-line total ${skipTally ? 'shown' : ''}">
+          <span>TOTAL EARNED (Bank: $<span id="pv-bank">${skipTally ? state.money : startBank}</span>)</span>
+          <strong id="pv-total">+$${skipTally ? p.totalPay : 0}</strong>
         </div>
       </div>
 
       ${p.gainedCurse ? `
-        <div class="reward-banner-box curse-box payout-extra">
+        <div class="reward-banner-box curse-box payout-extra ${skipTally ? 'shown' : ''}">
           <div style="font-size:13px;font-weight:900;color:#ff8aa6;">☠ CURSE ATTACHED: ${p.gainedCurse.name.toUpperCase()} (${p.gainedCurse.short})</div>
           <div style="font-size:12px;color:#ffd9e2;">${p.gainedCurse.desc}</div>
         </div>
       ` : ''}
 
-      ${p.unlockedRewards.map(r => `
-        <div class="reward-banner-box payout-extra">
-          <div style="font-size:14px;font-weight:900;color:#ffe24a;">${r.title}</div>
-          <div style="font-size:13px;font-weight:800;color:#fff;">${r.detail}</div>
-        </div>
-      `).join('')}
+      ${p.unlockedRewards.map(r => {
+        if (r.isForge) {
+          const detailText = forgeRemaining > 0
+            ? `+$6 earned! ${forgeRemaining} Tile Forge upgrade${forgeRemaining === 1 ? '' : 's'} ready — pick your tiles or skip.`
+            : `+$6 earned! Forged ${forgeApplied} tile${forgeApplied === 1 ? '' : 's'}${forgeSkipped > 0 ? ` (${forgeSkipped} skipped)` : ''}.`;
+          return `
+            <div class="reward-banner-box payout-extra ${skipTally ? 'shown' : ''}">
+              <div style="font-size:14px;font-weight:900;color:#ffe24a;">${r.title}</div>
+              <div style="font-size:13px;font-weight:800;color:#fff;">${detailText}</div>
+              ${forgeRemaining > 0
+                ? `<button class="gold" style="margin-top:8px;padding:10px 18px;font-size:13px;" onclick="openMasterForgeScreen()">⚒ OPEN TILE FORGE (${forgeRemaining} LEFT)</button>`
+                : `<div style="margin-top:6px;font-size:11.5px;font-weight:900;color:#c6ff00;letter-spacing:0.05em;">✓ TILE FORGE COMPLETE</div>`
+              }
+            </div>
+          `;
+        }
+        return `
+          <div class="reward-banner-box payout-extra ${skipTally ? 'shown' : ''}">
+            <div style="font-size:14px;font-weight:900;color:#ffe24a;">${r.title}</div>
+            <div style="font-size:13px;font-weight:800;color:#fff;">${r.detail}</div>
+          </div>
+        `;
+      }).join('')}
 
       <div class="payout-actions">
         <button class="purple" style="padding:14px;font-size:14px;" onclick="openShopFromMap()">★ BOUTIQUE SHOP (NEW STOCK!)</button>
@@ -588,6 +599,7 @@ window.openPayoutScreen = () => {
   `;
   document.getElementById('overlay').classList.add('show');
   renderCoins();
+  if (skipTally) return;
 
   // Animated cash-register tally sequence!
   (async function runPayoutTally() {
