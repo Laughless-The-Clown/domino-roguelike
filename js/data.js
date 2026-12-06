@@ -4,6 +4,7 @@ let ANTE_TARGETS = [];
 let COIN_POOL = [];
 let COIN_MODIFIERS = [];
 let ENHANCEMENTS = [];
+let PIP_TYPES = [];
 let VOUCHERS = [];
 let BOSS_BLINDS = [];
 let SHOP_RULES = {
@@ -38,7 +39,8 @@ const COIN_ICONS = {
   ouroboros_medallion: '∞',
   titans_crown: 'Ω',
   minters_stamp: '★',
-  forge_medallion: '⚒'
+  forge_medallion: '⚒',
+  unicorn_coin: '🦄'
 };
 
 const MOD_BADGES = {
@@ -104,8 +106,16 @@ async function loadGameData() {
 
   ENHANCEMENTS = (GAME_DATA.tileEnhancements || []).map(e => ({
     ...e,
+    kind: 'enhancement',
     name: e.name.endsWith('Kit') ? e.name : `${e.name} Kit`,
     desc: e.description || e.desc || ''
+  }));
+
+  PIP_TYPES = (GAME_DATA.pipTypes || []).map(p => ({
+    ...p,
+    kind: 'pipType',
+    name: p.name.endsWith('Kit') ? p.name : `${p.name} Kit`,
+    desc: p.description || p.desc || ''
   }));
 
   VOUCHERS = (GAME_DATA.vouchers || []).map(v => ({

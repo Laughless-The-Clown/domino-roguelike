@@ -559,6 +559,26 @@
         "applyStoredMult": true,
         "xMult": 125
       }
+    },
+    {
+      "id": "unicorn_coin",
+      "name": "Unicorn Coin",
+      "rarity": "Uncommon",
+      "cost": 6,
+      "trigger": {
+        "type": "PIP_MATCH",
+        "pips": [
+          1
+        ]
+      },
+      "heads": {
+        "label": "+3 Mult",
+        "addMult": 300
+      },
+      "tails": {
+        "label": "Paint tile's pips Rainbow (if none)",
+        "paintPipType": "rainbow"
+      }
     }
   ],
   "coinModifiers": [
@@ -622,13 +642,6 @@
   ],
   "tileEnhancements": [
     {
-      "id": "gold_inlaid",
-      "name": "Gold-Inlaid",
-      "cost": 4,
-      "addMoneyOnHit": 2,
-      "description": "+$2 whenever the scoring wave passes through."
-    },
-    {
       "id": "obsidian",
       "name": "Obsidian",
       "cost": 4,
@@ -665,6 +678,23 @@
       "cost": 5,
       "triggersRandomCoin": true,
       "description": "Forces a random Coin in your loadout to flip immediately when hit."
+    }
+  ],
+  "pipTypes": [
+    {
+      "id": "gilded",
+      "name": "Gilded Pips",
+      "cost": 4,
+      "addMoneyOnHit": 2,
+      "description": "Golden pips: +$2 whenever the scoring wave passes through. Stacks with tile types."
+    },
+    {
+      "id": "rainbow",
+      "name": "Rainbow Pips",
+      "cost": 5,
+      "connectedMultStep": 300,
+      "soloMult": 100,
+      "description": "Prismatic pips: +1 Mult solo, or builds +3/+6/+9 Mult per connected Rainbow tile scored! Stacks with tile types."
     }
   ],
   "specialTiles": [

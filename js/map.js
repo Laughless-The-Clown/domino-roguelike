@@ -426,15 +426,17 @@ function applyTreasureReward(treasure) {
     return 'Vault Gold: +$12!';
   }
   if (treasure.id === 'forge') {
-    const enhIds = ['gold_inlaid', 'crystal', 'obsidian', 'bounce', 'wild_pip', 'charged'];
-    const pool = shuffle(state.masterBag.filter(t => t.enhancement === 'none'));
+    const enhIds = ['crystal', 'obsidian', 'bounce', 'wild_pip', 'charged'];
+    const pipIds = ['gilded', 'rainbow'];
+    const pool = shuffle(state.masterBag.filter(t => t.enhancement === 'none' || !t.pipType || t.pipType === 'none'));
     let enhanced = 0;
     for (let i = 0; i < Math.min(2, pool.length); i++) {
-      pool[i].enhancement = enhIds[Math.floor(Math.random() * enhIds.length)];
+      if (Math.random() < 0.45) pool[i].pipType = pipIds[Math.floor(Math.random() * pipIds.length)];
+      else pool[i].enhancement = enhIds[Math.floor(Math.random() * enhIds.length)];
       enhanced++;
     }
     state.money += 6;
-    return `Master Forge enhanced ${enhanced} tile(s) & +$6!`;
+    return `Master Forge upgraded ${enhanced} tile(s) & +$6!`;
   }
   return '+$10!';
 }

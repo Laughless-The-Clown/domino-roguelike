@@ -28,12 +28,17 @@ function hideCoinTooltip() {
   if (tt) tt.classList.remove('show');
 }
 
+const RAINBOW_PIP_COLORS = ['#ff2ea6', '#ff9f1c', '#ffe24a', '#9be619', '#00d0ff', '#a855f7'];
+
 function showTileTooltip(tile, anchorEl) {
   const tt = document.getElementById('coin-tooltip');
   if (!tt || !tile) return;
 
   const enhDef = tile.enhancement && tile.enhancement !== 'none'
     ? ENHANCEMENTS.find(e => e.id === tile.enhancement)
+    : null;
+  const pipDef = tile.pipType && tile.pipType !== 'none'
+    ? PIP_TYPES.find(p => p.id === tile.pipType)
     : null;
 
   const highNotes = [];
@@ -45,26 +50,29 @@ function showTileTooltip(tile, anchorEl) {
     if (tile.pipA === 9 || tile.pipB === 9) highNotes.push({ tag: 'CROWN 9', desc: 'Counts as a Double for Coin triggers.' });
   }
 
-  // Only show tooltip if this domino has a special enhancement or high-pip type
-  if (!enhDef && highNotes.length === 0) return;
+  if (!enhDef && !pipDef && highNotes.length === 0) return;
 
-  const title = enhDef ? enhDef.name.replace(/\s+Kit$/, '') : highNotes[0].tag;
-  const badge = enhDef ? 'ENHANCED' : 'SPECIAL PIP';
+  const parts = [];
+  if (enhDef) parts.push(enhDef.name.replace(/\s+Kit$/, ''));
+  if (pipDef) parts.push(pipDef.name.replace(/\s+Kit$/, ''));
+  const title = parts.length ? parts.join(' + ') : highNotes[0].tag;
+  const badge = (enhDef && pipDef) ? 'STACKED' : pipDef ? 'PIP TYPE' : enhDef ? 'ENHANCED' : 'SPECIAL PIP';
 
   tt.innerHTML = `
     <div class="tt-head">
       <span class="tt-name">${tile.pipA}-${tile.pipB === -1 ? '★' : tile.pipB} · ${title}</span>
       <span class="tt-rarity">${badge}</span>
     </div>
-    ${enhDef ? `<div class="tt-side t" style="margin-bottom:${highNotes.length ? '5px' : '0'};">${enhDef.desc}</div>` : ''}
-    ${highNotes.map(h => `<div class="tt-mod" style="margin-top:${enhDef ? '4px' : '0'};">★ ${h.tag}: ${h.desc}</div>`).join('')}
+    ${enhDef ? `<div class="tt-side t" style="margin-bottom:${(pipDef || highNotes.length) ? '5px' : '0'};">${enhDef.desc}</div>` : ''}
+    ${pipDef ? `<div class="tt-side h" style="margin-bottom:${highNotes.length ? '5px' : '0'};">${pipDef.id === 'rainbow' ? '🌈' : '✦'} ${pipDef.desc}</div>` : ''}
+    ${highNotes.map(h => `<div class="tt-mod" style="margin-top:${(enhDef || pipDef) ? '4px' : '0'};">★ ${h.tag}: ${h.desc}</div>`).join('')}
   `;
 
   const r = anchorEl.getBoundingClientRect();
   const left = Math.max(12, Math.min(window.innerWidth - 258, r.left + r.width / 2 - 123));
   const top = r.bottom + 12;
   tt.style.left = `${left}px`;
-  tt.style.top = `${Math.min(window.innerHeight - 150, top)}px`;
+  tt.style.top = `${Math.min(window.innerHeight - 170, top)}px`;
   tt.classList.add('show');
 }
 
@@ -146,9 +154,12 @@ window.sellCoin = (idx) => {
   renderCoins(); renderShop(); updateScoreUI();
 };
 
-function drawMiniPipSVG(pip, darkBg=false) {
+function drawMiniPipSVG(pip, darkBg = false, pipType = 'none', offsetIdx = 0) {
   const col = darkBg ? '#f3f4f6' : (pip >= 7 ? '#b91c1c' : '#1b2430');
-  if (pip === -1) return `<svg width="48" height="44" viewBox="0 0 48 44"><text x="24" y="30" text-anchor="middle" font-size="24" fill="#c77dff" font-weight="bold">★</text></svg>`;
+  if (pip === -1) {
+    const starCol = pipType === 'gilded' ? '#ffd400' : pipType === 'rainbow' ? '#ff2ea6' : '#c77dff';
+    return `<svg width="48" height="44" viewBox="0 0 48 44"><text x="24" y="30" text-anchor="middle" font-size="24" fill="${starCol}" stroke="#080b12" stroke-width="1" font-weight="bold">★</text></svg>`;
+  }
   const coords = {
     0: [],
     1: [[24,22]],
@@ -162,20 +173,33 @@ function drawMiniPipSVG(pip, darkBg=false) {
     9: [[12,9],[24,9],[36,9],[12,22],[24,22],[36,22],[12,35],[24,35],[36,35]]
   }[pip] || [];
   const r = pip >= 7 ? 3.4 : 4.2;
-  return `<svg width="48" height="44" viewBox="0 0 48 44">${coords.map(([x,y]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${col}"/>`).join('')}</svg>`;
+  return `<svg width="48" height="44" viewBox="0 0 48 44">${coords.map(([x, y], idx) => {
+    if (pipType === 'gilded') {
+      return `<circle cx="${x}" cy="${y}" r="${r + 0.5}" fill="#ffd400" stroke="#784400" stroke-width="1.3"/><circle cx="${x - 1}" cy="${y - 1}" r="1.2" fill="#fff9c4"/>`;
+    }
+    if (pipType === 'rainbow') {
+      const rc = RAINBOW_PIP_COLORS[(idx + offsetIdx) % RAINBOW_PIP_COLORS.length];
+      return `<circle cx="${x}" cy="${y}" r="${r + 0.5}" fill="${rc}" stroke="#080b12" stroke-width="1.3"/>`;
+    }
+    return `<circle cx="${x}" cy="${y}" r="${r}" fill="${col}"/>`;
+  }).join('')}</svg>`;
 }
 
-function createHandTileDOM(tile, interactive=true) {
+function createHandTileDOM(tile, interactive = true) {
   const [pA, pB] = getTilePips(tile);
   const el = document.createElement('div');
   el.className = 'hand-tile';
-  if (tile.enhancement !== 'none') el.classList.add(`enh-${tile.enhancement}`);
+  if (tile.enhancement && tile.enhancement !== 'none') el.classList.add(`enh-${tile.enhancement}`);
+  const pipType = tile.pipType || 'none';
   const dark = tile.enhancement === 'obsidian';
-  const tag = tile.enhancement !== 'none' ? `<div class="enh-tag">${tile.enhancement.replace('_',' ').toUpperCase()}</div>` : '';
+  const tagParts = [];
+  if (tile.enhancement && tile.enhancement !== 'none') tagParts.push(tile.enhancement.replace('_', ' ').toUpperCase());
+  if (pipType !== 'none') tagParts.push(pipType === 'rainbow' ? '🌈' : '✦ GOLD');
+  const tag = tagParts.length ? `<div class="enh-tag">${tagParts.join(' · ')}</div>` : '';
   el.innerHTML = `
     ${tag}
-    <div style="flex:1;display:flex;align-items:center;justify-content:center;border-bottom:2px solid ${dark ? '#525b6c' : '#c6baa2'};">${drawMiniPipSVG(pA, dark)}</div>
-    <div style="flex:1;display:flex;align-items:center;justify-content:center;">${drawMiniPipSVG(pB, dark)}</div>
+    <div style="flex:1;display:flex;align-items:center;justify-content:center;border-bottom:2px solid ${dark ? '#525b6c' : '#c6baa2'};">${drawMiniPipSVG(pA, dark, pipType, 0)}</div>
+    <div style="flex:1;display:flex;align-items:center;justify-content:center;">${drawMiniPipSVG(pB, dark, pipType, 3)}</div>
   `;
   if (interactive) {
     if (state.discardMode) {

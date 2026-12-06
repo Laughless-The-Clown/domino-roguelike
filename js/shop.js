@@ -70,7 +70,8 @@ function openShop() {
 function rollMainStock() {
   const rolledCoins = pickEligibleCoins(2);
   const mod = COIN_MODIFIERS[Math.floor(Math.random() * COIN_MODIFIERS.length)];
-  const enh = ENHANCEMENTS[Math.floor(Math.random() * ENHANCEMENTS.length)];
+  const kitPool = [...ENHANCEMENTS, ...PIP_TYPES];
+  const enh = kitPool[Math.floor(Math.random() * kitPool.length)];
   state.shop.coins = rolledCoins.map(c => ({ ...c, sold: false }));
   state.shop.mod = { ...mod, sold: false };
   state.shop.enh = { ...enh, sold: false };
@@ -102,9 +103,10 @@ function rollGrabBags() {
 
 function generateGrabBagTiles(bag) {
   const out = [];
-  const enhIds = ['none', 'gold_inlaid', 'crystal', 'obsidian', 'bounce', 'wild_pip', 'charged'];
+  const enhIds = ['none', 'crystal', 'obsidian', 'bounce', 'wild_pip', 'charged'];
+  const pipIds = ['gilded', 'rainbow'];
   for (let i = 0; i < bag.choices; i++) {
-    let pipA, pipB, enh;
+    let pipA, pipB, enh, pipType;
     if (bag.kind === 'quarry_bag') {
       if (Math.random() < 0.25) {
         pipA = 7; pipB = 7;
@@ -112,13 +114,15 @@ function generateGrabBagTiles(bag) {
         pipA = [3, 4, 5, 6][Math.floor(Math.random() * 4)];
         pipB = [7, 8, 9][Math.floor(Math.random() * 3)];
       }
-      enh = Math.random() < 0.45 ? enhIds[1 + Math.floor(Math.random() * (enhIds.length - 1))] : 'none';
+      enh = Math.random() < 0.40 ? enhIds[1 + Math.floor(Math.random() * (enhIds.length - 1))] : 'none';
+      pipType = Math.random() < 0.35 ? pipIds[Math.floor(Math.random() * pipIds.length)] : 'none';
     } else {
       pipA = Math.floor(Math.random() * 7);
       pipB = Math.floor(Math.random() * 7);
-      enh = Math.random() < 0.78 ? enhIds[1 + Math.floor(Math.random() * (enhIds.length - 1))] : 'none';
+      enh = Math.random() < 0.62 ? enhIds[1 + Math.floor(Math.random() * (enhIds.length - 1))] : 'none';
+      pipType = Math.random() < 0.36 ? pipIds[Math.floor(Math.random() * pipIds.length)] : 'none';
     }
-    out.push({ uid: nextTileUid++, pipA, pipB, enhancement: enh });
+    out.push({ uid: nextTileUid++, pipA, pipB, enhancement: enh, pipType });
   }
   return out;
 }
@@ -151,7 +155,10 @@ function renderShop() {
       wrap.onclick = () => {
         hideCoinTooltip();
         const real = state.masterBag.find(m => m.uid === t.uid);
-        if (real) real.enhancement = view.enh.id;
+        if (real) {
+          if (view.enh.kind === 'pipType') real.pipType = view.enh.id;
+          else real.enhancement = view.enh.id;
+        }
         state.shop.activeModalView = null;
         renderShop();
       };
@@ -208,8 +215,11 @@ function renderShop() {
       const meta = document.createElement('div');
       meta.className = 'draft-meta';
       const highNote = t.pipA === 7 && t.pipB === 7 ? 'Double-7 Prism'
-        : (t.pipB === 7 ? 'Lucky 7 (matches 6/7)' : t.pipB === 8 ? 'Heavy 8 (+3M End)' : t.pipB === 9 ? 'Crown 9 (Double)' : 'Standard');
-      meta.innerHTML = `<strong>${t.pipA}-${t.pipB}</strong><br>${t.enhancement !== 'none' ? t.enhancement.replace('_', ' ') : highNote}`;
+        : (t.pipB === 7 ? 'Lucky 7' : t.pipB === 8 ? 'Heavy 8' : t.pipB === 9 ? 'Crown 9' : 'Standard');
+      const labels = [];
+      if (t.enhancement && t.enhancement !== 'none') labels.push(t.enhancement.replace('_', ' '));
+      if (t.pipType && t.pipType !== 'none') labels.push(`${t.pipType} pips`);
+      meta.innerHTML = `<strong>${t.pipA}-${t.pipB}</strong><br>${labels.length ? labels.join(' + ') : highNote}`;
       wrap.appendChild(meta);
       wrap.addEventListener('mouseenter', () => showTileTooltip(t, wrap));
       wrap.addEventListener('mouseleave', hideCoinTooltip);
@@ -313,11 +323,11 @@ function renderShop() {
 
         <div class="shop-capsule enh-cap ${enh.sold ? 'is-sold' : ''}">
           <div class="price-sticker">${enh.sold ? 'SOLD' : '$' + enh.cost}</div>
-          <div class="cap-ribbon">★ TILE ENHANCE KIT ★</div>
+          <div class="cap-ribbon">${enh.kind === 'pipType' ? '★ PIP PAINT KIT ★' : '★ TILE ENHANCE KIT ★'}</div>
           <div id="shop-enh-preview" style="transform:scale(0.86);margin:-8px 0;"></div>
           <div class="cap-title">${enh.name}</div>
           <div class="cap-desc">${enh.desc}</div>
-          <button class="purple" style="width:100%;margin-top:2px;" ${enh.sold || state.money < enh.cost ? 'disabled' : ''} onclick="buyShopEnh()">${enh.sold ? 'Sold' : 'Enhance Tile · $'+enh.cost}</button>
+          <button class="purple" style="width:100%;margin-top:2px;" ${enh.sold || state.money < enh.cost ? 'disabled' : ''} onclick="buyShopEnh()">${enh.sold ? 'Sold' : (enh.kind === 'pipType' ? 'Paint Pips' : 'Enhance Tile') + ' · $' + enh.cost}</button>
         </div>
       </div>
 
@@ -364,7 +374,9 @@ function renderShop() {
 
   const previewEl = document.getElementById('shop-enh-preview');
   if (previewEl) {
-    const sampleTile = { uid: -1, pipA: 5, pipB: enh.id === 'wild_pip' ? -1 : 6, enhancement: enh.id };
+    const sampleTile = enh.kind === 'pipType'
+      ? { uid: -1, pipA: 5, pipB: 6, enhancement: 'none', pipType: enh.id }
+      : { uid: -1, pipA: 5, pipB: enh.id === 'wild_pip' ? -1 : 6, enhancement: enh.id, pipType: 'none' };
     previewEl.appendChild(createHandTileDOM(sampleTile, false));
   }
   renderCoins();

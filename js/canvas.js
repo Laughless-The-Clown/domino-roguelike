@@ -389,7 +389,7 @@ function drawFrutigerBackdrop() {
   }
 }
 
-function drawDominoOnCanvas(c1, c2, enhancement='none', alpha=1, glowColor=null, scalePop=1, tiltRad=0) {
+function drawDominoOnCanvas(c1, c2, enhancement = 'none', alpha = 1, glowColor = null, scalePop = 1, tiltRad = 0, pipType = 'none') {
   const p1 = worldToScreen(c1.x, c1.y);
   const p2 = worldToScreen(c2.x, c2.y);
   const halfPx = 2 * UNIT * camera.zoom;
@@ -458,14 +458,14 @@ function drawDominoOnCanvas(c1, c2, enhancement='none', alpha=1, glowColor=null,
   }
   ctx.stroke();
 
-  drawCanvasPips(p1.x, p1.y, c1.pip, halfPx, enhancement === 'obsidian');
-  drawCanvasPips(p2.x, p2.y, c2.pip, halfPx, enhancement === 'obsidian');
+  drawCanvasPips(p1.x, p1.y, c1.pip, halfPx, enhancement === 'obsidian', pipType, 0);
+  drawCanvasPips(p2.x, p2.y, c2.pip, halfPx, enhancement === 'obsidian', pipType, 3);
   ctx.restore();
 }
 
-function drawCanvasPips(cx, cy, pip, sz, dark) {
+function drawCanvasPips(cx, cy, pip, sz, dark, pipType = 'none', offsetIdx = 0) {
   if (pip === -1) {
-    ctx.fillStyle = '#c77dff';
+    ctx.fillStyle = pipType === 'gilded' ? '#ffd400' : pipType === 'rainbow' ? '#ff2ea6' : '#c77dff';
     ctx.font = `bold ${Math.round(sz * 0.45)}px sans-serif`;
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.fillText('★', cx, cy + 1);
@@ -480,11 +480,31 @@ function drawCanvasPips(cx, cy, pip, sz, dark) {
     8: [[-d,-d],[0,-d],[d,-d],[-d,0],[d,0],[-d,d],[0,d],[d,d]],
     9: [[-d,-d],[0,-d],[d,-d],[-d,0],[0,0],[d,0],[-d,d],[0,d],[d,d]]
   }[pip] || [];
-  ctx.fillStyle = dark ? '#f3f4f6' : (pip >= 7 ? '#d90b4f' : '#0e131c');
-  for (const [ox, oy] of pts) {
+  const rainbowCols = ['#ff2ea6', '#ff9f1c', '#ffe24a', '#9be619', '#00d0ff', '#a855f7'];
+  for (let i = 0; i < pts.length; i++) {
+    const [ox, oy] = pts[i];
     ctx.beginPath();
-    ctx.arc(cx + ox, cy + oy, r, 0, Math.PI * 2);
-    ctx.fill();
+    ctx.arc(cx + ox, cy + oy, pipType !== 'none' ? r * 1.12 : r, 0, Math.PI * 2);
+    if (pipType === 'gilded') {
+      ctx.fillStyle = '#ffd400';
+      ctx.fill();
+      ctx.strokeStyle = '#784400';
+      ctx.lineWidth = Math.max(1.2, sz * 0.024);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(cx + ox - r * 0.25, cy + oy - r * 0.25, r * 0.28, 0, Math.PI * 2);
+      ctx.fillStyle = '#fff9c4';
+      ctx.fill();
+    } else if (pipType === 'rainbow') {
+      ctx.fillStyle = rainbowCols[(i + offsetIdx) % rainbowCols.length];
+      ctx.fill();
+      ctx.strokeStyle = '#080b12';
+      ctx.lineWidth = Math.max(1.2, sz * 0.024);
+      ctx.stroke();
+    } else {
+      ctx.fillStyle = dark ? '#f3f4f6' : (pip >= 7 ? '#d90b4f' : '#0e131c');
+      ctx.fill();
+    }
   }
 }
 
@@ -558,7 +578,7 @@ function drawBoard() {
       node.hitAnim = Math.max(0, node.hitAnim - 0.07);
     }
 
-    drawDominoOnCanvas(node.cells[0], node.cells[1], node.enhancement, 1, glow, scalePop, tiltRad);
+    drawDominoOnCanvas(node.cells[0], node.cells[1], node.enhancement, 1, glow, scalePop, tiltRad, node.pipType || 'none');
   }
 
   // Animated Pulsing Frutiger Target Sockets & Ghost Preview
@@ -596,7 +616,7 @@ function drawBoard() {
         const chosen = legal[rotateOffset % legal.length];
         const bonds = findSideTouchBonds([chosen.c1, chosen.c2], s.parentId);
         const loopPreview = bonds.length > 0;
-        drawDominoOnCanvas(chosen.c1, chosen.c2, selTile.enhancement, 0.72, loopPreview ? '#ff2ea6' : '#b8ff1a', 1.04, 0);
+        drawDominoOnCanvas(chosen.c1, chosen.c2, selTile.enhancement, 0.72, loopPreview ? '#ff2ea6' : '#b8ff1a', 1.04, 0, selTile.pipType || 'none');
         if (loopPreview) {
           ctx.save();
           ctx.translate(pt.x, pt.y - 36 * camera.zoom);

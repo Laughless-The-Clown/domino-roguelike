@@ -10,6 +10,7 @@ async function fireWave() {
   state.selectedDiscardUids = [];
   state.livePips = 0;
   state.liveMult = state.activeAnomaly?.id === 'short_fuse' ? 175 : 100;
+  state.waveRainbowChain = 0;
   animState.comboCount = 0;
   animState.comboHeat = 0;
   animState.prevPips = 0;
@@ -249,12 +250,32 @@ async function scoreTile(node, usedSet) {
   const tileScoreImpact = Math.max(4, Math.floor((p * state.liveMult) / 100));
   spawnCollageShape('bullseye', node, { score: tileScoreImpact });
 
-  if (node.enhancement === 'gold_inlaid') {
+  // === PIP TYPE BONUSES (STACKS WITH TILE ENHANCEMENTS!) ===
+  if (node.pipType === 'gilded' || node.enhancement === 'gold_inlaid') {
     state.money += 2;
     spawnBeamToElement(node, '#lbl-money', '#ffd400', 'comet');
     spawnCollageShape('nested_star', node, { score: 36 });
     spawnPopup(node, '+$2', '#ffd400');
-  } else if (node.enhancement === 'obsidian') {
+  } else if (node.pipType === 'rainbow') {
+    const connectedRainbow = node.neighbors.some(nbId => state.boardNodes[nbId]?.pipType === 'rainbow');
+    if (connectedRainbow) {
+      state.waveRainbowChain = (state.waveRainbowChain || 0) + 1;
+      const bonus = 300 * state.waveRainbowChain;
+      state.liveMult += bonus;
+      triggerShake(7);
+      spawnBeamToElement(node, '#eq-mult', '#ff2ea6', 'comet');
+      spawnVectorBurst(cx, cy, '#ff2ea6', 14, true);
+      spawnCollageShape('nested_star', node, { score: Math.max(45, state.livePips * (bonus / 100)) });
+      spawnPopup(node, `🌈 +${bonus / 100}M!`, '#ff2ea6');
+    } else {
+      state.liveMult += 100;
+      spawnBeamToElement(node, '#eq-mult', '#c6ff00', 'comet');
+      spawnPopup(node, '🌈 +1M', '#c6ff00');
+    }
+  }
+
+  // === TILE ENHANCEMENT BONUSES ===
+  if (node.enhancement === 'obsidian') {
     state.livePips += 40;
     state.liveMult += 400;
     triggerShake(11);
@@ -303,7 +324,7 @@ async function triggerCoinsForTile(node, ring, usedSet) {
     } else if (trig.type === 'BENT_TILE') {
       match = !!node.isBent;
     } else if (trig.type === 'ENHANCED_TILE') {
-      match = !!node.enhancement && node.enhancement !== 'none';
+      match = (!!node.enhancement && node.enhancement !== 'none') || (!!node.pipType && node.pipType !== 'none');
     } else if (trig.type === 'TILE_PIP_SUM_MIN') {
       match = pipSum >= (trig.minSum || 10);
     }
@@ -395,6 +416,23 @@ function applyCoinSideEffect(effect, coin, node, opts = {}) {
   }
   if (effect.applyStoredMult && (coin.storedMult || 0) > 0) {
     state.liveMult += coin.storedMult;
+  }
+
+  // Unicorn Coin: Permanently paint the triggering tile's pips Rainbow if it has no pip type!
+  if (effect.paintPipType && node) {
+    if (!node.pipType || node.pipType === 'none') {
+      node.pipType = effect.paintPipType;
+      const real = state.masterBag.find(m => m.uid === node.uid);
+      if (real) real.pipType = effect.paintPipType;
+      const cx = (node.cells[0].x + node.cells[1].x) / 2;
+      const cy = (node.cells[0].y + node.cells[1].y) / 2;
+      spawnVectorBurst(cx, cy, '#ff2ea6', 16, true);
+      spawnPopup(node, '🦄 RAINBOW PIPS!', '#ff2ea6');
+      addLog(`Unicorn Coin painted ${node.pipA}-${node.pipB}'s pips Rainbow!`);
+    } else {
+      state.livePips += 15;
+      spawnPopup(node, '🦄 +15 PIPS', '#00e5ff');
+    }
   }
 }
 

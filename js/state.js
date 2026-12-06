@@ -57,7 +57,7 @@ function createDeck() {
   let uid = 1;
   for (let a = 0; a <= 6; a++) {
     for (let b = a; b <= 6; b++) {
-      deck.push({ uid: uid++, pipA: a, pipB: b, enhancement: 'none' });
+      deck.push({ uid: uid++, pipA: a, pipB: b, enhancement: 'none', pipType: 'none' });
     }
   }
   return deck;
@@ -177,7 +177,8 @@ function startNodeEncounter(node) {
 
   const baseNode = {
     id: 0, uid: baseTile.uid, pipA: 3, pipB: 3, isDouble: true, isBent: false,
-    enhancement: baseTile.enhancement,
+    enhancement: baseTile.enhancement || 'none',
+    pipType: baseTile.pipType || 'none',
     cells: [{ x: 0, y: -1, pip: 3 }, { x: 0, y: 1, pip: 3 }],
     neighbors: [], ring: 0
   };
@@ -323,7 +324,8 @@ function placeTileOnSocket(socketIdx) {
   const node = {
     id: newId, uid: tile.uid, pipA: chosen.c1.pip, pipB: chosen.c2.pip,
     isDouble: countsAsDouble, physicalDouble: chosen.isDouble, isBent,
-    enhancement: tile.enhancement,
+    enhancement: tile.enhancement || 'none',
+    pipType: tile.pipType || 'none',
     cells: [chosen.c1, chosen.c2], neighbors: [socket.parentId], ring: 0,
     spawnAnim: 1.0, hitAnim: 0
   };
