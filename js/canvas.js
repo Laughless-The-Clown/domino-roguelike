@@ -129,9 +129,9 @@ function spawnCollageShape(kind, node, opts = {}) {
   const baseGx = (node.cells[0].x + node.cells[1].x) / 2;
   const baseGy = (node.cells[0].y + node.cells[1].y) / 2;
 
-  // Fixed random offset around the tile (world units) — never wanders off!
+  // Fixed random offset around the tile (spread wider across the arena, never wanders!)
   const ang = Math.random() * Math.PI * 2;
-  const dist = (opts.offsetMin ?? 1.5) + Math.random() * (opts.offsetSpan ?? 3.0);
+  const dist = (opts.offsetMin ?? 2.2) + Math.random() * (opts.offsetSpan ?? 5.0);
   const gx = baseGx + Math.cos(ang) * dist;
   const gy = baseGy + Math.sin(ang) * dist;
 
@@ -143,14 +143,14 @@ function spawnCollageShape(kind, node, opts = {}) {
 
   const shapeKind = kind === 'nested_star' ? 'nested_star' : 'bullseye';
 
-  // Vary size based on how high the event scored!
+  // Wide size variety: lower-scoring hits are compact accents, big combos are huge hero shapes!
   let targetR;
   if (typeof opts.score === 'number') {
-    targetR = 54 + Math.min(185, Math.sqrt(Math.max(1, opts.score)) * 12.5);
+    targetR = 24 + Math.min(210, Math.pow(Math.max(1, opts.score), 0.58) * 10.5);
   } else {
-    targetR = opts.size ?? 108;
+    targetR = opts.size ?? 96;
   }
-  targetR *= (0.94 + Math.random() * 0.14);
+  targetR *= (0.90 + Math.random() * 0.20);
 
   animState.collage.push({
     kind: shapeKind,
@@ -160,6 +160,7 @@ function spawnCollageShape(kind, node, opts = {}) {
     rot: opts.rot ?? (Math.random() * Math.PI * 2),
     vrot: shapeKind === 'nested_star' ? ((Math.random() < 0.5 ? 1 : -1) * (0.0045 + Math.random() * 0.0045)) : 0,
     c1, c2, c3,
+    silhouetted: false,
     age: 0,
     phase: Math.random() * Math.PI * 2
   });
@@ -229,11 +230,11 @@ function drawBullseyeCluster(cx, cy, r, c1, c2, c3, alpha = 0.22) {
 function drawCollageLayer() {
   if (!animState.collage || animState.collage.length === 0) return;
   const scoring = animState.running;
-  // Energetic during scoring waves; barely noticeable while laying tiles!
-  const rotMult = scoring ? (1 + animState.comboHeat * 0.45) : 0.05;
+  // Energetic during scoring waves; almost at a standstill while laying tiles!
+  const rotMult = scoring ? (1 + animState.comboHeat * 0.45) : 0.008;
   const beatScale = scoring ? (1 + animState.beatPulse * 0.13) : 1.0;
-  const breathAmp = scoring ? 0.032 : 0.003;
-  const breathFreq = scoring ? 0.035 : 0.008;
+  const breathAmp = scoring ? 0.030 : 0.0008;
+  const breathFreq = scoring ? 0.035 : 0.005;
 
   for (const s of animState.collage) {
     s.age++;
@@ -241,8 +242,10 @@ function drawCollageLayer() {
     const bloom = s.age < 14
       ? (s.age / 14) * 1.16
       : (s.age < 24 ? 1.16 - ((s.age - 14) / 10) * 0.16 : 1.0);
-    s.r = s.targetR * camera.zoom * bloom * beatScale * (1 + Math.sin(animState.time * breathFreq + s.phase) * breathAmp);
-    s.rot += s.vrot * rotMult;
+    // Old silhouetted shapes stay calmer so the new wave's colored shapes pop on top
+    const activeBeat = s.silhouetted ? (1 + (beatScale - 1) * 0.35) : beatScale;
+    s.r = s.targetR * camera.zoom * bloom * activeBeat * (1 + Math.sin(animState.time * breathFreq + s.phase) * breathAmp);
+    s.rot += s.vrot * (s.silhouetted ? rotMult * 0.2 : rotMult);
 
     const sp = worldToScreen(s.gx, s.gy);
     ctx.save();
@@ -250,7 +253,17 @@ function drawCollageLayer() {
     ctx.translate(sp.x, sp.y);
     ctx.rotate(s.rot);
 
-    if (s.kind === 'bullseye') {
+    if (s.silhouetted) {
+      // Previous wave's shapes turn solid jet-black silhouettes as a bold Frutiger background layer!
+      if (s.kind === 'bullseye') {
+        ctx.beginPath();
+        ctx.arc(0, 0, Math.max(1, s.r), 0, Math.PI * 2);
+        ctx.fillStyle = '#06080d';
+        ctx.fill();
+      } else {
+        drawVectorStar(0, 0, s.r, s.r * 0.44, 5, 0, '#06080d', null, 0);
+      }
+    } else if (s.kind === 'bullseye') {
       // Completely opaque concentric Frutiger Metro circles (3 level shades + Black & White)
       const bands = [
         { rad: s.r,        col: '#06080d' },
@@ -817,7 +830,7 @@ function animLoop() {
   animState.time++;
   const spinSpeed = animState.running
     ? (0.0045 + animState.comboHeat * 0.004)
-    : 0.0005;
+    : 0.00012;
   animState.sunAngle += spinSpeed;
   drawBoard();
   requestAnimationFrame(animLoop);

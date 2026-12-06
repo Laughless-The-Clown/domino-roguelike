@@ -13,6 +13,10 @@ async function fireWave() {
   animState.comboHeat = 0;
   animState.prevPips = 0;
   animState.prevMult = 100;
+  // Turn previous wave's collage shapes into solid black silhouettes behind the new wave!
+  for (const s of animState.collage) {
+    s.silhouetted = true;
+  }
   const delay = () => new Promise(r => setTimeout(r, 350 / state.speed));
 
   const visited = new Set([0]);
