@@ -172,91 +172,97 @@
     transform: translateY(-6px) scale(1.14) rotateZ(-6deg);
   }
 
-  /* 3D Coin Faces (Heads = Front, Tails = Back) */
+  /* 3D Coin Faces (Flat Stamped Face + Thick Raised Metallic Rim) */
   .coin-face {
     position: absolute; inset: 0; border-radius: 50%;
     backface-visibility: hidden;
     display: flex; flex-direction: column; align-items: center; justify-content: center;
     border: 3px solid #080b12;
-    box-shadow: 0 4px 0 #05070c, inset 0 2px 4px rgba(255,255,255,0.65), inset 0 -4px 8px rgba(0,0,0,0.45);
     overflow: hidden;
   }
-  /* Concentric milled inner coin rim */
+  /* Milled coin inner groove ring */
   .coin-face::before {
-    content: ''; position: absolute; inset: 4px; border-radius: 50%;
-    border: 2px dashed rgba(255,255,255,0.48);
+    content: ''; position: absolute; inset: 6px; border-radius: 50%;
+    border: 1.8px dashed rgba(8, 11, 18, 0.36);
     pointer-events: none;
   }
-  /* Frutiger glossy top shine */
+  /* Crisp flat-vector diagonal metallic sheen (not a bubble!) */
   .coin-face::after {
-    content: ''; position: absolute; top: -18%; left: -12%; width: 124%; height: 62%;
-    background: linear-gradient(180deg, rgba(255,255,255,0.58) 0%, rgba(255,255,255,0.06) 100%);
-    border-radius: 50%; pointer-events: none;
+    content: ''; position: absolute; inset: -10%;
+    background: linear-gradient(125deg, transparent 36%, rgba(255,255,255,0.22) 36% 48%, transparent 48%);
+    pointer-events: none;
   }
 
-  /* Rarity Metallic Finishes */
+  /* Flat-Face Coin Finishes with Thick Raised Edge Rims */
   .coin-slot.common .coin-face.front {
-    background: radial-gradient(circle at 35% 30%, #f0f9ff 0%, #7dd3fc 42%, #0284c7 100%);
+    background: #38bdf8;
+    box-shadow: 0 4px 0 #05070c, inset 0 0 0 5px #bae6fd, inset 0 0 0 7px rgba(8,11,18,0.28);
     color: #061826;
   }
   .coin-slot.uncommon .coin-face.front {
-    background: radial-gradient(circle at 35% 30%, #f4ffbf 0%, #a3ff1a 42%, #2b9e00 100%);
+    background: #9be619;
+    box-shadow: 0 4px 0 #05070c, inset 0 0 0 5px #ecfccb, inset 0 0 0 7px rgba(8,11,18,0.28);
     color: #091c03;
   }
   .coin-slot.rare .coin-face.front {
-    background: radial-gradient(circle at 35% 30%, #fff7b2 0%, #ffd400 45%, #d96b00 100%);
+    background: #f5c400;
+    box-shadow: 0 4px 0 #05070c, inset 0 0 0 5px #fef08a, inset 0 0 0 7px rgba(8,11,18,0.28);
     color: #1f0e00;
   }
-  /* Distinct Tails Back Face (Silver / Cyan) */
+  /* Distinct Flat Silver-Blue Tails Back Face */
   .coin-face.back {
     transform: rotateY(180deg);
-    background: radial-gradient(circle at 35% 30%, #ffffff 0%, #7be8ff 44%, #0066cc 100%);
+    background: #67d8ff;
+    box-shadow: 0 4px 0 #05070c, inset 0 0 0 5px #e0f7ff, inset 0 0 0 7px rgba(8,11,18,0.28);
     color: #041326;
   }
   .coin-slot.hit-heads .coin-face.front {
-    background: radial-gradient(circle at 35% 30%, #ffe0ea 0%, #ff3b77 45%, #b8003a 100%);
+    background: #ff245b;
+    box-shadow: 0 4px 0 #05070c, inset 0 0 0 5px #ff9bb5, inset 0 0 0 7px rgba(8,11,18,0.32);
     color: #fff;
   }
   .coin-slot.hit-both .coin-face.front {
-    background: radial-gradient(circle at 35% 30%, #fff 0%, #ff2ea6 42%, #b8ff1a 100%);
-    color: #090c12;
+    background: #ff2ea6;
+    box-shadow: 0 4px 0 #05070c, inset 0 0 0 5px #c6ff00, inset 0 0 0 7px rgba(8,11,18,0.32);
+    color: #fff;
   }
 
   .coin-glyph {
-    font-size: 24px; font-weight: 900; line-height: 1; z-index: 2;
-    text-shadow: 0 2px 0 rgba(255,255,255,0.45);
+    font-size: 23px; font-weight: 900; line-height: 1; z-index: 2;
+    text-shadow: 0 1px 0 rgba(255,255,255,0.35);
   }
   .coin-side-lbl {
-    font-size: 7.5px; font-weight: 900; letter-spacing: 0.08em; z-index: 2;
+    font-size: 7px; font-weight: 900; letter-spacing: 0.08em; z-index: 2;
     opacity: 0.85; margin-top: 1px;
   }
 
-  /* True 3D Multi-Spin Coin Flip Animations! */
+  /* True 3D Coin Flip — Launches UP Toward Camera (Scale 1.88x) with Ground Shadow! */
+  .coin-slot.flipping { z-index: 40; }
   .coin-slot.flipping-h .coin-disc {
-    animation: coinFlipHeads 0.44s cubic-bezier(0.22, 1.35, 0.36, 1) forwards;
+    animation: coinFlipHeads 0.48s cubic-bezier(0.22, 1.25, 0.36, 1) forwards;
   }
   .coin-slot.flipping-t .coin-disc {
-    animation: coinFlipTails 0.44s cubic-bezier(0.22, 1.35, 0.36, 1) forwards;
+    animation: coinFlipTails 0.48s cubic-bezier(0.22, 1.25, 0.36, 1) forwards;
   }
   .coin-slot.flipping-b .coin-disc {
-    animation: coinFlipBoth 0.48s cubic-bezier(0.22, 1.45, 0.36, 1) forwards;
+    animation: coinFlipBoth 0.52s cubic-bezier(0.22, 1.35, 0.36, 1) forwards;
   }
   @keyframes coinFlipHeads {
-    0%   { transform: translateY(0) scale(1) rotateY(0deg); }
-    45%  { transform: translateY(-28px) scale(1.38) rotateY(540deg); }
-    80%  { transform: translateY(-6px) scale(1.16) rotateY(1080deg); }
-    100% { transform: translateY(0) scale(1.1) rotateY(1080deg); }
+    0%   { transform: translateY(0) scale(1) rotateY(0deg); filter: drop-shadow(0 4px 2px rgba(0,0,0,0.55)); }
+    45%  { transform: translateY(-20px) scale(1.88) rotateY(540deg); filter: drop-shadow(0 30px 14px rgba(0,0,0,0.78)); }
+    82%  { transform: translateY(-4px) scale(1.18) rotateY(1080deg); filter: drop-shadow(0 10px 6px rgba(0,0,0,0.65)); }
+    100% { transform: translateY(0) scale(1.08) rotateY(1080deg); filter: drop-shadow(0 5px 3px rgba(0,0,0,0.6)); }
   }
   @keyframes coinFlipTails {
-    0%   { transform: translateY(0) scale(1) rotateY(0deg); }
-    45%  { transform: translateY(-28px) scale(1.38) rotateY(630deg); }
-    80%  { transform: translateY(-6px) scale(1.16) rotateY(1260deg); }
-    100% { transform: translateY(0) scale(1.1) rotateY(1260deg); }
+    0%   { transform: translateY(0) scale(1) rotateY(0deg); filter: drop-shadow(0 4px 2px rgba(0,0,0,0.55)); }
+    45%  { transform: translateY(-20px) scale(1.88) rotateY(630deg); filter: drop-shadow(0 30px 14px rgba(0,0,0,0.78)); }
+    82%  { transform: translateY(-4px) scale(1.18) rotateY(1260deg); filter: drop-shadow(0 10px 6px rgba(0,0,0,0.65)); }
+    100% { transform: translateY(0) scale(1.08) rotateY(1260deg); filter: drop-shadow(0 5px 3px rgba(0,0,0,0.6)); }
   }
   @keyframes coinFlipBoth {
-    0%   { transform: translateY(0) scale(1) rotateY(0deg) rotateZ(0deg); }
-    45%  { transform: translateY(-32px) scale(1.48) rotateY(720deg) rotateZ(-14deg); }
-    100% { transform: translateY(0) scale(1.15) rotateY(1440deg) rotateZ(0deg); }
+    0%   { transform: translateY(0) scale(1) rotateY(0deg) rotateZ(0deg); filter: drop-shadow(0 4px 2px rgba(0,0,0,0.55)); }
+    45%  { transform: translateY(-24px) scale(2.0) rotateY(720deg) rotateZ(-14deg); filter: drop-shadow(0 34px 16px rgba(0,0,0,0.82)); }
+    100% { transform: translateY(0) scale(1.12) rotateY(1440deg) rotateZ(0deg); filter: drop-shadow(0 5px 3px rgba(0,0,0,0.6)); }
   }
 
   /* Starburst Ring Behind Flipping Coin */
