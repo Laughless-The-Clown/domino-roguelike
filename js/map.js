@@ -55,9 +55,9 @@ function computeNodeTarget(sector, depthIdx, mult = 1.0) {
   return Math.round(raw / 50) * 50;
 }
 
-// === PROCEDURAL SECTOR WEB GENERATOR ===
-// Sector 1: ~14 nodes, 2 Dead-End Loop Treasures + 1 Boss Wing
-// Sector 2+ (NG+): Larger web, 3–5 Loop Treasures, Cross-Links & Multi-Loop Districts!
+// === MODULAR "TEMPLATES-WITHIN-TEMPLATES" SECTOR WEB GENERATOR ===
+// Sector 1: ~20-26 nodes (4 wings: 3 modular loop wings + 1 randomized Boss wing)
+// Sector 2+: Expands further with extra wings, nested twin-pockets, figure-8s & Districts!
 function generateSectorMap(sector = 1) {
   const nodes = [];
   const edges = [];
@@ -65,149 +65,292 @@ function generateSectorMap(sector = 1) {
   const districts = [];
   let nextId = 0;
 
-  const addNode = (x, y, type, ring, extra = {}) => {
+  const pickCurse = () => ({ ...CURSE_DEFS[Math.floor(Math.random() * CURSE_DEFS.length)] });
+  const pickAnomaly = () => ({ ...ANOMALY_DEFS[Math.floor(Math.random() * ANOMALY_DEFS.length)] });
+  const treasurePool = shuffle(['vault_coin', 'sanctuary', 'forge', 'vault_slot', 'vault_coin', 'sanctuary']);
+  let treasureCursor = 0;
+  const nextTreasure = () => TREASURE_DEFS[treasurePool[treasureCursor++ % treasurePool.length]];
+
+  const rollNodeMeta = (kindHint = 'any', ring = 1) => {
+    let type = kindHint;
+    if (type === 'any') {
+      const r = Math.random();
+      type = r < 0.34 ? 'standard' : r < 0.60 ? 'anomaly' : r < 0.82 ? 'surge' : 'curse';
+    }
+    if (type === 'surge') {
+      const names = ['Power Surge', 'High-Voltage Surge', 'Overclock Hub', 'Amp Relay'];
+      return { type: 'surge', name: names[Math.floor(Math.random() * names.length)], targetMult: 1.32 + Math.min(0.15, ring * 0.03), payout: 6 + sector };
+    }
+    if (type === 'curse') {
+      const c = pickCurse();
+      return { type: 'curse', name: `Curse: ${c.name}`, targetMult: 1.12, payout: 7 + sector, curse: c };
+    }
+    if (type === 'anomaly') {
+      const a = pickAnomaly();
+      return { type: 'anomaly', name: a.name, targetMult: a.id === 'heavy_gravity' ? 1.35 : 1.06, payout: 5 + sector, anomaly: a };
+    }
+    const stdNames = ['Transit Hub', 'Metro Node', 'Switchboard', 'Relay Station', 'Concourse'];
+    return { type: 'standard', name: stdNames[Math.floor(Math.random() * stdNames.length)], targetMult: 1.04, payout: 4 + sector };
+  };
+
+  const addNode = (x, y, meta, ring) => {
     const id = nextId++;
     const n = {
-      id, x, y, type, ring,
+      id, x, y,
+      type: meta.type || 'standard',
+      ring,
       conquered: false,
-      name: extra.name || '',
-      targetMult: extra.targetMult || 1.0,
-      payout: extra.payout || 4,
-      curse: extra.curse || null,
-      anomaly: extra.anomaly || null,
-      boss: extra.boss || null,
-      ...extra
+      name: meta.name || 'Metro Node',
+      targetMult: meta.targetMult || 1.0,
+      payout: meta.payout || (4 + sector),
+      curse: meta.curse || null,
+      anomaly: meta.anomaly || null,
+      boss: meta.boss || null
     };
     nodes.push(n);
     return n;
   };
+
   const connect = (a, b) => {
+    if (a === b) return;
     if (!edges.some(e => (e[0] === a && e[1] === b) || (e[0] === b && e[1] === a))) {
       edges.push([a, b]);
     }
   };
 
-  // Origin Node at (0,0)
-  const origin = addNode(0, 0, 'origin', 0, {
+  // Local coordinate helper relative to an anchor node + heading angle
+  const placeRel = (anchor, angle, fwd, perp, kindHint, ring) => {
+    const cos = Math.cos(angle), sin = Math.sin(angle);
+    const px = -sin, py = cos;
+    const x = anchor.x + cos * fwd + px * perp;
+    const y = anchor.y + sin * fwd + py * perp;
+    return addNode(x, y, rollNodeMeta(kindHint, ring), ring);
+  };
+
+  // --- SUB-TEMPLATES (Puzzle Pieces that nest inside Wing Templates!) ---
+
+  // Sub-Template A: 3-Node Triangle Loop Pocket (anchor + 2 outer nodes)
+  const buildTrianglePocket = (anchor, angle, ring, treasureOverride = null) => {
+    const nL = placeRel(anchor, angle, 108,  66, 'any', ring + 1);
+    const nR = placeRel(anchor, angle, 108, -66, 'any', ring + 1);
+    connect(anchor.id, nL.id);
+    connect(anchor.id, nR.id);
+    connect(nL.id, nR.id);
+    const lp = {
+      id: `loop_${loops.length}`,
+      cx: (anchor.x + nL.x + nR.x) / 3,
+      cy: (anchor.y + nL.y + nR.y) / 3,
+      nodeIds: [anchor.id, nL.id, nR.id],
+      treasure: treasureOverride || nextTreasure(),
+      claimed: false
+    };
+    loops.push(lp);
+    return { tip: nL, altTip: nR, loop: lp };
+  };
+
+  // Sub-Template B: 4-Node Diamond Loop Pocket (anchor + L/R + apex)
+  const buildDiamondPocket = (anchor, angle, ring, treasureOverride = null) => {
+    const nL = placeRel(anchor, angle, 102,  76, Math.random() < 0.5 ? 'surge' : 'standard', ring + 1);
+    const nR = placeRel(anchor, angle, 102, -76, 'anomaly', ring + 1);
+    const apex = placeRel(anchor, angle, 204, 0, Math.random() < 0.5 ? 'curse' : 'surge', ring + 2);
+    connect(anchor.id, nL.id);
+    connect(anchor.id, nR.id);
+    connect(nL.id, apex.id);
+    connect(nR.id, apex.id);
+    const lp = {
+      id: `loop_${loops.length}`,
+      cx: (anchor.x + apex.x) / 2,
+      cy: (anchor.y + apex.y) / 2,
+      nodeIds: [anchor.id, nL.id, nR.id, apex.id],
+      treasure: treasureOverride || nextTreasure(),
+      claimed: false
+    };
+    loops.push(lp);
+    return { tip: apex, loop: lp };
+  };
+
+  // Sub-Template C: 5-Node Pentagon Loop Pocket (anchor + 4 rim nodes)
+  const buildPentagonPocket = (anchor, angle, ring, treasureOverride = null) => {
+    const nL1 = placeRel(anchor, angle,  84,  82, 'standard', ring + 1);
+    const nR1 = placeRel(anchor, angle,  84, -82, 'anomaly', ring + 1);
+    const nL2 = placeRel(anchor, angle, 188,  56, 'surge', ring + 2);
+    const nR2 = placeRel(anchor, angle, 188, -56, 'curse', ring + 2);
+    connect(anchor.id, nL1.id);
+    connect(anchor.id, nR1.id);
+    connect(nL1.id, nL2.id);
+    connect(nR1.id, nR2.id);
+    connect(nL2.id, nR2.id);
+    const lp = {
+      id: `loop_${loops.length}`,
+      cx: (anchor.x + nL1.x + nR1.x + nL2.x + nR2.x) / 5,
+      cy: (anchor.y + nL1.y + nR1.y + nL2.y + nR2.y) / 5,
+      nodeIds: [anchor.id, nL1.id, nR1.id, nL2.id, nR2.id],
+      treasure: treasureOverride || nextTreasure(),
+      claimed: false
+    };
+    loops.push(lp);
+    return { tip: nL2, loop: lp };
+  };
+
+  // --- WING TEMPLATES (Compose Sub-Templates into Distinct Dungeon Wings!) ---
+  const buildWing = (root, angle, templateKind) => {
+    const entry = placeRel(root, angle, 128, 0, Math.random() < 0.4 ? 'curse' : 'any', 1);
+    connect(root.id, entry.id);
+
+    if (templateKind === 'figure_eight') {
+      // Nested Template: Inner Diamond Loop -> Shared Apex Bridge -> Outer Triangle Loop!
+      const inner = buildDiamondPocket(entry, angle, 1);
+      const outer = buildTrianglePocket(inner.tip, angle, 3);
+      return { entry, loops: [inner.loop, outer.loop] };
+    }
+    if (templateKind === 'twin_pockets') {
+      // Nested Template: Entry forks into TWO angled Triangle Loops side-by-side!
+      const leftGate = placeRel(entry, angle + 0.42, 108, 0, 'any', 2);
+      const rightGate = placeRel(entry, angle - 0.42, 108, 0, 'any', 2);
+      connect(entry.id, leftGate.id);
+      connect(entry.id, rightGate.id);
+      const lpA = buildTrianglePocket(leftGate, angle + 0.46, 2);
+      const lpB = buildTrianglePocket(rightGate, angle - 0.46, 2);
+      return { entry, loops: [lpA.loop, lpB.loop] };
+    }
+    if (templateKind === 'pentagon_vault') {
+      const mid = placeRel(entry, angle, 112, (Math.random() - 0.5) * 34, 'any', 2);
+      connect(entry.id, mid.id);
+      const pent = buildPentagonPocket(mid, angle, 2);
+      return { entry, loops: [pent.loop] };
+    }
+    // Default: Corridor + Diamond Pocket + optional side-spur node
+    const mid = placeRel(entry, angle, 108, (Math.random() - 0.5) * 30, 'any', 2);
+    connect(entry.id, mid.id);
+    const diam = buildDiamondPocket(mid, angle, 2);
+    return { entry, loops: [diam.loop] };
+  };
+
+  // --- BOSS WING TEMPLATES ---
+  const buildBossWing = (root, angle) => {
+    const bossDef = BOSS_BLINDS[Math.floor(Math.random() * BOSS_BLINDS.length)]
+      || { id: 'bottleneck', name: 'The Bottleneck', desc: 'Wave stops after Ring 3.' };
+    const variant = Math.random();
+    const entry = placeRel(root, angle, 128, 0, 'standard', 1);
+    connect(root.id, entry.id);
+
+    let preBoss;
+    if (variant < 0.5) {
+      // Split-Choice Approach: Curse Shortcut vs Surge/Anomaly Detour -> Rejoin -> Boss
+      const laneA = placeRel(entry, angle, 118,  72, 'curse', 2);
+      const laneB = placeRel(entry, angle, 118, -72, 'surge', 2);
+      const gate  = placeRel(entry, angle, 232, 0, 'anomaly', 3);
+      connect(entry.id, laneA.id);
+      connect(entry.id, laneB.id);
+      connect(laneA.id, gate.id);
+      connect(laneB.id, gate.id);
+      preBoss = gate;
+    } else {
+      // Gauntlet + Side Sanctuary Loop right before the Boss!
+      const step2 = placeRel(entry, angle, 118, -22, 'anomaly', 2);
+      const step3 = placeRel(step2, angle, 118, 22, 'surge', 3);
+      connect(entry.id, step2.id);
+      connect(step2.id, step3.id);
+      // Optional side Sanctuary pocket off step2
+      buildTrianglePocket(step2, angle + 1.05, 2, TREASURE_DEFS.sanctuary);
+      preBoss = step3;
+    }
+
+    const cos = Math.cos(angle), sin = Math.sin(angle);
+    const bossNode = addNode(preBoss.x + cos * 128, preBoss.y + sin * 128, {
+      type: 'boss',
+      name: `BOSS: ${bossDef.name}`,
+      targetMult: 1.72,
+      payout: 10 + sector * 2,
+      boss: bossDef
+    }, 4);
+    connect(preBoss.id, bossNode.id);
+    return { entry };
+  };
+
+  // --- ASSEMBLE FULL SECTOR ---
+  const origin = addNode(0, 0, {
+    type: 'origin',
     name: `Sector ${sector} Origin`,
     targetMult: 1.0,
     payout: 3 + sector
-  });
+  }, 0);
 
-  const numLoopWings = Math.min(4, 1 + sector); // Sector 1: 2 loops, Sector 2: 3, Sector 3+: 4
-  const totalWings = numLoopWings + 1;          // +1 Boss Wing
-  const bossWingIdx = totalWings - 1;
-  const treasureOrder = ['vault_coin', 'sanctuary', 'forge', 'vault_slot'];
-  const pickCurse = () => ({ ...CURSE_DEFS[Math.floor(Math.random() * CURSE_DEFS.length)] });
-  const pickAnomaly = () => ({ ...ANOMALY_DEFS[Math.floor(Math.random() * ANOMALY_DEFS.length)] });
+  // Sector 1: 4 total wings (3 Loop Wings + 1 Boss Wing -> ~20-26 nodes!)
+  // Sector 2+: 5-6 total wings -> ~28-40 nodes!
+  const numLoopWings = Math.min(5, 2 + sector);
+  const totalWings = numLoopWings + 1;
+  const bossWingIdx = Math.floor(Math.random() * totalWings);
+  const baseRot = Math.random() * Math.PI * 2;
+  const wingTemplates = shuffle(['figure_eight', 'pentagon_vault', 'diamond_corridor', 'twin_pockets', 'pentagon_vault']);
 
   const wingEntries = [];
+  let wingTplCursor = 0;
 
   for (let w = 0; w < totalWings; w++) {
-    const baseAngle = -Math.PI * 0.72 + (w * (Math.PI * 2)) / totalWings;
-    const cos = Math.cos(baseAngle), sin = Math.sin(baseAngle);
-    const px = -sin, py = cos; // perpendicular vector
-
+    const jitter = (Math.random() - 0.5) * 0.16;
+    const angle = baseRot + (w * Math.PI * 2) / totalWings + jitter;
     if (w === bossWingIdx) {
-      // BOSS WING: 2–3 escalating nodes -> Sector Boss on the outer rim
-      const steps = sector === 1 ? 2 : 3;
-      let prev = origin;
-      for (let s = 1; s <= steps; s++) {
-        const dist = 135 * s;
-        const wobble = (s % 2 === 0 ? 1 : -1) * 26;
-        const isLastPre = s === steps;
-        let type = isLastPre ? (Math.random() < 0.5 ? 'surge' : 'curse') : (Math.random() < 0.55 ? 'anomaly' : 'standard');
-        const extra = {};
-        if (type === 'surge') {
-          extra.name = 'High-Voltage Surge'; extra.targetMult = 1.35; extra.payout = 6 + sector;
-        } else if (type === 'curse') {
-          const c = pickCurse();
-          extra.name = `Curse: ${c.name}`; extra.targetMult = 1.12; extra.payout = 7 + sector; extra.curse = c;
-        } else if (type === 'anomaly') {
-          const a = pickAnomaly();
-          extra.name = a.name; extra.targetMult = a.id === 'heavy_gravity' ? 1.35 : 1.05; extra.payout = 5 + sector; extra.anomaly = a;
-        } else {
-          extra.name = 'Transit Hub'; extra.targetMult = 1.05; extra.payout = 4 + sector;
-        }
-        const node = addNode(cos * dist + px * wobble, sin * dist + py * wobble, type, s, extra);
-        connect(prev.id, node.id);
-        if (s === 1) wingEntries.push(node);
-        prev = node;
-      }
-      const bossDef = BOSS_BLINDS[Math.floor(Math.random() * BOSS_BLINDS.length)] || { id: 'bottleneck', name: 'The Bottleneck', desc: 'Wave stops after Ring 3.' };
-      const bossDist = 135 * (steps + 1) + 15;
-      const bossNode = addNode(cos * bossDist, sin * bossDist, 'boss', steps + 1, {
-        name: `BOSS: ${bossDef.name}`,
-        targetMult: 1.68,
-        payout: 10 + sector * 2,
-        boss: bossDef
-      });
-      connect(prev.id, bossNode.id);
+      const bw = buildBossWing(origin, angle);
+      wingEntries.push(bw.entry);
     } else {
-      // DEAD-END LOOP-POCKET WING!
-      // Entry Gate -> 3-Node Closed Diamond Loop around a glowing Center Treasure!
-      const gateDist = 132;
-      const gateRoll = w % 2 === 0 ? 'standard' : 'curse';
-      const gateExtra = gateRoll === 'curse'
-        ? (() => { const c = pickCurse(); return { name: `Curse: ${c.name}`, targetMult: 1.1, payout: 6 + sector, curse: c }; })()
-        : (() => { const a = pickAnomaly(); return { name: a.name, targetMult: a.id === 'heavy_gravity' ? 1.35 : 1.05, payout: 5 + sector, anomaly: a }; })();
-      const gate = addNode(cos * gateDist, sin * gateDist, gateRoll === 'curse' ? 'curse' : 'anomaly', 1, gateExtra);
-      connect(origin.id, gate.id);
-      wingEntries.push(gate);
-
-      // 3-node loop forming a diamond pocket with `gate` at the base: leftNode, rightNode, apexNode
-      const midDist = 235;
-      const apexDist = 335;
-      const spread = 86;
-
-      const leftType = Math.random() < 0.5 ? 'surge' : 'standard';
-      const leftNode = addNode(cos * midDist + px * spread, sin * midDist + py * spread, leftType, 2,
-        leftType === 'surge'
-          ? { name: 'Power Surge', targetMult: 1.35, payout: 6 + sector }
-          : { name: 'Metro Node', targetMult: 1.05, payout: 4 + sector }
-      );
-
-      const rightAnom = pickAnomaly();
-      const rightNode = addNode(cos * midDist - px * spread, sin * midDist - py * spread, 'anomaly', 2, {
-        name: rightAnom.name, targetMult: rightAnom.id === 'heavy_gravity' ? 1.35 : 1.08, payout: 5 + sector, anomaly: rightAnom
-      });
-
-      const apexCurse = Math.random() < 0.45 ? pickCurse() : null;
-      const apexNode = addNode(cos * apexDist, sin * apexDist, apexCurse ? 'curse' : 'surge', 3,
-        apexCurse
-          ? { name: `Curse: ${apexCurse.name}`, targetMult: 1.2, payout: 7 + sector, curse: apexCurse }
-          : { name: 'Vault Guardian', targetMult: 1.42, payout: 7 + sector }
-      );
-
-      connect(gate.id, leftNode.id);
-      connect(gate.id, rightNode.id);
-      connect(leftNode.id, apexNode.id);
-      connect(rightNode.id, apexNode.id);
-
-      const tKey = treasureOrder[(w + sector - 1) % treasureOrder.length];
-      loops.push({
-        id: `loop_${w}`,
-        cx: cos * midDist,
-        cy: sin * midDist,
-        nodeIds: [gate.id, leftNode.id, rightNode.id, apexNode.id],
-        treasure: TREASURE_DEFS[tKey],
-        claimed: false
-      });
+      const tpl = wingTemplates[wingTplCursor++ % wingTemplates.length];
+      const wing = buildWing(origin, angle, tpl);
+      wingEntries.push(wing.entry);
+      if (wing.loops.length >= 2) {
+        districts.push({
+          id: `dist_${districts.length}`,
+          name: `Sector ${sector} Wing District`,
+          loopIds: wing.loops.map(l => l.id),
+          claimed: false,
+          rewardText: '+$18 & Cleanse 1 Curse!'
+        });
+      }
     }
   }
 
-  // On Sector 2+, add a cross-link bridge & group 2 loops into a District for a Grand District Bonus!
-  if (sector >= 2 && wingEntries.length >= 2) {
-    connect(wingEntries[0].id, wingEntries[1].id);
+  // Add 1–2 cross-wing transit bridges between adjacent wing entries for PoE-style routing!
+  const bridgeCount = Math.min(wingEntries.length - 1, sector);
+  for (let b = 0; b < bridgeCount; b++) {
+    const a = wingEntries[b];
+    const next = wingEntries[(b + 1) % wingEntries.length];
+    if (a && next) connect(a.id, next.id);
   }
-  if (loops.length >= 2) {
+
+  // Guarantee at least 1 District across any 2 loops if none formed from a nested wing
+  if (districts.length === 0 && loops.length >= 2) {
     districts.push({
       id: 'dist_alpha',
       name: `Sector ${sector} Prime District`,
       loopIds: loops.slice(0, 2).map(l => l.id),
       claimed: false,
-      rewardText: '+$18, Cleanse 1 Curse & Enhance 2 Tiles!'
+      rewardText: '+$18 & Cleanse 1 Curse!'
     });
+  }
+
+  // Gentle overlap-relaxation pass so nodes never collide on the canvas
+  for (let pass = 0; pass < 8; pass++) {
+    for (let i = 1; i < nodes.length; i++) {
+      for (let j = i + 1; j < nodes.length; j++) {
+        const dx = nodes[j].x - nodes[i].x;
+        const dy = nodes[j].y - nodes[i].y;
+        const dist = Math.hypot(dx, dy) || 1;
+        const minGap = 78;
+        if (dist < minGap) {
+          const push = (minGap - dist) * 0.5;
+          const nx = dx / dist, ny = dy / dist;
+          nodes[i].x -= nx * push; nodes[i].y -= ny * push;
+          nodes[j].x += nx * push; nodes[j].y += ny * push;
+        }
+      }
+    }
+  }
+  // Re-center loop treasure markers to the exact centroid of their relaxed loop nodes
+  for (const lp of loops) {
+    let sx = 0, sy = 0;
+    for (const id of lp.nodeIds) { sx += nodes[id].x; sy += nodes[id].y; }
+    lp.cx = sx / lp.nodeIds.length;
+    lp.cy = sy / lp.nodeIds.length;
   }
 
   return { sector, nodes, edges, loops, districts, bossCleared: false };
