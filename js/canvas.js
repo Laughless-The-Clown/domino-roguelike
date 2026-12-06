@@ -118,24 +118,39 @@ function spawnVictoryConfetti() {
 }
 
 // === DYNAMIC FRUTIGER METRO SCORING COLLAGE ENGINE ===
-// Anchors large overlapping concentric circles & nested stars centered directly on
-// each spawning tile, colored strictly in the level's 3 shades + Black & White!
+// Places completely opaque overlapping circles & stars at a fixed random offset
+// around each spawning tile (never wandering), sized by how high the hit scored,
+// colored strictly in the level's 3 shades + Black & White!
 function spawnCollageShape(kind, node, opts = {}) {
   if (!node || !node.cells) return;
   const pal = THEME_PALETTES[getActiveThemeKey()];
   const [light, main, deep] = pal.shades;
 
-  const gx = (node.cells[0].x + node.cells[1].x) / 2;
-  const gy = (node.cells[0].y + node.cells[1].y) / 2;
+  const baseGx = (node.cells[0].x + node.cells[1].x) / 2;
+  const baseGy = (node.cells[0].y + node.cells[1].y) / 2;
 
-  // Pick a balanced permutation of the 3 level shades + white & black
+  // Fixed random offset around the tile (world units) — never wanders off!
+  const ang = Math.random() * Math.PI * 2;
+  const dist = (opts.offsetMin ?? 1.5) + Math.random() * (opts.offsetSpan ?? 3.0);
+  const gx = baseGx + Math.cos(ang) * dist;
+  const gy = baseGy + Math.sin(ang) * dist;
+
+  // Balanced permutation of the 3 level shades + white & black
   const variant = animState.collage.length % 3;
   const c1 = opts.c1 || (variant === 0 ? main : variant === 1 ? light : deep);
   const c2 = opts.c2 || (variant === 0 ? '#ffffff' : variant === 1 ? main : light);
   const c3 = opts.c3 || (variant === 0 ? deep : variant === 1 ? '#ffffff' : main);
 
   const shapeKind = kind === 'nested_star' ? 'nested_star' : 'bullseye';
-  const targetR = (opts.size ?? 112) * (0.92 + Math.random() * 0.22);
+
+  // Vary size based on how high the event scored!
+  let targetR;
+  if (typeof opts.score === 'number') {
+    targetR = 54 + Math.min(185, Math.sqrt(Math.max(1, opts.score)) * 12.5);
+  } else {
+    targetR = opts.size ?? 108;
+  }
+  targetR *= (0.94 + Math.random() * 0.14);
 
   animState.collage.push({
     kind: shapeKind,
@@ -143,10 +158,8 @@ function spawnCollageShape(kind, node, opts = {}) {
     r: 4,
     targetR,
     rot: opts.rot ?? (Math.random() * Math.PI * 2),
-    vrot: shapeKind === 'nested_star' ? ((Math.random() < 0.5 ? 1 : -1) * (0.004 + Math.random() * 0.005)) : 0,
+    vrot: shapeKind === 'nested_star' ? ((Math.random() < 0.5 ? 1 : -1) * (0.0045 + Math.random() * 0.0045)) : 0,
     c1, c2, c3,
-    alpha: 0,
-    targetAlpha: opts.alpha ?? 0.44,
     age: 0,
     phase: Math.random() * Math.PI * 2
   });
@@ -215,27 +228,30 @@ function drawBullseyeCluster(cx, cy, r, c1, c2, c3, alpha = 0.22) {
 
 function drawCollageLayer() {
   if (!animState.collage || animState.collage.length === 0) return;
-  const heatBoost = 1 + animState.comboHeat * 0.4;
-  const beatScale = 1 + animState.beatPulse * 0.12;
+  const scoring = animState.running;
+  // Energetic during scoring waves; barely noticeable while laying tiles!
+  const rotMult = scoring ? (1 + animState.comboHeat * 0.45) : 0.05;
+  const beatScale = scoring ? (1 + animState.beatPulse * 0.13) : 1.0;
+  const breathAmp = scoring ? 0.032 : 0.003;
+  const breathFreq = scoring ? 0.035 : 0.008;
 
   for (const s of animState.collage) {
     s.age++;
-    // Spring overshoot bloom-in, anchored dead-center on its spawning tile in world space!
-    const bloom = s.age < 16
-      ? (s.age / 16) * 1.18
-      : (s.age < 26 ? 1.18 - ((s.age - 16) / 10) * 0.18 : 1.0);
-    s.r = s.targetR * camera.zoom * bloom * beatScale * (1 + Math.sin(animState.time * 0.032 + s.phase) * 0.04);
-    s.alpha = Math.min(s.targetAlpha + animState.comboHeat * 0.06, s.alpha + 0.04);
-    s.rot += s.vrot * heatBoost;
+    // Snappy spring overshoot bloom-in, completely opaque (alpha = 1.0)
+    const bloom = s.age < 14
+      ? (s.age / 14) * 1.16
+      : (s.age < 24 ? 1.16 - ((s.age - 14) / 10) * 0.16 : 1.0);
+    s.r = s.targetR * camera.zoom * bloom * beatScale * (1 + Math.sin(animState.time * breathFreq + s.phase) * breathAmp);
+    s.rot += s.vrot * rotMult;
 
     const sp = worldToScreen(s.gx, s.gy);
     ctx.save();
-    ctx.globalAlpha = s.alpha;
+    ctx.globalAlpha = 1.0;
     ctx.translate(sp.x, sp.y);
     ctx.rotate(s.rot);
 
     if (s.kind === 'bullseye') {
-      // Large concentric Frutiger Metro circles (3 level shades + Black & White)
+      // Completely opaque concentric Frutiger Metro circles (3 level shades + Black & White)
       const bands = [
         { rad: s.r,        col: '#06080d' },
         { rad: s.r * 0.86, col: s.c1 },
@@ -252,7 +268,7 @@ function drawCollageLayer() {
         ctx.fill();
       }
     } else if (s.kind === 'nested_star') {
-      // Large nested multi-stroke 5-point Frutiger stars (3 level shades + Black & White)
+      // Completely opaque nested multi-stroke 5-point Frutiger stars (3 level shades + Black & White)
       drawVectorStar(0, 0, s.r,        s.r * 0.44, 5, 0, '#06080d', s.c1, 6);
       drawVectorStar(0, 0, s.r * 0.74, s.r * 0.33, 5, 0, s.c2, '#06080d', 3.5);
       drawVectorStar(0, 0, s.r * 0.46, s.r * 0.20, 5, 0, s.c3, '#06080d', 2.5);
@@ -799,7 +815,9 @@ function drawBoard() {
 
 function animLoop() {
   animState.time++;
-  const spinSpeed = 0.0022 + animState.comboHeat * 0.0038 + (animState.running ? 0.0025 : 0);
+  const spinSpeed = animState.running
+    ? (0.0045 + animState.comboHeat * 0.004)
+    : 0.0005;
   animState.sunAngle += spinSpeed;
   drawBoard();
   requestAnimationFrame(animLoop);

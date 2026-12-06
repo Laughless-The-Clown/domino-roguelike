@@ -68,7 +68,7 @@ async function fireWave() {
         spawnBeamToElement(node, '#eq-mult', '#ffd400', 'comet');
         spawnPopup(node, '+2 MULT!', '#ffd400');
         spawnVectorBurst(dcx, dcy, '#ffd400', 12, false);
-        spawnCollageShape('nested_star', node, { size: 148, alpha: 0.48 });
+        spawnCollageShape('nested_star', node, { score: Math.max(24, state.livePips * 2) });
         triggerShake(6);
         updateScoreUI();
       }
@@ -97,8 +97,9 @@ async function fireWave() {
             spawnBeamToElement(node, '#eq-mult', '#ff2ea6', 'lightning');
             spawnTargetRipple(lcx, lcy, '#ff2ea6', 310, 4);
             spawnVectorBurst(lcx, lcy, '#ff2ea6', 32, true);
-            spawnCollageShape('bullseye', node, { size: 210, alpha: 0.52 });
-            spawnCollageShape('nested_star', node, { size: 185, alpha: 0.54 });
+            const loopGain = Math.max(120, Math.floor((state.livePips * state.liveMult) / 200));
+            spawnCollageShape('bullseye', node, { score: loopGain });
+            spawnCollageShape('nested_star', node, { score: loopGain * 0.9 });
             triggerShake(18);
             spawnPopup(node, 'LOOP ×2!', '#ff2ea6');
             showBanner('★ CLOSED LOOP ×2 MULT! ★', 'linear-gradient(90deg, #ff2ea6 0%, #c6ff00 100%)', '#080b12');
@@ -122,7 +123,7 @@ async function fireWave() {
           const hcy = (node.cells[0].y + node.cells[1].y) / 2;
           spawnEffectStamp('heavy_anvil', hcx, hcy, { color: '#ff245b', life: 34 });
           spawnBeamToElement(node, '#eq-mult', '#ffd400', 'comet');
-          spawnCollageShape('nested_star', node, { size: 158, alpha: 0.48 });
+          spawnCollageShape('nested_star', node, { score: Math.max(45, state.livePips * 3) });
           triggerShake(10);
           spawnPopup(node, 'HEAVY 8 +3M', '#ffd400');
         }
@@ -170,7 +171,7 @@ async function fireWave() {
     if (base0) {
       spawnEffectStamp('all_fives_star', (base0.cells[0].x + base0.cells[1].x) / 2, (base0.cells[0].y + base0.cells[1].y) / 2, { color: '#b8ff1a', life: 40 });
       spawnBeamToElement(base0, '#eq-mult', '#b8ff1a', 'comet');
-      spawnCollageShape('nested_star', base0, { size: 215, alpha: 0.50 });
+      spawnCollageShape('nested_star', base0, { score: Math.max(110, state.livePips * 5) });
     }
     showBanner(`★ ALL-FIVES (${fivesSum}) +5 MULT! ★`, 'linear-gradient(90deg, #b8ff1a, #00e5ff)', '#080b12');
     addLog(`All-Fives Terminal (${fivesSum}): +5 Mult`);
@@ -238,20 +239,20 @@ async function scoreTile(node, usedSet) {
   spawnBeamToElement(node, '#eq-pips', '#00d0ff', 'comet');
   spawnVectorBurst(cx, cy, '#00d0ff', 6, false);
 
-  const pipScale = 92 + Math.min(72, p * 6.5);
-  spawnCollageShape('bullseye', node, { size: pipScale, alpha: 0.42 });
+  const tileScoreImpact = Math.max(4, Math.floor((p * state.liveMult) / 100));
+  spawnCollageShape('bullseye', node, { score: tileScoreImpact });
 
   if (node.enhancement === 'gold_inlaid') {
     state.money += 2;
     spawnBeamToElement(node, '#lbl-money', '#ffd400', 'comet');
-    spawnCollageShape('nested_star', node, { size: 136, alpha: 0.46 });
+    spawnCollageShape('nested_star', node, { score: 36 });
     spawnPopup(node, '+$2', '#ffd400');
   } else if (node.enhancement === 'obsidian') {
     state.livePips += 40;
     state.liveMult += 400;
     triggerShake(11);
     spawnEffectStamp('obsidian_crack', cx, cy, { color: '#ffffff', life: 36 });
-    spawnCollageShape('bullseye', node, { size: 170, c1: '#06080d', c2: '#ffffff', alpha: 0.56 });
+    spawnCollageShape('bullseye', node, { score: Math.max(100, Math.floor((40 * state.liveMult) / 100)), c1: '#06080d', c2: '#ffffff' });
     spawnBeamToElement(node, '#eq-pips', '#ffffff', 'comet');
     spawnBeamToElement(node, '#eq-mult', '#ff245b', 'comet');
     spawnPopup(node, '+40P +4M', '#ffffff');
@@ -260,13 +261,13 @@ async function scoreTile(node, usedSet) {
     state.liveMult = Math.floor((state.liveMult * 150) / 100);
     triggerShake(8);
     spawnEffectStamp('crystal_prism', cx, cy, { color: '#00e5ff', life: 34 });
-    spawnCollageShape('nested_star', node, { size: 162, alpha: 0.50 });
+    spawnCollageShape('nested_star', node, { score: Math.max(80, Math.floor((state.livePips * state.liveMult) / 300)) });
     spawnBeamToElement(node, '#eq-mult', '#00e5ff', 'lightning');
     spawnPopup(node, '×1.5 MULT!', '#00e5ff');
     spawnVectorBurst(cx, cy, '#00e5ff', 14, true);
   } else if (node.enhancement === 'charged' && state.coins.length > 0) {
     const randIdx = Math.floor(Math.random() * state.coins.length);
-    spawnCollageShape('nested_star', node, { size: 152, alpha: 0.48 });
+    spawnCollageShape('nested_star', node, { score: 50 });
     spawnPopup(node, '⚡ CHARGED!', '#ff9f1c');
     await flipCoin(randIdx, node, usedSet);
   }
@@ -423,8 +424,10 @@ async function flipCoin(coinIdx, node, usedSet, opts = {}) {
 
   AudioFX.coin(triggerH);
 
+  const preScore = Math.floor((state.livePips * state.liveMult) / 100);
   if (triggerH) applyCoinSideEffect(coin.heads, coin, node, opts);
   if (triggerT) applyCoinSideEffect(coin.tails, coin, node, opts);
+  const coinScoreDelta = Math.max(18, Math.floor((state.livePips * state.liveMult) / 100) - preScore);
 
   animState.comboCount++;
   animState.beatPulse = Math.max(animState.beatPulse, 0.85);
@@ -439,12 +442,12 @@ async function flipCoin(coinIdx, node, usedSet, opts = {}) {
     if (coinEl) spawnBeamToElement(node, coinEl, beamCol, 'lightning');
 
     if (triggerH && triggerT) {
-      spawnCollageShape('bullseye', node, { size: 175, alpha: 0.48 });
-      spawnCollageShape('nested_star', node, { size: 155, alpha: 0.50 });
+      spawnCollageShape('bullseye', node, { score: coinScoreDelta });
+      spawnCollageShape('nested_star', node, { score: coinScoreDelta * 0.85 });
     } else if (triggerH) {
-      spawnCollageShape('nested_star', node, { size: 142, alpha: 0.46 });
+      spawnCollageShape('nested_star', node, { score: coinScoreDelta });
     } else {
-      spawnCollageShape('bullseye', node, { size: 150, alpha: 0.44 });
+      spawnCollageShape('bullseye', node, { score: coinScoreDelta });
     }
   }
   updateScoreUI();
