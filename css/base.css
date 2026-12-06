@@ -184,10 +184,24 @@
   }
 
   .coin-slot.filled { cursor: pointer; }
+  .coin-shadow {
+    position: absolute;
+    width: 60px; height: 60px; border-radius: 50%;
+    background: #000000;
+    transform: translate(4px, 5px);
+    transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.25s ease, filter 0.25s ease;
+    pointer-events: none;
+    z-index: 0;
+  }
   .coin-disc {
     width: 60px; height: 60px; border-radius: 50%;
-    position: relative; transform-style: preserve-3d;
+    position: relative; z-index: 2; transform-style: preserve-3d;
     transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  .coin-slot.filled:hover .coin-shadow {
+    transform: translate(7px, 9px) scale(1.04);
+    opacity: 0.78;
+    filter: blur(1.5px);
   }
   .coin-slot.filled:hover .coin-disc {
     transform: translateY(-6px) scale(1.14) rotateZ(-6deg);
@@ -215,13 +229,12 @@
     position: absolute; inset: 0; border-radius: 50%;
     backface-visibility: hidden;
     display: flex; flex-direction: column; align-items: center; justify-content: center;
-    border: 2.5px solid #080b12;
+    border: none;
     overflow: hidden;
   }
   .coin-face.front {
     background: var(--coin-face, #e59a1a);
     box-shadow:
-      0 4px 0 #000000,
       inset 0 0 0 2.75px var(--coin-rim, #ffd147),
       inset 0 0 0 4px var(--coin-edge, #a16207);
     color: var(--coin-rim, #ffd147);
@@ -231,28 +244,24 @@
     transform: rotateY(180deg);
     background: var(--coin-rim, #ffd147);
     box-shadow:
-      0 4px 0 #000000,
       inset 0 0 0 2.75px var(--coin-face, #e59a1a),
       inset 0 0 0 4px var(--coin-edge, #a16207);
     color: var(--coin-edge, #a16207);
   }
   .coin-slot.hit-heads .coin-face.front {
     box-shadow:
-      0 4px 0 #000000,
       0 0 18px var(--coin-rim, #ffd147),
       inset 0 0 0 2.75px #ffffff,
       inset 0 0 0 4px var(--coin-edge, #a16207);
   }
   .coin-slot.hit-tails .coin-face.back {
     box-shadow:
-      0 4px 0 #000000,
       0 0 18px var(--coin-rim, #ffd147),
       inset 0 0 0 2.75px #ffffff,
       inset 0 0 0 4px var(--coin-edge, #a16207);
   }
   .coin-slot.hit-both .coin-face.front {
     box-shadow:
-      0 4px 0 #000000,
       0 0 22px #c6ff00,
       inset 0 0 0 2.75px #c6ff00,
       inset 0 0 0 4px var(--coin-edge, #a16207);
@@ -272,7 +281,7 @@
       0 1.5px 0 rgba(5, 7, 12, 0.45);
   }
 
-  /* True 3D Coin Flip — Launches UP Toward Camera (Scale 1.88x) with Ground Shadow! */
+  /* True 3D Coin Flip — Launches UP Toward Camera (Scale 1.88x) with Grounded Shadow! */
   .coin-slot.flipping { z-index: 40; }
   .coin-slot.flipping-h .coin-disc {
     animation: coinFlipHeads 0.48s cubic-bezier(0.22, 1.25, 0.36, 1) forwards;
@@ -283,22 +292,40 @@
   .coin-slot.flipping-b .coin-disc {
     animation: coinFlipBoth 0.52s cubic-bezier(0.22, 1.35, 0.36, 1) forwards;
   }
+  .coin-slot.flipping-h .coin-shadow,
+  .coin-slot.flipping-t .coin-shadow {
+    animation: coinShadowFlip 0.48s cubic-bezier(0.22, 1.25, 0.36, 1) forwards;
+  }
+  .coin-slot.flipping-b .coin-shadow {
+    animation: coinShadowFlipBoth 0.52s cubic-bezier(0.22, 1.35, 0.36, 1) forwards;
+  }
   @keyframes coinFlipHeads {
-    0%   { transform: translateY(0) scale(1) rotateY(0deg); filter: drop-shadow(0 4px 2px rgba(0,0,0,0.55)); }
-    45%  { transform: translateY(-20px) scale(1.88) rotateY(540deg); filter: drop-shadow(0 30px 14px rgba(0,0,0,0.78)); }
-    82%  { transform: translateY(-4px) scale(1.18) rotateY(1080deg); filter: drop-shadow(0 10px 6px rgba(0,0,0,0.65)); }
-    100% { transform: translateY(0) scale(1.08) rotateY(1080deg); filter: drop-shadow(0 5px 3px rgba(0,0,0,0.6)); }
+    0%   { transform: translateY(0) scale(1) rotateY(0deg); }
+    45%  { transform: translateY(-20px) scale(1.88) rotateY(540deg); }
+    82%  { transform: translateY(-4px) scale(1.18) rotateY(1080deg); }
+    100% { transform: translateY(0) scale(1.08) rotateY(1080deg); }
   }
   @keyframes coinFlipTails {
-    0%   { transform: translateY(0) scale(1) rotateY(0deg); filter: drop-shadow(0 4px 2px rgba(0,0,0,0.55)); }
-    45%  { transform: translateY(-20px) scale(1.88) rotateY(630deg); filter: drop-shadow(0 30px 14px rgba(0,0,0,0.78)); }
-    82%  { transform: translateY(-4px) scale(1.18) rotateY(1260deg); filter: drop-shadow(0 10px 6px rgba(0,0,0,0.65)); }
-    100% { transform: translateY(0) scale(1.08) rotateY(1260deg); filter: drop-shadow(0 5px 3px rgba(0,0,0,0.6)); }
+    0%   { transform: translateY(0) scale(1) rotateY(0deg); }
+    45%  { transform: translateY(-20px) scale(1.88) rotateY(630deg); }
+    82%  { transform: translateY(-4px) scale(1.18) rotateY(1260deg); }
+    100% { transform: translateY(0) scale(1.08) rotateY(1260deg); }
   }
   @keyframes coinFlipBoth {
-    0%   { transform: translateY(0) scale(1) rotateY(0deg) rotateZ(0deg); filter: drop-shadow(0 4px 2px rgba(0,0,0,0.55)); }
-    45%  { transform: translateY(-24px) scale(2.0) rotateY(720deg) rotateZ(-14deg); filter: drop-shadow(0 34px 16px rgba(0,0,0,0.82)); }
-    100% { transform: translateY(0) scale(1.12) rotateY(1440deg) rotateZ(0deg); filter: drop-shadow(0 5px 3px rgba(0,0,0,0.6)); }
+    0%   { transform: translateY(0) scale(1) rotateY(0deg) rotateZ(0deg); }
+    45%  { transform: translateY(-24px) scale(2.0) rotateY(720deg) rotateZ(-14deg); }
+    100% { transform: translateY(0) scale(1.12) rotateY(1440deg) rotateZ(0deg); }
+  }
+  @keyframes coinShadowFlip {
+    0%   { transform: translate(4px, 5px) scale(1); opacity: 1; filter: blur(0px); }
+    45%  { transform: translate(15px, 19px) scale(0.86); opacity: 0.48; filter: blur(4px); }
+    82%  { transform: translate(6px, 8px) scale(1.0); opacity: 0.88; filter: blur(1px); }
+    100% { transform: translate(5px, 6px) scale(1.06); opacity: 1; filter: blur(0px); }
+  }
+  @keyframes coinShadowFlipBoth {
+    0%   { transform: translate(4px, 5px) scale(1); opacity: 1; filter: blur(0px); }
+    45%  { transform: translate(18px, 23px) scale(0.82); opacity: 0.45; filter: blur(5px); }
+    100% { transform: translate(5px, 6px) scale(1.1); opacity: 1; filter: blur(0px); }
   }
 
   /* Starburst Ring Behind Flipping Coin */
@@ -308,6 +335,7 @@
     box-shadow: 0 0 24px var(--hot);
     animation: coinBurstRing 0.44s ease-out forwards;
     pointer-events: none;
+    z-index: 1;
   }
   @keyframes coinBurstRing {
     0%   { transform: scale(0.45); opacity: 1; }
@@ -629,19 +657,20 @@
   }
   .hand-tile:hover {
     transform: translateY(-16px) rotate(-2.5deg) scale(1.1);
-    box-shadow: 5px 12px 0 #000000, 0 0 18px color-mix(in srgb, var(--accent) 60%, transparent);
+    box-shadow: 0 0 18px color-mix(in srgb, var(--accent) 60%, transparent), 5px 12px 0 #000000;
     z-index: 6;
   }
-  .hand-tile.playable { box-shadow: 3px 4px 0 #000000, 0 0 0 2px #00e699, 0 0 14px rgba(0,230,153,0.45); }
+  .hand-tile.playable { box-shadow: 0 0 0 2px #00e699, 0 0 14px rgba(0,230,153,0.45), 3px 4px 0 #000000; }
+  .hand-tile.playable:hover { box-shadow: 0 0 0 2px #00e699, 0 0 18px rgba(0,230,153,0.6), 5px 12px 0 #000000; }
   .hand-tile.unplayable { opacity: 0.42; filter: saturate(0.55); }
   .hand-tile.selected {
     transform: translateY(-20px) scale(1.13) rotate(1.5deg);
-    box-shadow: 5px 14px 0 #000000, 0 0 0 3px var(--gold), 0 0 24px rgba(255,212,0,0.8);
+    box-shadow: 0 0 0 3px var(--gold), 0 0 24px rgba(255,212,0,0.8), 5px 14px 0 #000000;
     opacity: 1; z-index: 8;
   }
   .hand-tile.discard-sel {
     transform: translateY(-16px) rotate(-4deg);
-    box-shadow: 5px 10px 0 #000000, 0 0 0 3px #ff245b, 0 0 22px rgba(255,36,91,0.8);
+    box-shadow: 0 0 0 3px #ff245b, 0 0 22px rgba(255,36,91,0.8), 5px 10px 0 #000000;
     opacity: 1; z-index: 8;
   }
   .hand-tile.enh-gold_inlaid { background: linear-gradient(155deg, #fff9d6 0%, #f5d66b 100%); }
@@ -913,6 +942,7 @@
   body.reduce-motion #overlay::before,
   body.reduce-motion .progress-fill,
   body.reduce-motion .big-shop-coin,
+  body.reduce-motion .big-shop-coin-shadow,
   body.reduce-motion .ready-pulse,
   body.reduce-motion .shop-new-badge {
     animation: none !important;

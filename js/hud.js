@@ -175,6 +175,7 @@ function renderCoinsToContainer(container, flippingId = null, inShop = false) {
         ? `<button class="coin-sell-chip" onclick="event.stopPropagation(); hideCoinTooltip(); sellCoin(${i})">Sell $${Math.floor(c.cost/2)}</button>` : '';
       slot.innerHTML = `
         ${badge}
+        <div class="coin-shadow"></div>
         <div class="coin-disc">
           <div class="coin-face front">
             <div class="coin-glyph">${c.icon}</div>

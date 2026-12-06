@@ -168,13 +168,26 @@
   }
   .shop-coin-pedestal.is-sold { opacity: 0.38; filter: grayscale(0.8); pointer-events: none; }
 
+  .big-shop-coin-wrap {
+    position: relative;
+    width: 96px; height: 96px;
+    flex-shrink: 0;
+  }
+  .big-shop-coin-shadow {
+    position: absolute; inset: 0; border-radius: 50%;
+    background: #000000;
+    transform: translate(6px, 8px) scale(1);
+    animation: coinFloatShadow 3.2s ease-in-out infinite;
+    pointer-events: none;
+    z-index: 0;
+  }
   .big-shop-coin {
     width: 96px; height: 96px; border-radius: 50%;
-    position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center;
-    border: 3.5px solid #080b12;
+    position: relative; z-index: 1;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    border: none;
     background: var(--coin-face, #e59a1a);
     box-shadow:
-      0 8px 0 #000000,
       inset 0 0 0 4.5px var(--coin-rim, #ffd147),
       inset 0 0 0 6px var(--coin-edge, #a16207);
     color: var(--coin-rim, #ffd147);
@@ -195,6 +208,10 @@
   @keyframes coinFloatBob {
     0%, 100% { transform: translateY(0) rotateZ(-2deg); }
     50%      { transform: translateY(-7px) rotateZ(2.5deg); }
+  }
+  @keyframes coinFloatShadow {
+    0%, 100% { transform: translate(6px, 8px) scale(1); opacity: 1; }
+    50%      { transform: translate(9px, 11px) scale(0.93); opacity: 0.82; }
   }
 
   .pedestal-name {
