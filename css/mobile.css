@@ -160,18 +160,21 @@ body.is-touch .coin-sell-chip {
    ========================================================= */
 @media (max-width: 1120px) {
   #overlay {
+    padding: 0;
+    overflow: hidden;
+  }
+  .shop-modal {
+    height: 100%;
+    overflow-y: auto;
+    overflow-x: hidden;
+    -webkit-overflow-scrolling: touch;
+    touch-action: pan-y;
+    overscroll-behavior: contain;
     padding:
       calc(10px + env(safe-area-inset-top, 0px))
       calc(12px + env(safe-area-inset-right, 0px))
-      calc(12px + env(safe-area-inset-bottom, 0px))
+      calc(18px + env(safe-area-inset-bottom, 0px))
       calc(12px + env(safe-area-inset-left, 0px));
-    overflow-y: auto;
-    -webkit-overflow-scrolling: touch;
-    touch-action: pan-y;
-  }
-  .shop-modal {
-    height: auto;
-    min-height: 100%;
     gap: 12px;
   }
   .shop-top-header {

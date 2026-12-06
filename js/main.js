@@ -101,6 +101,9 @@ function openSettings() {
   if (modal) {
     modal.classList.add('open');
     modal.setAttribute('aria-hidden', 'false');
+    if (typeof MobilePlatform !== 'undefined') {
+      MobilePlatform.scrollContainerToTop(modal.querySelector('.settings-card'));
+    }
   }
   AudioFX.popUp(true);
 }

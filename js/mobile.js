@@ -187,6 +187,19 @@ const MobilePlatform = (() => {
     }
   };
 
+  function scrollContainerToTop(el) {
+    if (!el) return;
+    el.scrollTop = 0;
+    requestAnimationFrame(() => {
+      if (el) el.scrollTop = 0;
+    });
+  }
+
+  function scrollOverlayToTop() {
+    scrollContainerToTop(document.getElementById('modal-body'));
+    scrollContainerToTop(document.getElementById('overlay'));
+  }
+
   function scheduleViewportRefresh() {
     syncLayoutClasses();
     if (typeof resizeCanvas === 'function') resizeCanvas();
@@ -776,6 +789,8 @@ const MobilePlatform = (() => {
     getMapInitialZoom,
     fullscreen,
     syncLayoutClasses,
+    scrollContainerToTop,
+    scrollOverlayToTop,
     syncTouchPlaceBar,
     clearTouchPreview,
     positionTooltipSmart,

@@ -59,7 +59,9 @@ window.openShopFromMap = () => {
   hideCoinTooltip();
   document.getElementById('overlay').classList.add('show');
   document.body.classList.add('in-shop');
+  lastRenderedShopViewKey = null;
   renderShop();
+  if (typeof MobilePlatform !== 'undefined') MobilePlatform.scrollOverlayToTop();
   renderCoins();
   updateScoreUI();
 };
@@ -128,12 +130,20 @@ function generateGrabBagTiles(bag) {
   return out;
 }
 
+let lastRenderedShopViewKey = null;
+
 function renderShop() {
   const modal = document.getElementById('modal-body');
   const p = state.shop.payout;
   const view = state.shop.activeModalView;
+  const nextViewKey = view
+    ? `${view.type}:${view.phase || ''}:${view.gamble?.id || view.bag?.id || view.enh?.id || ''}`
+    : 'main';
+  const viewChanged = nextViewKey !== lastRenderedShopViewKey;
+  lastRenderedShopViewKey = nextViewKey;
 
   if (view && typeof renderGambleModalView === 'function' && renderGambleModalView(modal, view)) {
+    if (viewChanged && typeof MobilePlatform !== 'undefined') MobilePlatform.scrollOverlayToTop();
     return;
   }
 
@@ -173,6 +183,7 @@ function renderShop() {
       };
       row.appendChild(wrap);
     }
+    if (viewChanged && typeof MobilePlatform !== 'undefined') MobilePlatform.scrollOverlayToTop();
     return;
   }
 
@@ -208,6 +219,7 @@ function renderShop() {
       };
       row.appendChild(wrap);
     }
+    if (viewChanged && typeof MobilePlatform !== 'undefined') MobilePlatform.scrollOverlayToTop();
     return;
   }
 
@@ -250,6 +262,7 @@ function renderShop() {
       };
       row.appendChild(wrap);
     }
+    if (viewChanged && typeof MobilePlatform !== 'undefined') MobilePlatform.scrollOverlayToTop();
     return;
   }
 
@@ -286,6 +299,7 @@ function renderShop() {
         </div>
       </div>
     `;
+    if (viewChanged && typeof MobilePlatform !== 'undefined') MobilePlatform.scrollOverlayToTop();
     return;
   }
 
@@ -400,6 +414,9 @@ function renderShop() {
     previewEl.appendChild(createHandTileDOM(sampleTile, false));
   }
   renderCoins();
+  if ((viewChanged || state.pendingModifier) && typeof MobilePlatform !== 'undefined') {
+    MobilePlatform.scrollOverlayToTop();
+  }
 }
 
 window.cancelShopView = () => { state.shop.activeModalView = null; renderShop(); };
@@ -567,6 +584,7 @@ window.openMasterForgeScreen = () => {
     }
   }
   document.getElementById('overlay').classList.add('show');
+  if (typeof MobilePlatform !== 'undefined') MobilePlatform.scrollOverlayToTop();
 };
 
 window.buyGrabBag = (i) => {
@@ -614,6 +632,7 @@ window.rerollShop = () => {
   state.shop.rerollCost++;
   rollMainStock();
   renderShop(); updateScoreUI();
+  if (typeof MobilePlatform !== 'undefined') MobilePlatform.scrollOverlayToTop();
 };
 
 window.advanceBlind = () => {
@@ -644,4 +663,5 @@ function openGameOver() {
     </div>
   `;
   document.getElementById('overlay').classList.add('show');
+  if (typeof MobilePlatform !== 'undefined') MobilePlatform.scrollOverlayToTop();
 }

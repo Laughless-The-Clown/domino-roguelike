@@ -616,6 +616,7 @@ window.openPayoutScreen = (skipTally = false) => {
     </div>
   `;
   document.getElementById('overlay').classList.add('show');
+  if (typeof MobilePlatform !== 'undefined') MobilePlatform.scrollOverlayToTop();
   renderCoins();
   if (skipTally) return;
 

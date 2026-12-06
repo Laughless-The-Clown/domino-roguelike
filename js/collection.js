@@ -351,6 +351,9 @@ function openTileCollection() {
   if (modal) {
     modal.classList.add('open');
     modal.setAttribute('aria-hidden', 'false');
+    if (typeof MobilePlatform !== 'undefined') {
+      MobilePlatform.scrollContainerToTop(modal.querySelector('.collection-grid-wrap'));
+    }
   }
   if (typeof AudioFX !== 'undefined') AudioFX.popUp(true);
 }
