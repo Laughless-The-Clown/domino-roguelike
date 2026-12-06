@@ -1,17 +1,17 @@
 // === FRUTIGER METRO RUN WEB (STELLARIS FOG-OF-WAR, LOOP TREASURES, CURSES, NG+) ===
 
 const CURSE_DEFS = [
-  { id: 'minus_discard',   name: 'Rusty Discards',   short: '-1 Disc',   desc: '-1 Discard per node (counterable with Sleight of Hand or Sanctuary Decurse).' },
-  { id: 'minus_hand',      name: 'Cramped Hand',     short: '-1 Hand',   desc: '-1 Hand Size (counterable with Extra Hand or Sanctuary Decurse).' },
-  { id: 'minus_placement', name: 'Heavy Fingers',    short: '-1 Place',  desc: '-1 Tile Placement per turn (min 2).' },
-  { id: 'tax_reroll',      name: 'Shop Tariff',      short: '+$2 Roll',  desc: '+$2 to Shop Reroll base cost.' }
+  { id: 'minus_discard',   name: 'Rusty Discards',   short: '-1 Disc',   desc: '-1 Discard per node.' },
+  { id: 'minus_hand',      name: 'Cramped Hand',     short: '-1 Hand',   desc: '-1 Hand Size.' },
+  { id: 'minus_placement', name: 'Heavy Fingers',    short: '-1 Place',  desc: '-1 Tile Placement per turn.' },
+  { id: 'tax_reroll',      name: 'Shop Tariff',      short: '+$2 Roll',  desc: '+$2 Shop Reroll cost.' }
 ];
 
 const ANOMALY_DEFS = [
-  { id: 'tails_tide',    name: 'Tails Tide',    desc: 'Global 75% Tails odds for all Coins this node! (Dream node for Tails builds.)' },
-  { id: 'heads_rush',    name: 'Heads Rush',    desc: 'Global 75% Heads odds for all Coins this node! (Dream node for Heads builds.)' },
-  { id: 'short_fuse',    name: 'Short Fuse',    desc: 'Only 2 Turns instead of 3, but starts at ×1.75 Base Mult!' },
-  { id: 'heavy_gravity', name: 'Heavy Gravity', desc: '1.35× Target Score, but every Double grants +4 Mult instead of +2!' }
+  { id: 'tails_tide',    name: 'Tails Tide',    desc: '75% Tails odds for all coins.' },
+  { id: 'heads_rush',    name: 'Heads Rush',    desc: '75% Heads odds for all coins.' },
+  { id: 'short_fuse',    name: 'Short Fuse',    desc: '2 Turns · starts at ×1.75 Base Mult.' },
+  { id: 'heavy_gravity', name: 'Heavy Gravity', desc: '1.35× Target · Doubles give +4 Mult.' }
 ];
 
 const TREASURE_DEFS = {
@@ -610,11 +610,11 @@ function updateNodeBriefing(animatePop = false) {
   }
   const st = vis.get(node.id).state;
   const target = computeNodeTarget(state.sector, state.nodesCleared || 0, node.targetMult);
-  let ruleHtml = `<div class="nb-rule">Standard 3-turn domino node. Clear to expand your frontier and restock the Boutique Shop.</div>`;
-  if (node.curse) ruleHtml = `<div class="nb-rule curse">☠ <strong>CURSE ON CLEAR:</strong> ${node.curse.name} — ${node.curse.desc}</div>`;
-  else if (node.anomaly) ruleHtml = `<div class="nb-rule anomaly">✦ <strong>TWIST:</strong> ${node.anomaly.desc}</div>`;
-  else if (node.boss) ruleHtml = `<div class="nb-rule boss">♛ <strong>BOSS DEBUFF:</strong> ${node.boss.desc} Beat to unlock Sector ${state.sector + 1} (NG+)!</div>`;
-  else if (node.type === 'surge') ruleHtml = `<div class="nb-rule">⚡ <strong>POWER SURGE:</strong> Higher target score (${Math.round(node.targetMult * 100)}%) for a bigger cash payout.</div>`;
+  let ruleHtml = '';
+  if (node.curse) ruleHtml = `<div class="nb-rule curse">☠ On clear: ${node.curse.desc}</div>`;
+  else if (node.anomaly) ruleHtml = `<div class="nb-rule anomaly">✦ ${node.anomaly.desc}</div>`;
+  else if (node.boss) ruleHtml = `<div class="nb-rule boss">♛ ${node.boss.desc}</div>`;
+  else if (node.type === 'surge') ruleHtml = `<div class="nb-rule">⚡ ${Math.round(node.targetMult * 100)}% target score · bigger payout.</div>`;
 
   const btnHtml = st === 'unlocked'
     ? `<button class="primary" style="width:100%;padding:11px;font-size:13px;" onclick="launchMapNode(${node.id})">LAUNCH NODE →</button>`
