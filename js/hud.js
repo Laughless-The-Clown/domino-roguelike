@@ -1,0 +1,395 @@
+// === PHYSICAL 3D COIN TOOLTIP & RENDERING ===
+function showCoinTooltip(coin, anchorEl) {
+  const tt = document.getElementById('coin-tooltip');
+  if (!tt || !coin) return;
+  const modDef = COIN_MODIFIERS.find(m => m.id === coin.modifier);
+  tt.innerHTML = `
+    <div class="tt-head">
+      <span class="tt-name">${coin.icon} ${coin.name}</span>
+      <span class="tt-rarity">${coin.rarity}</span>
+    </div>
+    <div class="tt-trig">Triggers on: <strong style="color:#fff;">${coin.trigger}</strong></div>
+    <div class="tt-sides">
+      <div class="tt-side h">HEADS (${Math.round(coin.headsChance * 100)}%): ${coin.headsText}</div>
+      <div class="tt-side t">TAILS (${Math.round((1 - coin.headsChance) * 100)}%): ${coin.tailsText}</div>
+    </div>
+    ${coin.storedMult > 0 ? `<div class="tt-mod">⚒ Stored Mult: +${(coin.storedMult/100).toFixed(0)} Mult</div>` : ''}
+    ${modDef ? `<div class="tt-mod">★ ${modDef.name}: ${modDef.desc}</div>` : ''}
+  `;
+  const r = anchorEl.getBoundingClientRect();
+  const left = Math.max(12, Math.min(window.innerWidth - 258, r.left + r.width / 2 - 123));
+  const top = r.bottom + 12;
+  tt.style.left = `${left}px`;
+  tt.style.top = `${top}px`;
+  tt.classList.add('show');
+}
+function hideCoinTooltip() {
+  const tt = document.getElementById('coin-tooltip');
+  if (tt) tt.classList.remove('show');
+}
+
+const RAINBOW_PIP_COLORS = ['#ff2ea6', '#ff9f1c', '#ffe24a', '#9be619', '#00d0ff', '#a855f7'];
+
+function showTileTooltip(tile, anchorEl) {
+  const tt = document.getElementById('coin-tooltip');
+  if (!tt || !tile) return;
+
+  const enhDef = tile.enhancement && tile.enhancement !== 'none'
+    ? ENHANCEMENTS.find(e => e.id === tile.enhancement)
+    : null;
+  const pipDef = tile.pipType && tile.pipType !== 'none'
+    ? PIP_TYPES.find(p => p.id === tile.pipType)
+    : null;
+
+  const highNotes = [];
+  if (tile.pipA === 7 && tile.pipB === 7) {
+    highNotes.push({ tag: 'DOUBLE-7 PRISM', desc: '14 Base Pips · Prism Double · connects to 6, 7, or ★.' });
+  } else {
+    if (tile.pipA === 7 || tile.pipB === 7) highNotes.push({ tag: 'LUCKY 7', desc: 'Bridges cleanly from 6, 7, or ★.' });
+    if (tile.pipA === 8 || tile.pipB === 8) highNotes.push({ tag: 'HEAVY 8', desc: '+3 Mult when exposed at an Arm End.' });
+    if (tile.pipA === 9 || tile.pipB === 9) highNotes.push({ tag: 'CROWN 9', desc: 'Counts as a Double for Coin triggers.' });
+  }
+
+  if (!enhDef && !pipDef && highNotes.length === 0) return;
+
+  const parts = [];
+  if (enhDef) parts.push(enhDef.name.replace(/\s+Kit$/, ''));
+  if (pipDef) parts.push(pipDef.name.replace(/\s+Kit$/, ''));
+  const title = parts.length ? parts.join(' + ') : highNotes[0].tag;
+  const badge = (enhDef && pipDef) ? 'STACKED' : pipDef ? 'PIP TYPE' : enhDef ? 'ENHANCED' : 'SPECIAL PIP';
+
+  tt.innerHTML = `
+    <div class="tt-head">
+      <span class="tt-name">${tile.pipA}-${tile.pipB === -1 ? '★' : tile.pipB} · ${title}</span>
+      <span class="tt-rarity">${badge}</span>
+    </div>
+    ${enhDef ? `<div class="tt-side t" style="margin-bottom:${(pipDef || highNotes.length) ? '5px' : '0'};">${enhDef.desc}</div>` : ''}
+    ${pipDef ? `<div class="tt-side h" style="margin-bottom:${highNotes.length ? '5px' : '0'};">${pipDef.id === 'rainbow' ? '🌈' : '✦'} ${pipDef.desc}</div>` : ''}
+    ${highNotes.map(h => `<div class="tt-mod" style="margin-top:${(enhDef || pipDef) ? '4px' : '0'};">★ ${h.tag}: ${h.desc}</div>`).join('')}
+  `;
+
+  const r = anchorEl.getBoundingClientRect();
+  const left = Math.max(12, Math.min(window.innerWidth - 258, r.left + r.width / 2 - 123));
+  const top = r.bottom + 12;
+  tt.style.left = `${left}px`;
+  tt.style.top = `${Math.min(window.innerHeight - 170, top)}px`;
+  tt.classList.add('show');
+}
+
+function renderAll() {
+  renderCoins();
+  renderHand();
+  updateScoreUI();
+  drawBoard();
+}
+
+let draggedCoinIdx = null;
+
+function renderCoinsToContainer(container, flippingId = null, inShop = false) {
+  if (!container) return;
+  container.innerHTML = '';
+  const canDrag = !animState.running && !state.pendingModifier;
+  for (let i = 0; i < state.maxCoinSlots; i++) {
+    const c = state.coins[i];
+    const slot = document.createElement('div');
+    slot.dataset.coinIdx = i;
+    if (!c) {
+      slot.className = 'coin-slot empty';
+      slot.title = 'Empty Coin Slot';
+    } else {
+      slot.className = 'coin-slot filled';
+      slot.setAttribute('style', getCoinStyleAttr(c));
+      if (canDrag) {
+        slot.draggable = true;
+        slot.addEventListener('dragstart', (e) => {
+          draggedCoinIdx = i;
+          hideCoinTooltip();
+          slot.classList.add('dragging');
+          if (e.dataTransfer) {
+            e.dataTransfer.effectAllowed = 'move';
+            e.dataTransfer.setData('text/plain', String(i));
+          }
+        });
+        slot.addEventListener('dragover', (e) => {
+          if (draggedCoinIdx === null || draggedCoinIdx === i) return;
+          e.preventDefault();
+          if (e.dataTransfer) e.dataTransfer.dropEffect = 'move';
+          slot.classList.add('drag-over');
+        });
+        slot.addEventListener('dragleave', () => {
+          slot.classList.remove('drag-over');
+        });
+        slot.addEventListener('drop', (e) => {
+          e.preventDefault();
+          slot.classList.remove('drag-over');
+          const fromIdx = draggedCoinIdx;
+          draggedCoinIdx = null;
+          if (fromIdx === null || fromIdx === i) return;
+          if (fromIdx < 0 || fromIdx >= state.coins.length || i < 0 || i >= state.coins.length) return;
+          const [moved] = state.coins.splice(fromIdx, 1);
+          state.coins.splice(i, 0, moved);
+          AudioFX.clack(3);
+          renderCoins();
+        });
+        slot.addEventListener('dragend', () => {
+          draggedCoinIdx = null;
+          slot.classList.remove('dragging');
+          container.querySelectorAll('.drag-over').forEach(el => el.classList.remove('drag-over'));
+        });
+      }
+      let popTag = '';
+      if (flippingId === c.instanceId) {
+        const flipCls = c.lastFace === 'B' ? 'flipping-b' : c.lastFace === 'H' ? 'flipping-h' : 'flipping-t';
+        const hitCls = c.lastFace === 'B' ? 'hit-both' : c.lastFace === 'H' ? 'hit-heads' : 'hit-tails';
+        slot.classList.add('flipping', flipCls, hitCls);
+        const tagCls = c.lastFace === 'B' ? 'b' : c.lastFace === 'H' ? 'h' : 't';
+        const tagTxt = c.lastFace === 'B' ? `BOTH! ${c.headsText} + ${c.tailsText}` : c.lastFace === 'H' ? `HEADS! ${c.headsText}` : `TAILS! ${c.tailsText}`;
+        popTag = `<div class="coin-pop-tag ${tagCls}">${tagTxt}</div>`;
+      }
+      if (state.pendingModifier) {
+        slot.classList.add('apply-target');
+        slot.onclick = () => {
+          c.modifier = state.pendingModifier.id;
+          c.headsChance = getHeadsChanceForModifier(c.modifier);
+          state.pendingModifier = null;
+          hideCoinTooltip();
+          renderCoins(); renderShop();
+        };
+      }
+      const modDef = COIN_MODIFIERS.find(m => m.id === c.modifier);
+      const badge = modDef ? `<div class="coin-badge ${modDef.badgeCls}">${modDef.badge}</div>` : '';
+      const sellChip = inShop && state.shop && !state.pendingModifier
+        ? `<button class="coin-sell-chip" onclick="event.stopPropagation(); hideCoinTooltip(); sellCoin(${i})">Sell $${Math.floor(c.cost/2)}</button>` : '';
+      slot.innerHTML = `
+        ${badge}
+        <div class="coin-disc">
+          <div class="coin-face front">
+            <div class="coin-glyph">${c.icon}</div>
+            <div class="coin-side-lbl">HEADS</div>
+          </div>
+          <div class="coin-face back">
+            <div class="coin-glyph">${c.icon}</div>
+            <div class="coin-side-lbl">TAILS</div>
+          </div>
+        </div>
+        ${sellChip}
+        ${popTag}
+      `;
+      slot.addEventListener('mouseenter', () => showCoinTooltip(c, slot));
+      slot.addEventListener('mouseleave', hideCoinTooltip);
+    }
+    container.appendChild(slot);
+  }
+}
+
+function renderCoins(flippingId = null) {
+  renderCoinsToContainer(document.getElementById('coin-tray'), flippingId, false);
+  const shopTray = document.getElementById('shop-coin-tray');
+  if (shopTray) renderCoinsToContainer(shopTray, null, true);
+  const mapTray = document.getElementById('map-coin-tray');
+  if (mapTray) renderCoinsToContainer(mapTray, null, false);
+}
+
+window.sellCoin = (idx) => {
+  const c = state.coins.splice(idx, 1)[0];
+  state.money += Math.floor(c.cost / 2);
+  renderCoins(); renderShop(); updateScoreUI();
+};
+
+function drawMiniPipSVG(pip, darkBg = false, pipType = 'none', offsetIdx = 0, mathMode = null) {
+  const col = darkBg ? '#f3f4f6' : (pip >= 7 ? '#b91c1c' : '#1b2430');
+  if (pip === -1) {
+    const starCol = pipType === 'gilded' ? '#ffd400' : pipType === 'rainbow' ? '#ff2ea6' : pipType === 'clover' ? '#00e676' : '#c77dff';
+    return `<svg width="48" height="44" viewBox="0 0 48 44"><text x="24" y="30" text-anchor="middle" font-size="24" fill="${starCol}" stroke="#080b12" stroke-width="1" font-weight="bold">★</text></svg>`;
+  }
+  const coords = {
+    0: [],
+    1: [[24,22]],
+    2: [[12,11],[36,33]],
+    3: [[12,11],[24,22],[36,33]],
+    4: [[12,11],[36,11],[12,33],[36,33]],
+    5: [[12,11],[36,11],[24,22],[12,33],[36,33]],
+    6: [[12,9],[36,9],[12,22],[36,22],[12,35],[36,35]],
+    7: [[12,9],[36,9],[12,22],[24,22],[36,22],[12,35],[36,35]],
+    8: [[12,9],[24,9],[36,9],[12,22],[36,22],[12,35],[24,35],[36,35]],
+    9: [[12,9],[24,9],[36,9],[12,22],[24,22],[36,22],[12,35],[24,35],[36,35]]
+  }[pip] || [];
+  const r = pip >= 7 ? 3.4 : 4.2;
+  return `<svg width="48" height="44" viewBox="0 0 48 44">${coords.map(([x, y], idx) => {
+    if (pipType === 'gilded') {
+      return `<circle cx="${x}" cy="${y}" r="${r + 0.5}" fill="#ffd400" stroke="#784400" stroke-width="1.3"/><circle cx="${x - 1}" cy="${y - 1}" r="1.2" fill="#fff9c4"/>`;
+    }
+    if (pipType === 'rainbow') {
+      const rc = RAINBOW_PIP_COLORS[(idx + offsetIdx) % RAINBOW_PIP_COLORS.length];
+      return `<circle cx="${x}" cy="${y}" r="${r + 0.5}" fill="${rc}" stroke="#080b12" stroke-width="1.3"/>`;
+    }
+    if (pipType === 'iron') {
+      const s = r * 1.9;
+      return `<rect x="${x - s/2}" y="${y - s/2}" width="${s}" height="${s}" rx="1.2" fill="#94a3b8" stroke="#1e293b" stroke-width="1.4"/><rect x="${x - s/2 + 1.2}" y="${y - s/2 + 1.2}" width="${s * 0.35}" height="${s * 0.35}" fill="#f8fafc"/>`;
+    }
+    if (pipType === 'vampire') {
+      return `<circle cx="${x}" cy="${y}" r="${r + 1.1}" fill="#ffffff" stroke="#080b12" stroke-width="1.1"/><circle cx="${x}" cy="${y}" r="${r * 0.72}" fill="#e11d48"/>`;
+    }
+    if (pipType === 'clover') {
+      return `<text x="${x}" y="${y + 4}" text-anchor="middle" font-size="${pip >= 7 ? 10 : 12.5}" fill="#00c853" stroke="#062e19" stroke-width="0.6" font-weight="900">♣</text>`;
+    }
+    if (pipType === 'math' && mathMode) {
+      const sym = mathMode === '+' ? '+' : '−';
+      const mc = mathMode === '+' ? '#009dff' : '#ff5722';
+      return `<text x="${x}" y="${y + 4.2}" text-anchor="middle" font-size="${pip >= 7 ? 12 : 14}" fill="${mc}" stroke="#080b12" stroke-width="0.6" font-weight="900">${sym}</text>`;
+    }
+    return `<circle cx="${x}" cy="${y}" r="${r}" fill="${col}"/>`;
+  }).join('')}</svg>`;
+}
+
+function createHandTileDOM(tile, interactive = true) {
+  const [pA, pB] = getTilePips(tile);
+  const el = document.createElement('div');
+  el.className = 'hand-tile';
+  if (tile.enhancement && tile.enhancement !== 'none') el.classList.add(`enh-${tile.enhancement}`);
+  const pipType = tile.pipType || 'none';
+  const dark = tile.enhancement === 'obsidian';
+  const pipBadges = { gilded: '✦ GOLD', rainbow: '🌈', iron: '■ IRON', vampire: '🩸 VAMP', clover: '♣ CLOVER', math: '+/−' };
+  const tagParts = [];
+  if (tile.enhancement && tile.enhancement !== 'none') tagParts.push(tile.enhancement.replace('_', ' ').toUpperCase());
+  if (pipType !== 'none') tagParts.push(pipBadges[pipType] || pipType.toUpperCase());
+  const tag = tagParts.length ? `<div class="enh-tag">${tagParts.join(' · ')}</div>` : '';
+  const mA = pipType === 'math' && pA >= 0 && pA <= 5 ? '+' : null;
+  const mB = pipType === 'math' && pB >= 2 ? '-' : null;
+  el.innerHTML = `
+    ${tag}
+    <div style="flex:1;display:flex;align-items:center;justify-content:center;border-bottom:2px solid ${dark ? '#525b6c' : '#c6baa2'};">${drawMiniPipSVG(pA, dark, pipType, 0, mA)}</div>
+    <div style="flex:1;display:flex;align-items:center;justify-content:center;">${drawMiniPipSVG(pB, dark, pipType, 3, mB)}</div>
+  `;
+  if (interactive) {
+    if (state.discardMode) {
+      if (state.selectedDiscardUids.includes(tile.uid)) el.classList.add('discard-sel');
+      el.onclick = () => {
+        const idx = state.selectedDiscardUids.indexOf(tile.uid);
+        if (idx >= 0) state.selectedDiscardUids.splice(idx, 1);
+        else if (state.selectedDiscardUids.length < 3) state.selectedDiscardUids.push(tile.uid);
+        renderHand();
+      };
+    } else {
+      const playable = isTilePlayable(tile);
+      el.classList.add(playable ? 'playable' : 'unplayable');
+      if (state.selectedHandUid === tile.uid) el.classList.add('selected');
+      el.onclick = () => {
+        state.selectedHandUid = tile.uid;
+        rotateOffset = 0;
+        renderHand();
+        drawBoard();
+      };
+    }
+  }
+  return el;
+}
+
+function renderHand() {
+  const tray = document.getElementById('hand-tray');
+  tray.innerHTML = '';
+  for (const t of state.hand) tray.appendChild(createHandTileDOM(t, true));
+
+  const btnDisc = document.getElementById('btn-discard');
+  const btnConf = document.getElementById('btn-confirm-discard');
+  const btnFire = document.getElementById('btn-fire');
+  btnDisc.textContent = state.discardMode ? 'Cancel' : `Disc (${state.discardsLeft})`;
+  btnDisc.disabled = animState.running || (!state.discardMode && (state.discardsLeft <= 0 || state.bag.length === 0));
+  btnConf.style.display = state.discardMode ? 'block' : 'none';
+  btnConf.textContent = `Confirm (${state.selectedDiscardUids.length}/3)`;
+  btnConf.disabled = state.selectedDiscardUids.length === 0;
+  btnFire.style.display = state.discardMode ? 'none' : 'block';
+  btnFire.disabled = animState.running || state.discardMode;
+  const placedAny = state.placementsLeft < state.maxPlacements;
+  btnFire.classList.toggle('ready-pulse', placedAny && !animState.running && !state.discardMode);
+}
+
+function updateScoreUI() {
+  syncTheme();
+  const nodeLabel = state.activeNode ? `S${state.sector} · ${state.activeNode.name}` : `Sector ${state.sector}`;
+  document.getElementById('lbl-blind').textContent = nodeLabel;
+  document.getElementById('lbl-turn').textContent = `Turn ${state.turn}/${state.maxTurns || 3}`;
+
+  const pipsEl = document.getElementById('eq-pips');
+  const multEl = document.getElementById('eq-mult');
+  pipsEl.textContent = state.livePips;
+  multEl.textContent = (state.liveMult / 100).toFixed(2);
+
+  if (state.livePips > animState.prevPips) {
+    pipsEl.classList.remove('punch-pips');
+    void pipsEl.offsetWidth;
+    pipsEl.classList.add('punch-pips');
+  }
+  if (state.liveMult > animState.prevMult) {
+    multEl.classList.remove('punch-mult');
+    void multEl.offsetWidth;
+    multEl.classList.add('punch-mult');
+  }
+  animState.prevPips = state.livePips;
+  animState.prevMult = state.liveMult;
+
+  const liveTotal = Math.floor((state.livePips * state.liveMult) / 100);
+  const totalEl = document.getElementById('eq-total-val');
+  if (totalEl) totalEl.textContent = liveTotal.toLocaleString();
+
+  // Live Round Score & Progress Bar: watch it climb in real time while the wave scores!
+  const displayedScore = (animState.running && !animState.scoreBanked) ? (state.roundScore + liveTotal) : state.roundScore;
+  const scoreEl = document.getElementById('lbl-score');
+  scoreEl.textContent = displayedScore.toLocaleString();
+  if (displayedScore > animState.prevScore) {
+    scoreEl.classList.remove('score-bump');
+    void scoreEl.offsetWidth;
+    scoreEl.classList.add('score-bump');
+  }
+  animState.prevScore = displayedScore;
+
+  document.getElementById('lbl-target').textContent = state.targetScore.toLocaleString();
+  document.getElementById('prog-fill').style.width = `${Math.min(100, (displayedScore / state.targetScore) * 100)}%`;
+
+  // Balatro-on-steroids Combo Heat escalation
+  const ratio = state.targetScore > 0 ? liveTotal / state.targetScore : 0;
+  const heat = !animState.running && liveTotal === 0 ? 0 : (ratio >= 0.75 ? 3 : ratio >= 0.35 ? 2 : (liveTotal > 0 ? 1 : 0));
+  animState.comboHeat = heat;
+  const stageEl = document.getElementById('wave-stage');
+  if (stageEl) {
+    stageEl.classList.remove('heat-1', 'heat-2', 'heat-3');
+    if (heat > 0) stageEl.classList.add(`heat-${heat}`);
+  }
+  const comboBadge = document.getElementById('combo-badge');
+  if (comboBadge) {
+    if (animState.comboCount > 1 && (animState.running || liveTotal > 0)) {
+      comboBadge.textContent = heat >= 3 ? `★ OVERDRIVE ×${animState.comboCount} ★` : `COMBO ×${animState.comboCount}`;
+      comboBadge.classList.add('show');
+    } else {
+      comboBadge.classList.remove('show');
+    }
+  }
+
+  document.getElementById('lbl-place').textContent = `${state.placementsLeft}/${state.maxPlacements}`;
+  document.getElementById('lbl-money').textContent = `$${state.money}`;
+  document.getElementById('lbl-discards').textContent = `${state.discardsLeft}`;
+  document.getElementById('lbl-bag').textContent = state.bag.length;
+
+  const bb = document.getElementById('boss-banner');
+  const notes = [];
+  if (state.activeBoss) notes.push(`<strong>♛ ${state.activeBoss.name}:</strong> ${state.activeBoss.desc}`);
+  if (state.activeAnomaly) notes.push(`<strong>✦ ${state.activeAnomaly.name}:</strong> ${state.activeAnomaly.desc}`);
+  if (state.curses && state.curses.length > 0) {
+    notes.push(`<strong>☠ Curses:</strong> ${state.curses.map(c => c.short).join(', ')}`);
+  }
+  if (notes.length > 0) {
+    bb.style.display = 'block';
+    bb.innerHTML = notes.join('<br>');
+  } else bb.style.display = 'none';
+}
+
+function spawnPopup(node, text, color) {
+  const cx = (node.cells[0].x + node.cells[1].x) / 2;
+  const cy = (node.cells[0].y + node.cells[1].y) / 2;
+  const nearby = animState.popups.filter(p => Math.hypot(p.gx - cx, p.gy - cy) < 1.8).length;
+  animState.popups.push({
+    gx: cx + (nearby % 2 === 0 ? -0.25 : 0.25),
+    gy: cy - 0.45 - nearby * 0.95,
+    text, color, life: 86, maxLife: 86
+  });
+}
