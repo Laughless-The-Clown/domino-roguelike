@@ -57,6 +57,31 @@ const AudioFX = (() => {
       tone(330, 0.08, 'triangle', 0.14);
       tone(523.25, 0.12, 'sine', 0.14, 0.06);
       tone(659.25, 0.18, 'sine', 0.12, 0.12);
+    },
+    popUp(opening = true) {
+      try {
+        init();
+        const t0 = ctx.currentTime;
+        const o = ctx.createOscillator();
+        const g = ctx.createGain();
+        o.type = 'sine';
+        if (opening) {
+          o.frequency.setValueAtTime(340, t0);
+          o.frequency.exponentialRampToValueAtTime(920, t0 + 0.09);
+        } else {
+          o.frequency.setValueAtTime(760, t0);
+          o.frequency.exponentialRampToValueAtTime(280, t0 + 0.08);
+        }
+        g.gain.setValueAtTime(0.14, t0);
+        g.gain.exponentialRampToValueAtTime(0.001, t0 + 0.11);
+        o.connect(g); g.connect(ctx.destination);
+        o.start(t0); o.stop(t0 + 0.11);
+      } catch {}
+    },
+    cashTick(step = 0) {
+      const f = 660 + Math.min(18, step) * 42;
+      tone(f, 0.075, 'triangle', 0.12);
+      tone(f * 1.5, 0.06, 'sine', 0.06, 0.015);
     }
   };
 })();

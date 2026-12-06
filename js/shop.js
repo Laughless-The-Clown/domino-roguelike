@@ -49,6 +49,7 @@ function refreshShopStock() {
 }
 
 window.openShopFromMap = () => {
+  if (typeof payoutTallyToken !== 'undefined') payoutTallyToken++;
   if (!state.shop) refreshShopStock();
   state.shop.activeModalView = null;
   state.shopFresh = false;

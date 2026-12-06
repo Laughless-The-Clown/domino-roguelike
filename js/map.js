@@ -372,10 +372,14 @@ function resolveNodeVictory() {
   showVictoryDock();
 }
 
+let payoutTallyToken = 0;
+
 window.openPayoutScreen = () => {
   hideVictoryDock();
   const p = state.lastPayout;
   if (!p) { openMapScreen(); return; }
+  const myToken = ++payoutTallyToken;
+  const startBank = Math.max(0, state.money - p.totalPay);
   document.body.classList.add('in-shop');
   const modal = document.getElementById('modal-body');
   modal.innerHTML = `
@@ -384,21 +388,24 @@ window.openPayoutScreen = () => {
         ${p.bossCleared ? `★ SECTOR ${state.sector} BOSS DEFEATED! ★` : `★ NODE CLEARED: ${p.nodeName.toUpperCase()} ★`}
       </div>
       <div class="payout-lines">
-        <div class="payout-line"><span>Node Clear Reward</span><strong>+$${p.clearPay}</strong></div>
-        <div class="payout-line"><span>Early Clear Bonus</span><strong>+$${p.earlyPay}</strong></div>
-        <div class="payout-line"><span>Bank Interest (cap $${state.interestCap})</span><strong>+$${p.interest}</strong></div>
-        <div class="payout-line total"><span>TOTAL EARNED (Bank: $${state.money})</span><strong>+$${p.totalPay}</strong></div>
+        <div id="pl-clear" class="payout-line"><span>Node Clear Reward</span><strong id="pv-clear">+$0</strong></div>
+        <div id="pl-early" class="payout-line"><span>Early Clear Bonus</span><strong id="pv-early">+$0</strong></div>
+        <div id="pl-int" class="payout-line"><span>Bank Interest (cap $${state.interestCap})</span><strong id="pv-int">+$0</strong></div>
+        <div id="pl-total" class="payout-line total">
+          <span>TOTAL EARNED (Bank: $<span id="pv-bank">${startBank}</span>)</span>
+          <strong id="pv-total">+$0</strong>
+        </div>
       </div>
 
       ${p.gainedCurse ? `
-        <div class="reward-banner-box curse-box">
+        <div class="reward-banner-box curse-box payout-extra">
           <div style="font-size:13px;font-weight:900;color:#ff8aa6;">☠ CURSE ATTACHED: ${p.gainedCurse.name.toUpperCase()} (${p.gainedCurse.short})</div>
           <div style="font-size:12px;color:#ffd9e2;">${p.gainedCurse.desc}</div>
         </div>
       ` : ''}
 
       ${p.unlockedRewards.map(r => `
-        <div class="reward-banner-box">
+        <div class="reward-banner-box payout-extra">
           <div style="font-size:14px;font-weight:900;color:#ffe24a;">${r.title}</div>
           <div style="font-size:13px;font-weight:800;color:#fff;">${r.detail}</div>
         </div>
@@ -415,6 +422,69 @@ window.openPayoutScreen = () => {
   `;
   document.getElementById('overlay').classList.add('show');
   renderCoins();
+
+  // Animated cash-register tally sequence!
+  (async function runPayoutTally() {
+    const wait = (ms) => new Promise(r => setTimeout(r, ms));
+    const popEl = (el) => {
+      if (!el) return;
+      el.classList.remove('tick-pop');
+      void el.offsetWidth;
+      el.classList.add('tick-pop');
+    };
+    const totalEl = document.getElementById('pv-total');
+    const bankEl = document.getElementById('pv-bank');
+    const totalRow = document.getElementById('pl-total');
+    let runningTotal = 0;
+    let tickStep = 0;
+
+    const rows = [
+      { rowId: 'pl-clear', valId: 'pv-clear', amount: p.clearPay },
+      { rowId: 'pl-early', valId: 'pv-early', amount: p.earlyPay },
+      { rowId: 'pl-int',   valId: 'pv-int',   amount: p.interest }
+    ];
+
+    if (totalRow) totalRow.classList.add('shown');
+    await wait(160);
+
+    for (const r of rows) {
+      if (myToken !== payoutTallyToken) return;
+      const rowEl = document.getElementById(r.rowId);
+      const valEl = document.getElementById(r.valId);
+      if (rowEl) rowEl.classList.add('shown');
+      if (r.amount <= 0) {
+        await wait(150);
+        continue;
+      }
+      const stepDelay = Math.max(38, Math.min(95, Math.floor(320 / r.amount)));
+      for (let k = 1; k <= r.amount; k++) {
+        if (myToken !== payoutTallyToken) return;
+        runningTotal++;
+        if (valEl) { valEl.textContent = `+$${k}`; popEl(valEl); }
+        if (totalEl) { totalEl.textContent = `+$${runningTotal}`; popEl(totalEl); }
+        if (bankEl) bankEl.textContent = `${startBank + runningTotal}`;
+        AudioFX.cashTick(tickStep++);
+        await wait(stepDelay);
+      }
+      await wait(130);
+    }
+
+    if (myToken !== payoutTallyToken) return;
+    if (totalEl) {
+      totalEl.textContent = `+$${p.totalPay}`;
+      totalEl.classList.add('slam');
+    }
+    if (bankEl) bankEl.textContent = `${state.money}`;
+    AudioFX.scoreSlam();
+
+    const extras = document.querySelectorAll('.payout-extra');
+    for (const ex of extras) {
+      if (myToken !== payoutTallyToken) return;
+      await wait(160);
+      ex.classList.add('shown');
+      AudioFX.bagOpen();
+    }
+  })();
 };
 
 window.enterNextSector = () => {
@@ -428,6 +498,7 @@ window.enterNextSector = () => {
 
 // === OPEN / CLOSE METRO WEB MAP SCREEN ===
 window.openMapScreen = () => {
+  payoutTallyToken++;
   hideVictoryDock();
   hideCoinTooltip();
   document.getElementById('overlay').classList.remove('show');
@@ -435,10 +506,10 @@ window.openMapScreen = () => {
   document.body.classList.add('in-map');
   document.getElementById('map-screen').classList.add('show');
 
-  // Auto-select first unlocked frontier node
-  const vis = computeNodeVisibility(state.map);
-  const firstUnlocked = state.map.nodes.find(n => vis.get(n.id)?.state === 'unlocked');
-  if (firstUnlocked) selectedMapNodeId = firstUnlocked.id;
+  // Start clean with no pop-up bubble until the player clicks a node!
+  selectedMapNodeId = null;
+  hoveredMapNodeId = null;
+  closeNodeBubble(true);
 
   updateMapHUD();
   resizeMapCanvas();
@@ -480,14 +551,61 @@ function updateMapHUD() {
   updateNodeBriefing();
 }
 
-function updateNodeBriefing() {
+let bubbleCloseTimer = null;
+
+function positionNodeBubble(node) {
+  const card = document.getElementById('node-briefing');
+  if (!card || !node) return;
+  const p = mapWorldToScreen(node.x, node.y);
+  const cardW = 304;
+  const cardH = card.offsetHeight || 215;
+  const gap = (node.type === 'boss' ? 44 : 36) * mapCam.zoom;
+
+  // Prefer popping to the right of the node; flip to the left if near right edge
+  let placeLeft = false;
+  let left = p.x + gap;
+  if (left + cardW > window.innerWidth - 16) {
+    placeLeft = true;
+    left = p.x - gap - cardW;
+  }
+  left = Math.max(14, Math.min(window.innerWidth - cardW - 14, left));
+  let top = p.y - cardH / 2;
+  top = Math.max(96, Math.min(window.innerHeight - cardH - 58, top));
+
+  card.classList.toggle('side-left', placeLeft);
+  card.style.left = `${Math.round(left)}px`;
+  card.style.top = `${Math.round(top)}px`;
+}
+
+function closeNodeBubble(instant = false) {
+  const card = document.getElementById('node-briefing');
+  if (!card) return;
+  if (bubbleCloseTimer) { clearTimeout(bubbleCloseTimer); bubbleCloseTimer = null; }
+  if (instant || !card.classList.contains('pop-open')) {
+    card.classList.remove('pop-open', 'pop-close');
+    card.style.display = 'none';
+    return;
+  }
+  AudioFX.popUp(false);
+  card.classList.remove('pop-open');
+  card.classList.add('pop-close');
+  bubbleCloseTimer = setTimeout(() => {
+    card.classList.remove('pop-close');
+    card.style.display = 'none';
+  }, 180);
+}
+
+function updateNodeBriefing(animatePop = false) {
   const card = document.getElementById('node-briefing');
   if (!card || !state.map) return;
+  if (selectedMapNodeId === null) {
+    closeNodeBubble(!animatePop);
+    return;
+  }
   const vis = computeNodeVisibility(state.map);
-  const nid = hoveredMapNodeId !== null ? hoveredMapNodeId : selectedMapNodeId;
-  const node = state.map.nodes.find(n => n.id === nid);
+  const node = state.map.nodes.find(n => n.id === selectedMapNodeId);
   if (!node || vis.get(node.id)?.state === 'hidden') {
-    card.innerHTML = `<div class="nb-name">Explore the Metro Web</div><div class="nb-rule">Click any pulsing frontier node to preview its target, payout, and modifiers — then launch!</div>`;
+    closeNodeBubble(true);
     return;
   }
   const st = vis.get(node.id).state;
@@ -517,6 +635,16 @@ function updateNodeBriefing() {
     ${ruleHtml}
     ${btnHtml}
   `;
+
+  if (bubbleCloseTimer) { clearTimeout(bubbleCloseTimer); bubbleCloseTimer = null; }
+  card.style.display = 'flex';
+  positionNodeBubble(node);
+  if (animatePop) {
+    card.classList.remove('pop-open', 'pop-close');
+    void card.offsetWidth;
+    card.classList.add('pop-open');
+    AudioFX.popUp(true);
+  }
 }
 
 window.launchMapNode = (nodeId) => {
@@ -703,6 +831,11 @@ function drawMapCanvas() {
     }
     g.restore();
   }
+  // Keep Pop-Up Video bubble pinned cleanly to the selected node during pan/zoom!
+  if (selectedMapNodeId !== null) {
+    const selNode = state.map.nodes.find(n => n.id === selectedMapNodeId);
+    if (selNode) positionNodeBubble(selNode);
+  }
 }
 
 function startMapLoop() {
@@ -751,7 +884,6 @@ function bindMapInputs() {
     if (newHov !== hoveredMapNodeId) {
       hoveredMapNodeId = newHov;
       mc.style.cursor = hit ? 'pointer' : 'grab';
-      updateNodeBriefing();
     }
   });
   mc.addEventListener('click', (e) => {
@@ -760,7 +892,10 @@ function bindMapInputs() {
     const hit = findNodeAt(e.clientX - rect.left, e.clientY - rect.top);
     if (hit) {
       selectedMapNodeId = hit.id;
-      updateNodeBriefing();
+      updateNodeBriefing(true);
+    } else if (selectedMapNodeId !== null) {
+      selectedMapNodeId = null;
+      closeNodeBubble(false);
     }
   });
   mc.addEventListener('dblclick', (e) => {
