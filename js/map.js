@@ -711,6 +711,9 @@ window.openMapScreen = () => {
 
   updateMapHUD();
   resizeMapCanvas();
+  if (typeof MobilePlatform !== 'undefined' && MobilePlatform.isCompactLayout && MobilePlatform.isCompactLayout() && mapCam.zoom === 1 && mapCam.x === 0 && mapCam.y === 0) {
+    mapCam.zoom = MobilePlatform.getMapInitialZoom();
+  }
   startMapLoop();
 };
 
@@ -766,6 +769,12 @@ let bubbleCloseTimer = null;
 function positionNodeBubbleAt(wx, wy, radius = 36) {
   const card = document.getElementById('node-briefing');
   if (!card) return;
+  if (typeof MobilePlatform !== 'undefined' && MobilePlatform.isCompactLayout && window.innerWidth <= 768) {
+    card.classList.remove('side-left');
+    card.style.left = '';
+    card.style.top = '';
+    return;
+  }
   const p = mapWorldToScreen(wx, wy);
   const cardW = 304;
   const cardH = card.offsetHeight || 190;

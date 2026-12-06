@@ -1,5 +1,5 @@
 // === PHYSICAL 3D COIN TOOLTIP & RENDERING ===
-function showCoinTooltip(coin, anchorEl) {
+function showCoinTooltip(coin, anchorEl, opts = {}) {
   const tt = document.getElementById('coin-tooltip');
   if (!tt || !coin) return;
   const modDef = COIN_MODIFIERS.find(m => m.id === coin.modifier);
@@ -18,6 +18,23 @@ function showCoinTooltip(coin, anchorEl) {
   const disabledMsg = disabledByBoss
     ? '☠ TARNISHED: Disabled by The Tarnish this turn!'
     : '✦ DEAD SLOT: Disabled for this entire node!';
+
+  const showTouchShopActions = !!(
+    opts.touchInteractive &&
+    opts.inShop &&
+    state.shop &&
+    !state.pendingModifier &&
+    typeof opts.coinIdx === 'number'
+  );
+  const idx = opts.coinIdx;
+  const touchShopBar = showTouchShopActions ? `
+    <div class="tt-touch-actions">
+      <button type="button" class="tt-act-btn" ${idx <= 0 ? 'disabled' : ''} onclick="event.stopPropagation(); MobilePlatform.moveCoinSlot(${idx}, -1)">◀ Left</button>
+      <button type="button" class="tt-act-btn" ${idx >= state.coins.length - 1 ? 'disabled' : ''} onclick="event.stopPropagation(); MobilePlatform.moveCoinSlot(${idx}, 1)">Right ▶</button>
+      <button type="button" class="tt-act-btn danger" onclick="event.stopPropagation(); MobilePlatform.dismissTouchTooltips(); sellCoin(${idx})">Sell $${Math.floor(coin.cost / 2)}</button>
+    </div>
+  ` : '';
+
   tt.innerHTML = `
     <div class="tt-head">
       <span class="tt-name">${coin.icon} ${coin.name}</span>
@@ -31,18 +48,26 @@ function showCoinTooltip(coin, anchorEl) {
     </div>
     ${coin.storedMult > 0 ? `<div class="tt-mod">⚒ Stored Mult: +${(coin.storedMult/100).toFixed(0)} Mult</div>` : ''}
     ${modDef ? `<div class="tt-mod">★ ${modDef.name}: ${modDef.desc}</div>` : ''}
+    ${touchShopBar}
   `;
-  const r = anchorEl.getBoundingClientRect();
-  const left = Math.max(12, Math.min(window.innerWidth - 258, r.left + r.width / 2 - 123));
+  tt.classList.toggle('touch-pinned', !!opts.touchInteractive);
   const hasSellChip = anchorEl.querySelector && !!anchorEl.querySelector('.coin-sell-chip');
-  const top = r.bottom + (hasSellChip ? 24 : 12);
-  tt.style.left = `${left}px`;
-  tt.style.top = `${top}px`;
   tt.classList.add('show');
+  if (typeof MobilePlatform !== 'undefined' && MobilePlatform.positionTooltipSmart) {
+    MobilePlatform.positionTooltipSmart(tt, anchorEl, hasSellChip);
+  } else {
+    const r = anchorEl.getBoundingClientRect();
+    const left = Math.max(12, Math.min(window.innerWidth - 258, r.left + r.width / 2 - 123));
+    const top = r.bottom + (hasSellChip ? 24 : 12);
+    tt.style.left = `${left}px`;
+    tt.style.top = `${top}px`;
+  }
 }
 function hideCoinTooltip() {
   const tt = document.getElementById('coin-tooltip');
-  if (tt) tt.classList.remove('show');
+  if (tt) {
+    tt.classList.remove('show', 'touch-pinned');
+  }
 }
 
 const RAINBOW_PIP_COLORS = ['#ff2ea6', '#ff9f1c', '#ffe24a', '#9be619', '#00d0ff', '#a855f7'];
@@ -89,16 +114,21 @@ function showTileTooltip(tile, anchorEl) {
     ${highNotes.map(h => `<div class="tt-mod" style="margin-top:${(enhDef || pipDef) ? '4px' : '0'};">★ ${h.tag}: ${h.desc}</div>`).join('')}
   `;
 
-  const r = anchorEl.getBoundingClientRect();
-  const left = Math.max(12, Math.min(window.innerWidth - 258, r.left + r.width / 2 - 123));
-  const ttH = tt.offsetHeight || 150;
-  let top = r.bottom + 12;
-  if (top + ttH > window.innerHeight - 10) {
-    top = Math.max(10, r.top - ttH - 10);
-  }
-  tt.style.left = `${left}px`;
-  tt.style.top = `${top}px`;
+  tt.classList.remove('touch-pinned');
   tt.classList.add('show');
+  if (typeof MobilePlatform !== 'undefined' && MobilePlatform.positionTooltipSmart) {
+    MobilePlatform.positionTooltipSmart(tt, anchorEl, false);
+  } else {
+    const r = anchorEl.getBoundingClientRect();
+    const left = Math.max(12, Math.min(window.innerWidth - 258, r.left + r.width / 2 - 123));
+    const ttH = tt.offsetHeight || 150;
+    let top = r.bottom + 12;
+    if (top + ttH > window.innerHeight - 10) {
+      top = Math.max(10, r.top - ttH - 10);
+    }
+    tt.style.left = `${left}px`;
+    tt.style.top = `${top}px`;
+  }
 }
 
 function renderAll() {
@@ -206,8 +236,15 @@ function renderCoinsToContainer(container, flippingId = null, inShop = false) {
         ${sellChip}
         ${popTag}
       `;
-      slot.addEventListener('mouseenter', () => showCoinTooltip(c, slot));
-      slot.addEventListener('mouseleave', hideCoinTooltip);
+      slot.addEventListener('mouseenter', () => {
+        if (typeof MobilePlatform === 'undefined' || !MobilePlatform.isTouchInput()) showCoinTooltip(c, slot);
+      });
+      slot.addEventListener('mouseleave', () => {
+        if (typeof MobilePlatform === 'undefined' || !MobilePlatform.isTouchInput()) hideCoinTooltip();
+      });
+      if (typeof MobilePlatform !== 'undefined' && MobilePlatform.bindCoinSlotTouch) {
+        MobilePlatform.bindCoinSlotTouch(slot, c, i, inShop);
+      }
     }
     container.appendChild(slot);
   }
@@ -309,6 +346,8 @@ function createHandTileDOM(tile, interactive = true) {
       el.onclick = () => {
         state.selectedHandUid = tile.uid;
         rotateOffset = 0;
+        hoveredSocketIdx = -1;
+        if (typeof MobilePlatform !== 'undefined') MobilePlatform.syncTouchPlaceBar();
         renderHand();
         drawBoard();
       };
@@ -334,6 +373,7 @@ function renderHand() {
   btnFire.disabled = animState.running || state.discardMode;
   const placedAny = state.placementsLeft < state.maxPlacements;
   btnFire.classList.toggle('ready-pulse', placedAny && !animState.running && !state.discardMode);
+  if (typeof MobilePlatform !== 'undefined') MobilePlatform.syncTouchPlaceBar();
 }
 
 function updateScoreUI() {

@@ -488,7 +488,9 @@ function placeTileOnSocket(socketIdx) {
     addLog('Side-Touch Bond formed! Closed Loop ready (×2 Mult).');
     showBanner('★ SIDE-TOUCH BOND READY! ×2 ★', 'linear-gradient(90deg, #ff2ea6, #c6ff00)', '#080b12');
   }
+  hoveredSocketIdx = -1;
   autoSelectPlayable();
+  if (typeof MobilePlatform !== 'undefined') MobilePlatform.syncTouchPlaceBar();
   renderAll();
 }
 

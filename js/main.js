@@ -57,7 +57,18 @@ window.addEventListener('keydown', (e) => {
   if (e.code === 'Space') { e.preventDefault(); centerCamera(); }
 });
 
-document.getElementById('btn-rotate').onclick = () => { rotateOffset++; drawBoard(); };
+document.getElementById('btn-rotate').onclick = () => {
+  if (typeof MobilePlatform !== 'undefined' && MobilePlatform.isTouchInput() && hoveredSocketIdx < 0 && !state.discardMode && !animState.running) {
+    const selTile = state.hand.find(t => t.uid === state.selectedHandUid);
+    if (selTile) {
+      const firstLegalIdx = state.openSockets.findIndex(s => getLegalPlacements(selTile, s).length > 0);
+      if (firstLegalIdx >= 0) hoveredSocketIdx = firstLegalIdx;
+    }
+  }
+  rotateOffset++;
+  drawBoard();
+  if (typeof MobilePlatform !== 'undefined') MobilePlatform.syncTouchPlaceBar();
+};
 document.getElementById('btn-fire').onclick = fireWave;
 document.getElementById('btn-center').onclick = centerCamera;
 document.getElementById('btn-new').onclick = startNewRun;
@@ -79,6 +90,9 @@ function syncSettingsUI() {
   if (volSlider) volSlider.value = String(pct);
   if (volVal) volVal.textContent = `${pct}%`;
   if (motCheck) motCheck.checked = !!GameSettings.reduceMotion;
+  if (typeof MobilePlatform !== 'undefined' && MobilePlatform.fullscreen) {
+    MobilePlatform.fullscreen.syncUI();
+  }
 }
 
 function openSettings() {
@@ -144,7 +158,9 @@ document.getElementById('btn-title-start').onclick = () => {
 document.getElementById('btn-discard').onclick = () => {
   state.discardMode = !state.discardMode;
   state.selectedDiscardUids = [];
+  hoveredSocketIdx = -1;
   if (!state.discardMode) autoSelectPlayable();
+  if (typeof MobilePlatform !== 'undefined') MobilePlatform.syncTouchPlaceBar();
   renderHand(); drawBoard();
 };
 document.getElementById('btn-confirm-discard').onclick = () => {
@@ -182,6 +198,7 @@ function clearLog() { document.getElementById('log').innerHTML = ''; }
     syncSettingsUI();
     await loadGameData();
     bindMapInputs();
+    if (typeof MobilePlatform !== 'undefined') MobilePlatform.init();
     resizeCanvas();
     animLoop();
   } catch (err) {

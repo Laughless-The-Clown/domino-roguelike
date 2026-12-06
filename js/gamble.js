@@ -825,8 +825,9 @@ function renderGambleModalView(modal, view) {
       meta.className = 'draft-meta';
       meta.innerHTML = `<strong>${t.pipA}-${t.pipB}</strong><br>★-${t.pipB} or ${t.pipA}-★`;
       wrap.appendChild(meta);
-      wrap.addEventListener('mouseenter', () => showTileTooltip(t, wrap));
+      wrap.addEventListener('mouseenter', () => { if (typeof MobilePlatform === 'undefined' || !MobilePlatform.isTouchInput()) showTileTooltip(t, wrap); });
       wrap.addEventListener('mouseleave', hideCoinTooltip);
+      if (typeof MobilePlatform !== 'undefined') MobilePlatform.bindDraftTileLongPress(wrap, t);
       wrap.onclick = () => selectWildRouletteTile(t.uid);
       row.appendChild(wrap);
     }
@@ -858,8 +859,9 @@ function renderGambleModalView(modal, view) {
       if (t.pipType && t.pipType !== 'none') tags.push(`${t.pipType} pips`);
       meta.innerHTML = `<strong>${formatTileFace(t)}</strong>${tags.length ? `<br>${tags.join(' + ')}` : '<br>50% Dupe / Break'}`;
       wrap.appendChild(meta);
-      wrap.addEventListener('mouseenter', () => showTileTooltip(t, wrap));
+      wrap.addEventListener('mouseenter', () => { if (typeof MobilePlatform === 'undefined' || !MobilePlatform.isTouchInput()) showTileTooltip(t, wrap); });
       wrap.addEventListener('mouseleave', hideCoinTooltip);
+      if (typeof MobilePlatform !== 'undefined') MobilePlatform.bindDraftTileLongPress(wrap, t);
       wrap.onclick = () => selectCloneOrShatterTile(t.uid);
       row.appendChild(wrap);
     }

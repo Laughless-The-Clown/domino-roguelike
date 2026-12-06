@@ -857,6 +857,7 @@
   }
 
   .pack-reveal { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; }
+  .mint-draft-grid { display: grid; grid-template-columns: repeat(3, minmax(240px, 300px)); gap: 24px; }
   .pick-tiles { display: flex; gap: 18px; justify-content: center; flex-wrap: wrap; padding: 12px; }
   .draft-tile-wrap {
     position: relative; isolation: isolate;

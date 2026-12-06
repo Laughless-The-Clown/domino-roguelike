@@ -403,9 +403,16 @@ function resizeCanvas() {
 window.addEventListener('resize', resizeCanvas);
 
 function centerCamera() {
-  camera.x = canvas.width / 2;
-  camera.y = canvas.height / 2;
-  camera.zoom = 1;
+  if (typeof MobilePlatform !== 'undefined' && MobilePlatform.getBoardCameraPreset) {
+    const preset = MobilePlatform.getBoardCameraPreset();
+    camera.x = preset.cx;
+    camera.y = preset.cy;
+    camera.zoom = preset.zoom;
+  } else {
+    camera.x = canvas.width / 2;
+    camera.y = canvas.height / 2;
+    camera.zoom = 1;
+  }
   drawBoard();
 }
 

@@ -337,8 +337,9 @@ function renderTileCollection() {
     `;
     cell.appendChild(meta);
 
-    cell.addEventListener('mouseenter', () => showTileTooltip(tile, cell));
-    cell.addEventListener('mouseleave', hideCoinTooltip);
+    cell.addEventListener('mouseenter', () => { if (typeof MobilePlatform === 'undefined' || !MobilePlatform.isTouchInput()) showTileTooltip(tile, cell); });
+    cell.addEventListener('mouseleave', () => { if (typeof MobilePlatform === 'undefined' || !MobilePlatform.isTouchInput()) hideCoinTooltip(); });
+    if (typeof MobilePlatform !== 'undefined') MobilePlatform.bindCollectionTileTouch(cell, tile);
     gridEl.appendChild(cell);
   }
 }

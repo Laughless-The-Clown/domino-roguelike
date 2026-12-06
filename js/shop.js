@@ -158,8 +158,9 @@ function renderShop() {
       meta.className = 'draft-meta';
       meta.textContent = formatTileFace(t);
       wrap.appendChild(meta);
-      wrap.addEventListener('mouseenter', () => showTileTooltip(t, wrap));
+      wrap.addEventListener('mouseenter', () => { if (typeof MobilePlatform === 'undefined' || !MobilePlatform.isTouchInput()) showTileTooltip(t, wrap); });
       wrap.addEventListener('mouseleave', hideCoinTooltip);
+      if (typeof MobilePlatform !== 'undefined') MobilePlatform.bindDraftTileLongPress(wrap, t);
       wrap.onclick = () => {
         hideCoinTooltip();
         const real = state.masterBag.find(m => m.uid === t.uid);
@@ -196,8 +197,9 @@ function renderShop() {
       meta.className = 'draft-meta';
       meta.textContent = `Shatter ${formatTileFace(t)}`;
       wrap.appendChild(meta);
-      wrap.addEventListener('mouseenter', () => showTileTooltip(t, wrap));
+      wrap.addEventListener('mouseenter', () => { if (typeof MobilePlatform === 'undefined' || !MobilePlatform.isTouchInput()) showTileTooltip(t, wrap); });
       wrap.addEventListener('mouseleave', hideCoinTooltip);
+      if (typeof MobilePlatform !== 'undefined') MobilePlatform.bindDraftTileLongPress(wrap, t);
       wrap.onclick = () => {
         hideCoinTooltip();
         state.masterBag = state.masterBag.filter(m => m.uid !== t.uid);
@@ -235,8 +237,9 @@ function renderShop() {
       if (t.pipType && t.pipType !== 'none') labels.push(`${t.pipType} pips`);
       meta.innerHTML = `<strong>${t.pipA}-${t.pipB}</strong><br>${labels.length ? labels.join(' + ') : highNote}`;
       wrap.appendChild(meta);
-      wrap.addEventListener('mouseenter', () => showTileTooltip(t, wrap));
+      wrap.addEventListener('mouseenter', () => { if (typeof MobilePlatform === 'undefined' || !MobilePlatform.isTouchInput()) showTileTooltip(t, wrap); });
       wrap.addEventListener('mouseleave', hideCoinTooltip);
+      if (typeof MobilePlatform !== 'undefined') MobilePlatform.bindDraftTileLongPress(wrap, t);
       wrap.onclick = () => {
         hideCoinTooltip();
         state.masterBag.push(t);
@@ -261,7 +264,7 @@ function renderShop() {
         </div>
       </div>
       <div class="pack-reveal">
-        <div style="display:grid;grid-template-columns:repeat(3, minmax(240px, 300px));gap:24px;">
+        <div class="mint-draft-grid">
           ${view.options.map((c, idx) => `
             <div class="shop-coin-pedestal">
               <div class="big-shop-coin-wrap">
@@ -545,8 +548,9 @@ window.openMasterForgeScreen = () => {
       if (t.pipType && t.pipType !== 'none') tags.push(`${t.pipType} pips`);
       meta.innerHTML = `<strong>${formatTileFace(t)}</strong>${tags.length ? `<br>${tags.join(' + ')}` : ''}`;
       wrap.appendChild(meta);
-      wrap.addEventListener('mouseenter', () => showTileTooltip(t, wrap));
+      wrap.addEventListener('mouseenter', () => { if (typeof MobilePlatform === 'undefined' || !MobilePlatform.isTouchInput()) showTileTooltip(t, wrap); });
       wrap.addEventListener('mouseleave', hideCoinTooltip);
+      if (typeof MobilePlatform !== 'undefined') MobilePlatform.bindDraftTileLongPress(wrap, t);
       wrap.onclick = () => {
         hideCoinTooltip();
         const real = state.masterBag.find(m => m.uid === t.uid);

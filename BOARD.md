@@ -10,12 +10,12 @@
   - **Loop:** 3-turn rounds, guaranteed playable opening hand, 2-per-round no-reshuffle Discards, Boss Blinds on Round 3, and a 3-shelf Shop with 24 Coins (balanced Heads/Tails), 8 Coin Modifiers (including Tails-favoring & Polarized), 6 Tile Enhancements, Tile/Quarry/Mint Grab Bags, The Chisel, No-Duplicate Coin filtering, and Ante Vouchers (including Double Mint).
 - **Key Files (All Modular & `< 32 KB` for `gemini-mirror`):**
   - `index.html` — Clean HTML shell (4.5 KB)
-  - `css/base.css`, `css/shop.css` — Frutiger Metro HUD, 3D Coins, and Boutique Shop styles
+  - `css/base.css`, `css/shop.css`, `css/map.css`, `css/collection.css`, `css/mobile.css` — Frutiger Metro HUD, 3D Coins, Boutique Shop, Metro Web Map, Collection, and isolated responsive Mobile/Touch layer
   - `js/data.js` — Async `game_data.json` loader + 3D Coin glyph & trigger formatter
   - `js/state.js` — Model A 2x integer grid, `isBent` tracking, placement, bag/hand state
   - `js/scoring.js` — Ring-by-Ring BFS wave, all 24 Coins, 8 Modifiers, `Tails-Up Mark` loop guard
   - `js/shop.js` — No-Duplicate Coin filtering, `Double Mint` cap, Frutiger Boutique Shop
-  - `js/hud.js`, `js/canvas.js`, `js/audio.js`, `js/main.js` — 3D Coins, HUD, 60fps Frutiger Canvas + Collage, Web Audio, Bootstrap
+  - `js/hud.js`, `js/canvas.js`, `js/audio.js`, `js/mobile.js`, `js/main.js` — 3D Coins, HUD, 60fps Frutiger Canvas + Collage, Web Audio, Modular Touch/Fullscreen/Viewport Engine, Bootstrap
   - `game_data.json` — Canonical data schema (24 Coins, 8 Modifiers, 6 Enhancements, 8 Bosses, 5 Decks, 6 Vouchers, Shop Rules)
   - `docs/GDD.md` — Master Game Design Document (v1.1, Model A locked)
   - `BOARD.md` — Shared Gemini ↔ Antigravity handoff board
@@ -30,7 +30,8 @@
 | 24-Coin Expansion, Tails Modifiers & No-Duplicate Rules (`game_data.json` + `GDD.md`) | Gemini | `[DONE]` | Merged from `gemini/coin-expansion-and-no-dupes` into `main` |
 | Wire `index.html` to `game_data.json` + Split Monolith for `gemini-mirror` | Antigravity | `[DONE]` | Split into 11 modular CSS/JS files (all ≤ 31 KB), bound runtime to `game_data.json`, wired all 24 Coins + 8 Modifiers + No-Duplicate Shop + `Double Mint`, verified live with 0 console errors |
 | Per-Sector Stamp Card & 50/50 Shop Gambles | Antigravity | `[DONE]` | [Antigravity \| 2026-12-06] Replaced Balatro-style Vouchers with a 6-stamp per-sector Stamp Card (`js/gamble.js`), 10 node-refreshing 50/50 shop gambles ($6–$10 money sink incl. Double or Nothing 10/50/100%, Wild Pip Roulette w/ Back Out replacing `wild_pip` kit, Clone or Shatter, Anchor Shift base tile, etc.), and Stamp Vault (+1 free stamp) Loop Treasures |
-| Starter Decks & Mobile Touch Controls | Unassigned | `[OPEN]` | Next gameplay milestone after `game_data.json` wiring is live |
+| Mobile Touch Controls, Dynamic Phone UI & Fullscreen Mode | Antigravity | `[DONE]` | [Antigravity \| 2026-12-06] Isolated single-codebase mobile layer (`js/mobile.js` + `css/mobile.css`): 1-finger pan, 2-finger pinch-zoom, tap-to-preview socket with floating Bend/Place/Cancel bar, tap-to-inspect coins with shop Left/Right reorder & Sell, responsive portrait & landscape phone layouts (desktop untouched), safe-area/`100dvh` support, mobile Web Audio unlock, and Fullscreen Mode option in Settings |
+| Starter Decks | Unassigned | `[OPEN]` | Next gameplay milestone |
 
 ---
 

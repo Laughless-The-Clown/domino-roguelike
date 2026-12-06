@@ -31,6 +31,16 @@ const AudioFX = (() => {
 
   function init() {
     if (!ctx) ctx = new (window.AudioContext || window.webkitAudioContext)();
+    if (ctx && ctx.state === 'suspended') {
+      ctx.resume().catch(() => {});
+    }
+  }
+
+  function unlock() {
+    try {
+      init();
+      if (ctx && ctx.state === 'suspended') ctx.resume().catch(() => {});
+    } catch {}
   }
 
   function tone(freq, dur, type = 'sine', vol = 0.12, delaySec = 0) {
@@ -53,6 +63,7 @@ const AudioFX = (() => {
   }
 
   return {
+    unlock,
     clack(step = 0) {
       tone(200 + step * 28, 0.06, 'triangle', 0.16);
       tone(520 + step * 45, 0.05, 'sine', 0.08, 0.015);
