@@ -96,6 +96,8 @@ function renderCoins(flippingId = null) {
   renderCoinsToContainer(document.getElementById('coin-tray'), flippingId, false);
   const shopTray = document.getElementById('shop-coin-tray');
   if (shopTray) renderCoinsToContainer(shopTray, null, true);
+  const mapTray = document.getElementById('map-coin-tray');
+  if (mapTray) renderCoinsToContainer(mapTray, null, false);
 }
 
 window.sellCoin = (idx) => {
@@ -180,8 +182,9 @@ function renderHand() {
 
 function updateScoreUI() {
   syncTheme();
-  document.getElementById('lbl-blind').textContent = `Ante ${state.ante} · ${['Small','Big','Boss'][state.blindIndex]} Blind`;
-  document.getElementById('lbl-turn').textContent = `Turn ${state.turn}/3`;
+  const nodeLabel = state.activeNode ? `S${state.sector} · ${state.activeNode.name}` : `Sector ${state.sector}`;
+  document.getElementById('lbl-blind').textContent = nodeLabel;
+  document.getElementById('lbl-turn').textContent = `Turn ${state.turn}/${state.maxTurns || 3}`;
 
   const pipsEl = document.getElementById('eq-pips');
   const multEl = document.getElementById('eq-mult');
@@ -244,9 +247,15 @@ function updateScoreUI() {
   document.getElementById('lbl-bag').textContent = state.bag.length;
 
   const bb = document.getElementById('boss-banner');
-  if (state.activeBoss) {
+  const notes = [];
+  if (state.activeBoss) notes.push(`<strong>♛ ${state.activeBoss.name}:</strong> ${state.activeBoss.desc}`);
+  if (state.activeAnomaly) notes.push(`<strong>✦ ${state.activeAnomaly.name}:</strong> ${state.activeAnomaly.desc}`);
+  if (state.curses && state.curses.length > 0) {
+    notes.push(`<strong>☠ Curses:</strong> ${state.curses.map(c => c.short).join(', ')}`);
+  }
+  if (notes.length > 0) {
     bb.style.display = 'block';
-    bb.innerHTML = `<strong>${state.activeBoss.name}:</strong> ${state.activeBoss.desc}`;
+    bb.innerHTML = notes.join('<br>');
   } else bb.style.display = 'none';
 }
 

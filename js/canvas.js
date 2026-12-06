@@ -26,7 +26,7 @@ const THEME_PALETTES = {
 };
 
 function getActiveThemeKey() {
-  if (state.shop) return 'shop';
+  if (document.body.classList.contains('in-shop')) return 'shop';
   return ['small', 'big', 'boss'][state.blindIndex || 0] || 'small';
 }
 

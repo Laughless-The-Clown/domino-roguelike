@@ -101,9 +101,14 @@ function startNewRun() {
   const starterB = COIN_POOL.find(c => c.id === 'split_pip_shilling') || COIN_POOL[1];
 
   state = {
+    sector: 1,
     ante: 1,
     blindIndex: 0,
+    nodesCleared: 0,
+    activeNode: null,
     activeBoss: null,
+    activeAnomaly: null,
+    curses: [],
     money: econ.startingMoney ?? 4,
     speed: 1,
     maxCoinSlots: econ.maxCoinSlots ?? 5,
@@ -116,10 +121,16 @@ function startNewRun() {
     masterBag: createDeck(),
     coins: [cloneCoin(starterA), cloneCoin(starterB)],
     shop: null,
-    pendingModifier: null
+    shopFresh: false,
+    pendingModifier: null,
+    lastPayout: null,
+    map: null
   };
   rollAnteVoucher();
-  startBlind();
+  state.map = generateSectorMap(1);
+  refreshShopStock();
+  // Start with a normal opening match at the Center Origin Node!
+  startNodeEncounter(state.map.nodes[0]);
 }
 
 function rollAnteVoucher() {
@@ -132,24 +143,29 @@ function getTargetScore(ante, blindIdx) {
   return blindIdx === 0 ? row.small : blindIdx === 1 ? row.big : row.boss;
 }
 
-function startBlind() {
-  state.activeBoss = state.blindIndex === 2 ? BOSS_BLINDS[Math.floor(Math.random() * BOSS_BLINDS.length)] : null;
-  state.targetScore = getTargetScore(state.ante, state.blindIndex);
+function startNodeEncounter(node) {
+  state.activeNode = node;
+  state.ante = state.sector;
+  state.blindIndex = (node.type === 'boss' || node.type === 'curse') ? 2 : (node.type === 'surge' || node.type === 'anomaly') ? 1 : 0;
+  state.activeBoss = node.boss || null;
+  state.activeAnomaly = node.anomaly || null;
+  state.targetScore = computeNodeTarget(state.sector, state.nodesCleared || 0, node.targetMult || 1.0);
   state.turn = 1;
-  state.maxPlacements = state.activeBoss?.id === 'anchor' ? 3 : 5;
+  state.maxTurns = node.anomaly?.id === 'short_fuse' ? 2 : 3;
+  const baseMaxPlace = state.activeBoss?.id === 'anchor' ? 3 : 5;
+  state.maxPlacements = getEffectivePlacements(baseMaxPlace);
   state.placementsLeft = state.maxPlacements;
   state.placementsThisTurn = 0;
-  state.discardsLeft = state.maxDiscards;
+  state.discardsLeft = getEffectiveDiscards();
   state.discardMode = false;
   state.selectedDiscardUids = [];
   state.roundScore = 0;
   state.livePips = 0;
-  state.liveMult = 100;
+  state.liveMult = node.anomaly?.id === 'short_fuse' ? 175 : 100;
   state.boardNodes = [];
   state.subGrid = new Map();
   state.openSockets = [];
   state.selectedHandUid = null;
-  state.shop = null;
   state.pendingModifier = null;
 
   const pool = state.masterBag.map(t => ({ ...t }));
@@ -176,20 +192,26 @@ function startBlind() {
     { parentId: 0, x:  0, y:  3, dir: 3, reqPip: 3 }
   ];
 
-  drawToHand(state.handSize);
+  drawToHand(getEffectiveHandSize());
   ensureOpeningHandPlayable();
 
   document.getElementById('overlay').classList.remove('show');
-  document.body.classList.remove('in-shop', 'wave-active');
+  document.body.classList.remove('in-shop', 'in-map', 'wave-active', 'victory-ready');
+  hideVictoryDock();
   animState.collage = [];
   hideCoinTooltip();
   clearLog();
-  addLog(`Started Ante ${state.ante} ${['Small', 'Big', 'Boss'][state.blindIndex]} Blind (Target: ${state.targetScore.toLocaleString()})`);
+  addLog(`Entered ${node.name} (Target: ${state.targetScore.toLocaleString()})`);
   if (state.activeBoss) addLog(`Boss Debuff: ${state.activeBoss.name} — ${state.activeBoss.desc}`);
+  if (state.activeAnomaly) addLog(`Anomaly: ${state.activeAnomaly.name} — ${state.activeAnomaly.desc}`);
 
   autoSelectPlayable();
   centerCamera();
   renderAll();
+}
+
+function startBlind() {
+  if (state.map && state.map.nodes[0]) startNodeEncounter(state.map.nodes[0]);
 }
 
 function drawToHand(targetSize) {

@@ -71,7 +71,7 @@ document.getElementById('btn-confirm-discard').onclick = () => {
     if (idx >= 0) state.discardPile.push(state.hand.splice(idx, 1)[0]);
   }
   state.discardsLeft--;
-  drawToHand(state.handSize);
+  drawToHand(getEffectiveHandSize());
   state.discardMode = false;
   state.selectedDiscardUids = [];
   addLog(`Discarded ${count} tile(s) (no reshuffle). Bag left: ${state.bag.length}`);
@@ -91,6 +91,7 @@ function clearLog() { document.getElementById('log').innerHTML = ''; }
 (async function boot() {
   try {
     await loadGameData();
+    bindMapInputs();
     resizeCanvas();
     startNewRun();
     animLoop();

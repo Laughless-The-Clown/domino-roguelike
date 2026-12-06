@@ -37,28 +37,33 @@ function pickEligibleCoins(count, excludeIds = new Set()) {
   return picked;
 }
 
-function openShop() {
-  const blindPay = [3, 4, 5][state.blindIndex];
-  const unusedTurns = Math.max(0, 3 - state.turn);
-  const earlyPay = unusedTurns * 2;
-  const interest = Math.min(state.interestCap, Math.floor(state.money / 5));
-  const totalPay = blindPay + earlyPay + interest;
-  state.money += totalPay;
-
+function refreshShopStock() {
   state.shop = {
-    payout: { blindPay, earlyPay, interest, totalPay },
-    rerollCost: state.rerollBaseCost,
+    payout: state.lastPayout || { clearPay: 0, earlyPay: 0, interest: 0, totalPay: 0 },
+    rerollCost: getEffectiveRerollBase(),
     chiselUsed: false,
     activeModalView: null
   };
   rollMainStock();
   rollGrabBags();
+}
+
+window.openShopFromMap = () => {
+  if (!state.shop) refreshShopStock();
+  state.shop.activeModalView = null;
+  state.shopFresh = false;
+  closeMapScreen();
+  hideVictoryDock();
+  hideCoinTooltip();
   document.getElementById('overlay').classList.add('show');
   document.body.classList.add('in-shop');
-  hideCoinTooltip();
   renderShop();
   renderCoins();
   updateScoreUI();
+};
+
+function openShop() {
+  window.openShopFromMap();
 }
 
 function rollMainStock() {
@@ -244,22 +249,25 @@ function renderShop() {
   const v = state.anteVoucher;
   const mod = state.shop.mod;
   const enh = state.shop.enh;
+  const lp = state.lastPayout;
+  const backBtnHtml = state.map?.bossCleared
+    ? `<button class="primary" style="padding:11px 22px;font-size:14px;" onclick="enterNextSector()">★ Sector ${state.sector + 1} (NG+) →</button>`
+    : `<button class="primary" style="padding:11px 22px;font-size:14px;" onclick="openMapScreen()">← Metro Web</button>`;
   modal.innerHTML = `
     <div class="shop-top-header">
       <div class="shop-title-wrap">
-        <div class="shop-title">★ FRUTIGER BOUTIQUE · ANTE ${state.ante} ★</div>
+        <div class="shop-title">★ FRUTIGER BOUTIQUE · SECTOR ${state.sector} ★</div>
         <div class="shop-payout-chips">
-          <span class="pay-chip">Clear +$${p.blindPay}</span>
-          <span class="pay-chip">Early +$${p.earlyPay}</span>
-          <span class="pay-chip">Int +$${p.interest}</span>
-          <span class="pay-chip total">EARNED +$${p.totalPay}</span>
+          ${lp ? `<span class="pay-chip total">LAST CLEAR +$${lp.totalPay}</span>` : ''}
           <span class="pay-chip">BAG: ${state.masterBag.length}</span>
+          <span class="pay-chip">HAND: ${getEffectiveHandSize()} · DISC: ${getEffectiveDiscards()}</span>
+          ${state.curses.length > 0 ? `<span class="pay-chip" style="border-color:#ff245b;color:#ff8aa6;">☠ ${state.curses.length} CURSE${state.curses.length > 1 ? 'S' : ''}</span>` : ''}
         </div>
       </div>
       <div id="shop-coin-tray" class="coin-rail"></div>
       <div class="shop-right-bar">
         <div class="bank-pill">$${state.money}</div>
-        <button class="primary" style="padding:11px 22px;font-size:14px;" onclick="advanceBlind()">Next Blind →</button>
+        ${backBtnHtml}
       </div>
     </div>
 

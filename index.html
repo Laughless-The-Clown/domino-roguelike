@@ -3,9 +3,10 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>Domino Roguelike — Frutiger Metro Edition (v1.3)</title>
+<title>Domino Roguelike — Frutiger Metro Edition (v1.4)</title>
 <link rel="stylesheet" href="css/base.css" />
 <link rel="stylesheet" href="css/shop.css" />
+<link rel="stylesheet" href="css/map.css" />
 </head>
 <body data-theme="small">
 
@@ -96,6 +97,39 @@
       <button id="btn-confirm-discard" class="danger" style="display:none;padding:10px 12px;">Confirm (0/3)</button>
     </div>
   </div>
+
+  <!-- Non-Blocking Victory Dock (Admire your board as long as you want!) -->
+  <div id="victory-dock" class="hud-interactive">
+    <div style="font-size:15px;font-weight:900;color:#c6ff00;letter-spacing:0.04em;">★ NODE CLEARED! ★</div>
+    <button class="primary ready-pulse" style="padding:12px 22px;font-size:14px;" onclick="openPayoutScreen()">COLLECT PAYOUT →</button>
+  </div>
+</div>
+
+<!-- FRUTIGER METRO RUN WEB (STELLARIS-STYLE STAR/TRANSIT MAP) -->
+<div id="map-screen">
+  <canvas id="map-canvas"></canvas>
+  <div id="map-top-bar">
+    <div class="map-title-col">
+      <div id="map-sector-title" class="map-sector-title">★ SECTOR 1 · METRO WEB ★</div>
+      <div id="map-stats-row" class="map-stats-row"></div>
+    </div>
+    <div id="map-coin-tray" class="coin-rail"></div>
+    <div class="map-right-actions">
+      <div id="map-bank-pill" class="bank-pill">$4</div>
+      <button id="btn-map-shop" onclick="openShopFromMap()">★ SHOP<span class="shop-new-badge">NEW!</span></button>
+      <button class="danger" onclick="startNewRun()">New Run</button>
+    </div>
+  </div>
+
+  <div id="node-briefing"></div>
+
+  <div id="map-legend">
+    <span><i class="leg-dot" style="background:#67d8ff;"></i>Standard</span>
+    <span><i class="leg-dot" style="background:#b8ff1a;"></i>Surge</span>
+    <span><i class="leg-dot" style="background:#c078ff;"></i>Twist</span>
+    <span><i class="leg-dot" style="background:#ff245b;"></i>Curse</span>
+    <span><i class="leg-dot" style="background:#ffd400;"></i>Boss / Loop Vault</span>
+  </div>
 </div>
 
 <!-- GIANT KINETIC EVENT BANNER -->
@@ -114,6 +148,7 @@
 <script src="js/state.js"></script>
 <script src="js/scoring.js"></script>
 <script src="js/shop.js"></script>
+<script src="js/map.js"></script>
 <script src="js/hud.js"></script>
 <script src="js/canvas.js"></script>
 <script src="js/main.js"></script>

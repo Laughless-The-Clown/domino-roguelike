@@ -9,11 +9,11 @@ async function fireWave() {
   state.discardMode = false;
   state.selectedDiscardUids = [];
   state.livePips = 0;
-  state.liveMult = 100;
+  state.liveMult = state.activeAnomaly?.id === 'short_fuse' ? 175 : 100;
   animState.comboCount = 0;
   animState.comboHeat = 0;
   animState.prevPips = 0;
-  animState.prevMult = 100;
+  animState.prevMult = state.liveMult;
   // Turn previous wave's collage shapes into solid black silhouettes behind the new wave!
   for (const s of animState.collage) {
     s.silhouetted = true;
@@ -64,16 +64,17 @@ async function fireWave() {
       await scoreTile(node, coinsUsedThisTurn);
 
       if (node.isDouble && state.activeBoss?.id !== 'monolith') {
-        state.liveMult += 200;
+        const dblAdd = state.activeAnomaly?.id === 'heavy_gravity' ? 400 : 200;
+        state.liveMult += dblAdd;
         animState.comboCount++;
         node.hitAnim = 1.0;
         const dcx = (node.cells[0].x + node.cells[1].x) / 2;
         const dcy = (node.cells[0].y + node.cells[1].y) / 2;
         spawnEffectStamp('double_cross', dcx, dcy, { color: '#ffd400', life: 32 });
         spawnBeamToElement(node, '#eq-mult', '#ffd400', 'comet');
-        spawnPopup(node, '+2 MULT!', '#ffd400');
+        spawnPopup(node, `+${dblAdd / 100} MULT!`, '#ffd400');
         spawnVectorBurst(dcx, dcy, '#ffd400', 12, false);
-        spawnCollageShape('nested_star', node, { score: Math.max(24, state.livePips * 2) });
+        spawnCollageShape('nested_star', node, { score: Math.max(24, state.livePips * (dblAdd / 100)) });
         triggerShake(6);
         updateScoreUI();
       }
@@ -190,7 +191,7 @@ async function fireWave() {
     forgeGrowthTriggers
   });
 
-  if (state.turn === 3) {
+  if (state.turn === (state.maxTurns || 3)) {
     await triggerCoinsForEvent('TURN_3', base0, maxRing, coinsUsedThisTurn);
   }
 
@@ -203,7 +204,7 @@ async function fireWave() {
   if (crushed) spawnVictoryConfetti();
   showBanner(
     crushed
-      ? `★ BLIND CRUSHED! +${turnScore.toLocaleString()} ★`
+      ? `★ NODE CLEARED! +${turnScore.toLocaleString()} ★`
       : `TURN ${state.turn} SCORE: +${turnScore.toLocaleString()}!`,
     crushed
       ? 'linear-gradient(90deg, #ffd400, #b8ff1a, #00e5ff)'
@@ -213,21 +214,21 @@ async function fireWave() {
   addLog(`Turn ${state.turn} Score: ${state.livePips} × ${(state.liveMult / 100).toFixed(2)} = ${turnScore.toLocaleString()}`);
   animState.activeRing = -1;
   renderAll();
-  await new Promise(r => setTimeout(r, (crushed ? 780 : 520) / state.speed));
+  await new Promise(r => setTimeout(r, (crushed ? 650 : 520) / state.speed));
   animState.running = false;
   document.body.classList.remove('wave-active');
 
   if (state.roundScore >= state.targetScore) {
     handleEndOfRoundShatters();
-    openShop();
-  } else if (state.turn >= 3) {
+    resolveNodeVictory();
+  } else if (state.turn >= (state.maxTurns || 3)) {
     handleEndOfRoundShatters();
     openGameOver();
   } else {
     state.turn++;
     state.placementsLeft = state.maxPlacements;
     state.placementsThisTurn = 0;
-    drawToHand(state.handSize);
+    drawToHand(getEffectiveHandSize());
     autoSelectPlayable();
     renderAll();
   }
@@ -419,7 +420,13 @@ async function flipCoin(coinIdx, node, usedSet, opts = {}) {
     triggerT = leftFace === 'H' || leftFace === 'B';
     coin.lastFace = triggerH ? 'H' : 'T';
   } else {
-    const isHeads = forceTails ? false : (Math.random() < coin.headsChance);
+    let chance = coin.headsChance;
+    // Global Node Anomaly odds (Tails Tide = 75% Tails, Heads Rush = 75% Heads) unless 100% locked!
+    if (coin.modifier !== 'double_headed' && coin.modifier !== 'double_tailed') {
+      if (state.activeAnomaly?.id === 'tails_tide') chance = 0.25;
+      else if (state.activeAnomaly?.id === 'heads_rush') chance = 0.75;
+    }
+    const isHeads = forceTails ? false : (Math.random() < chance);
     triggerH = isHeads; triggerT = !isHeads;
     coin.lastFace = isHeads ? 'H' : 'T';
   }
