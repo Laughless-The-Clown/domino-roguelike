@@ -1,0 +1,323 @@
+/* =========================================================
+     FULL-SCREEN FRUTIGER METRO BOUTIQUE SHOP (DYNAMIC, NO BOXES!)
+     ========================================================= */
+  #overlay {
+    position: fixed; inset: 0; width: 100vw; height: 100vh;
+    background: linear-gradient(155deg, var(--bg-1, #1b0a28) 0%, var(--bg-2, #070b14) 100%);
+    display: none; flex-direction: column; z-index: 40;
+    padding: 14px 22px 18px; overflow: hidden;
+  }
+  #overlay.show { display: flex; animation: shopReveal 0.34s cubic-bezier(0.22, 1.25, 0.36, 1); }
+  /* Animated Rotating Frutiger Metro Sunburst Backdrop (inherits previous non-boss node's color!) */
+  #overlay::before {
+    content: ''; position: absolute; left: 50%; top: 50%;
+    width: 170vmax; height: 170vmax;
+    transform: translate(-50%, -50%);
+    background: repeating-conic-gradient(
+      from 0deg,
+      var(--ray-col, rgba(0, 180, 255, 0.10)) 0deg 11.25deg,
+      transparent 11.25deg 22.5deg
+    );
+    animation: shopSunSpin 48s linear infinite;
+    pointer-events: none; z-index: 0;
+  }
+  #overlay::after {
+    content: ''; position: absolute; inset: 0;
+    background:
+      radial-gradient(circle, color-mix(in srgb, var(--accent) 16%, transparent) 1.8px, transparent 2px) 0 0 / 18px 18px,
+      radial-gradient(circle at 95% 8%, color-mix(in srgb, var(--accent) 34%, transparent) 0 88px, transparent 89px),
+      radial-gradient(circle at 95% 8%, transparent 0 102px, color-mix(in srgb, var(--accent-3) 26%, transparent) 102px 118px, transparent 119px),
+      radial-gradient(circle at 5% 94%, color-mix(in srgb, var(--accent-3) 28%, transparent) 0 78px, transparent 79px),
+      radial-gradient(circle at 5% 94%, transparent 0 92px, color-mix(in srgb, var(--accent) 26%, transparent) 92px 106px, transparent 107px);
+    pointer-events: none; z-index: 0;
+  }
+  @keyframes shopSunSpin {
+    from { transform: translate(-50%, -50%) rotate(0deg); }
+    to   { transform: translate(-50%, -50%) rotate(360deg); }
+  }
+  @keyframes shopReveal {
+    0%   { opacity: 0; transform: scale(0.95); }
+    100% { opacity: 1; transform: scale(1); }
+  }
+
+  .shop-modal {
+    position: relative; z-index: 2;
+    width: 100%; max-width: 1320px; height: 100%; margin: 0 auto;
+    display: flex; flex-direction: column; gap: 14px;
+  }
+
+  /* Sleek Top Header Bar with Integrated 3D Coins & Payout Chips */
+  .shop-top-header {
+    display: flex; justify-content: space-between; align-items: center; gap: 14px;
+    background: rgba(9, 13, 24, 0.88);
+    border: 3px solid #080b12; outline: 2.5px solid #ff3ca6;
+    border-radius: 18px; padding: 8px 16px;
+    box-shadow: 6px 6px 0 #05070c;
+    flex-shrink: 0;
+  }
+  .shop-title-wrap { display: flex; flex-direction: column; gap: 4px; }
+  .shop-title {
+    font-size: 22px; font-weight: 900; letter-spacing: 0.02em; line-height: 1;
+    background: linear-gradient(90deg, #ff5ab8 0%, #00e5ff 55%, #c6ff00 100%);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  }
+  .shop-payout-chips {
+    display: flex; gap: 6px; flex-wrap: wrap; align-items: center;
+  }
+  .pay-chip {
+    font-size: 10.5px; font-weight: 900; padding: 2px 7px; border-radius: 6px;
+    background: #141e33; border: 1.5px solid #080b12; color: #c7dcf2;
+  }
+  .pay-chip.total { background: #c6ff00; color: #080b12; transform: skewX(-6deg); }
+  .shop-right-bar { display: flex; align-items: center; gap: 10px; }
+  .bank-pill {
+    background: linear-gradient(180deg, #ffe24a 0%, #efa800 100%);
+    border: 2.5px solid #080b12; color: #0b0900;
+    padding: 6px 16px; border-radius: 999px;
+    font-size: 18px; font-weight: 900;
+    transform: skewX(-8deg); box-shadow: 3px 3px 0 #05070c;
+  }
+
+  /* Open Boutique Display Stage */
+  .shop-stage {
+    flex: 1; min-height: 0;
+    display: flex; flex-direction: column; justify-content: space-evenly; gap: 14px;
+  }
+
+  /* UPPER COUNTER: Oversized 3D Coins + Foil Coin Mod + Domino Kit */
+  .shop-counter-top {
+    display: grid; grid-template-columns: 1fr 1fr 1.05fr 1.05fr; gap: 18px;
+    align-items: center; padding: 6px 8px;
+  }
+
+  /* 1. Oversized Physical 3D Coin Pedestal */
+  .shop-coin-pedestal {
+    display: flex; flex-direction: column; align-items: center; gap: 8px;
+    position: relative; padding: 10px 12px 12px;
+    border-radius: 22px;
+    background: radial-gradient(circle at 50% 34%, rgba(255,255,255,0.10) 0%, rgba(11,17,30,0.72) 68%, rgba(8,11,18,0.88) 100%);
+    border: 2.5px solid rgba(255,255,255,0.16);
+    box-shadow: 0 12px 28px rgba(0,0,0,0.45);
+    transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1), border-color 0.2s, box-shadow 0.2s;
+  }
+  .shop-coin-pedestal:hover:not(.is-sold) {
+    transform: translateY(-8px) scale(1.04);
+    border-color: var(--gold);
+    box-shadow: 0 18px 34px rgba(0,0,0,0.55), 0 0 28px rgba(255,212,0,0.35);
+  }
+  .shop-coin-pedestal.is-sold { opacity: 0.35; filter: grayscale(0.8); pointer-events: none; }
+
+  .big-shop-coin {
+    width: 96px; height: 96px; border-radius: 50%;
+    position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    border: 3.5px solid #080b12;
+    background: var(--coin-face, #e59a1a);
+    box-shadow:
+      0 8px 0 #05070c,
+      inset 0 0 0 9px var(--coin-rim, #ffd147),
+      inset 0 0 0 12px var(--coin-edge, #a16207);
+    color: var(--coin-rim, #ffd147);
+    animation: coinFloatBob 3.2s ease-in-out infinite;
+    overflow: hidden;
+  }
+  .big-shop-coin .glyph {
+    font-size: 40px; font-weight: 900; line-height: 1; z-index: 2;
+    color: var(--coin-rim, #ffd147);
+    text-shadow: 0 3px 0 var(--coin-edge, #a16207);
+  }
+  .big-shop-coin .rar {
+    font-size: 8px; font-weight: 900; letter-spacing: 0.1em; text-transform: uppercase; z-index: 2;
+    color: var(--coin-rim, #ffd147);
+    text-shadow: 0 1.5px 0 var(--coin-edge, #a16207);
+    opacity: 0.92; margin-top: 2px;
+  }
+  @keyframes coinFloatBob {
+    0%, 100% { transform: translateY(0) rotateZ(-2deg); }
+    50%      { transform: translateY(-7px) rotateZ(2.5deg); }
+  }
+
+  .pedestal-name { font-size: 16px; font-weight: 900; color: #fff; text-align: center; text-shadow: 2px 2px 0 #05070c; }
+  .pedestal-trig { font-size: 11.5px; font-weight: 800; color: #00e5ff; text-transform: uppercase; letter-spacing: 0.04em; }
+  .pedestal-fx   { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; }
+  .fx-pill {
+    font-size: 11.5px; font-weight: 900; padding: 3px 8px; border-radius: 7px;
+    border: 2px solid #080b12; box-shadow: 2px 2px 0 #05070c;
+  }
+  .fx-pill.h { background: #ff245b; color: #fff; }
+  .fx-pill.t { background: #00d0ff; color: #06131c; }
+
+  /* Price Sticker Tag */
+  .price-sticker {
+    position: absolute; top: -10px; right: -8px;
+    background: linear-gradient(180deg, #ffe24a 0%, #efa800 100%);
+    color: #080b12; border: 2.5px solid #080b12; border-radius: 10px;
+    padding: 4px 11px; font-size: 15px; font-weight: 900;
+    transform: rotate(7deg); box-shadow: 3px 3px 0 #05070c;
+    z-index: 5;
+  }
+
+  /* 2. Tilted Foil Coin-Mod Capsule & Physical Domino Kit Showcase */
+  .shop-capsule {
+    position: relative;
+    border-radius: 20px; padding: 16px 16px 14px;
+    border: 3px solid #080b12;
+    box-shadow: 6px 6px 0 #05070c, 0 14px 28px rgba(0,0,0,0.45);
+    display: flex; flex-direction: column; align-items: center; text-align: center; gap: 10px;
+    transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.2s;
+  }
+  .shop-capsule.mod-cap {
+    background:
+      repeating-linear-gradient(-45deg, rgba(255,255,255,0.06) 0 10px, transparent 10px 20px),
+      linear-gradient(145deg, #3c1361 0%, #1d0c38 100%);
+    outline: 2.5px solid #c77dff;
+    transform: rotate(-1.5deg);
+  }
+  .shop-capsule.enh-cap {
+    background:
+      repeating-linear-gradient(45deg, rgba(255,255,255,0.06) 0 10px, transparent 10px 20px),
+      linear-gradient(145deg, #0d3a4a 0%, #0b1b2c 100%);
+    outline: 2.5px solid #00e5ff;
+    transform: rotate(1.5deg);
+  }
+  .shop-capsule:hover:not(.is-sold) {
+    transform: translateY(-9px) rotate(0deg) scale(1.05);
+    box-shadow: 8px 12px 0 #05070c, 0 0 28px rgba(199,125,255,0.45);
+  }
+  .shop-capsule.is-sold { opacity: 0.35; filter: grayscale(0.8); pointer-events: none; }
+
+  .cap-ribbon {
+    font-size: 10px; font-weight: 900; letter-spacing: 0.1em; text-transform: uppercase;
+    padding: 3px 10px; border-radius: 999px; background: #080b12; color: #c6ff00;
+    border: 1.5px solid #c6ff00; transform: skewX(-8deg);
+  }
+  .mod-emblem-big {
+    padding: 10px 18px; border-radius: 14px;
+    background: linear-gradient(180deg, #ff5ab8 0%, #a92bff 100%);
+    border: 3px solid #080b12; box-shadow: 4px 4px 0 #05070c;
+    font-size: 22px; font-weight: 900; color: #fff; transform: skewX(-8deg);
+    text-shadow: 2px 2px 0 #080b12;
+  }
+  .cap-title { font-size: 17px; font-weight: 900; color: #fff; text-shadow: 2px 2px 0 #05070c; }
+  .cap-desc  { font-size: 12.5px; font-weight: 700; color: #d6e8ff; line-height: 1.3; max-width: 240px; }
+
+  /* LOWER STAGE: 3 Physical Foil Booster Packs + VIP Ticket & Arcade Actions */
+  .shop-counter-bottom {
+    display: grid; grid-template-columns: 1fr 1fr 1fr 1.25fr; gap: 18px;
+    align-items: stretch; padding: 4px 8px;
+  }
+
+  /* 3. Physical Crimped-Top Foil Booster Packs! */
+  .booster-pack {
+    position: relative;
+    border-radius: 12px;
+    padding: 20px 14px 18px;
+    border: 3px solid #080b12;
+    box-shadow: 6px 7px 0 #05070c, 0 16px 32px rgba(0,0,0,0.5);
+    display: flex; flex-direction: column; align-items: center; justify-content: space-between; text-align: center; gap: 8px;
+    overflow: visible;
+    transition: transform 0.24s cubic-bezier(0.34, 1.6, 0.64, 1), box-shadow 0.22s;
+  }
+  /* Metallic Crimped Top & Bottom Pack Seals */
+  .booster-pack::before, .booster-pack::after {
+    content: ''; position: absolute; left: 4px; right: 4px; height: 10px;
+    background: repeating-linear-gradient(90deg, rgba(255,255,255,0.45) 0 4px, rgba(0,0,0,0.35) 4px 8px);
+    border-radius: 3px; pointer-events: none;
+  }
+  .booster-pack::before { top: 4px; }
+  .booster-pack::after  { bottom: 4px; }
+
+  .booster-pack.tile-foil {
+    background: linear-gradient(155deg, #ffbe0b 0%, #fb5607 58%, #9d0208 100%);
+    color: #fff;
+  }
+  .booster-pack.quarry-foil {
+    background: linear-gradient(155deg, #ff3ca6 0%, #8338ec 58%, #240046 100%);
+    color: #fff;
+  }
+  .booster-pack.mint-foil {
+    background: linear-gradient(155deg, #00e5ff 0%, #0077ff 58%, #03045e 100%);
+    color: #fff;
+  }
+  .booster-pack:hover:not(.is-sold) {
+    transform: translateY(-12px) rotate(-2.5deg) scale(1.06);
+    box-shadow: 10px 16px 0 #05070c, 0 0 32px rgba(255,255,255,0.35);
+    z-index: 6;
+  }
+  .booster-pack.is-sold { opacity: 0.35; filter: grayscale(0.8); pointer-events: none; }
+
+  .pack-icon-circle {
+    width: 68px; height: 68px; border-radius: 50%;
+    background: radial-gradient(circle, #ffffff 0%, rgba(255,255,255,0.85) 60%, rgba(0,0,0,0.15) 100%);
+    border: 3px solid #080b12;
+    box-shadow: 0 0 0 4px rgba(255,255,255,0.35), 4px 4px 0 #05070c;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 34px; margin-top: 4px;
+  }
+  .pack-title {
+    font-size: 17px; font-weight: 900; line-height: 1.1; text-transform: uppercase;
+    text-shadow: 2px 2px 0 #080b12; transform: skewX(-6deg);
+  }
+  .pack-starburst {
+    background: #c6ff00; color: #080b12; border: 2px solid #080b12;
+    font-size: 11px; font-weight: 900; padding: 2px 10px; border-radius: 999px;
+    box-shadow: 2px 2px 0 #080b12; transform: skewX(-8deg);
+  }
+  .pack-desc { font-size: 12px; font-weight: 800; color: rgba(255,255,255,0.94); text-shadow: 1px 1px 0 rgba(0,0,0,0.65); line-height: 1.25; }
+
+  /* 4. Right Column: Perforated VIP Voucher Ticket + Chunky Arcade Services */
+  .shop-services-col {
+    display: flex; flex-direction: column; justify-content: space-between; gap: 12px;
+  }
+  .vip-ticket {
+    flex: 1; position: relative;
+    background:
+      repeating-linear-gradient(-45deg, rgba(255,255,255,0.08) 0 10px, transparent 10px 20px),
+      linear-gradient(135deg, #ff1e56 0%, #9b0030 100%);
+    border: 3px solid #080b12; border-radius: 14px;
+    padding: 12px 16px;
+    box-shadow: 6px 6px 0 #05070c;
+    display: flex; flex-direction: column; justify-content: space-between; gap: 6px;
+    transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  .vip-ticket:hover:not(.is-sold) { transform: translateY(-5px) rotate(1.5deg) scale(1.03); }
+  .vip-ticket.is-sold { opacity: 0.4; filter: grayscale(0.75); }
+  /* Ticket Side Notches */
+  .vip-ticket::before, .vip-ticket::after {
+    content: ''; position: absolute; top: 50%; width: 16px; height: 16px;
+    background: #0d1222; border-radius: 50%; border: 2.5px solid #080b12;
+    transform: translateY(-50%);
+  }
+  .vip-ticket::before { left: -10px; }
+  .vip-ticket::after  { right: -10px; }
+
+  .arcade-service-row {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 10px;
+  }
+  .arcade-btn {
+    padding: 12px 10px; border-radius: 14px;
+    display: flex; flex-direction: column; align-items: center; gap: 3px;
+    font-size: 13px; font-weight: 900; line-height: 1.15;
+    transform: skewX(-4deg);
+  }
+  .arcade-btn .sub { font-size: 10px; font-weight: 800; opacity: 0.85; text-transform: none; }
+  .arcade-btn.reroll { background: linear-gradient(180deg, #38e5ff 0%, #0088ff 100%); color: #051324; }
+  .arcade-btn.chisel { background: linear-gradient(180deg, #ffe24a 0%, #ff8800 100%); color: #1a0c00; }
+
+  .pack-reveal { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; }
+  .pick-tiles { display: flex; gap: 16px; justify-content: center; flex-wrap: wrap; padding: 10px; }
+  .draft-tile-wrap {
+    display: flex; flex-direction: column; align-items: center; gap: 7px;
+    background: #10192b; border: 2.5px solid #080b12; border-radius: 14px; padding: 12px 14px;
+    cursor: pointer; box-shadow: var(--shadow-hard);
+    transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.2s;
+  }
+  .draft-tile-wrap:hover { transform: translateY(-8px) rotate(-2deg) scale(1.07); box-shadow: 6px 10px 0 #05070c, 0 0 22px rgba(255,212,0,0.55); }
+  .draft-meta { font-size: 11px; color: #b8cde3; text-align: center; max-width: 110px; font-weight: 800; }
+
+  .coin-sell-chip {
+    position: absolute; bottom: -10px; left: 50%; transform: translateX(-50%);
+    padding: 1px 6px; font-size: 8.5px; border-radius: 6px;
+    background: #ff245b; color: #fff; border: 1.5px solid #080b12;
+    opacity: 0; transition: opacity 0.14s; z-index: 8; white-space: nowrap;
+  }
+  .coin-slot.filled:hover .coin-sell-chip { opacity: 1; }
