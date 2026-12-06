@@ -161,6 +161,7 @@ function spawnCollageShape(kind, node, opts = {}) {
     vrot: shapeKind === 'nested_star' ? ((Math.random() < 0.5 ? 1 : -1) * (0.0045 + Math.random() * 0.0045)) : 0,
     c1, c2, c3,
     silhouetted: false,
+    depth: 0.68 + Math.random() * 0.14,
     age: 0,
     phase: Math.random() * Math.PI * 2
   });
@@ -236,21 +237,28 @@ function drawCollageLayer() {
   const breathAmp = scoring ? 0.030 : 0.0008;
   const breathFreq = scoring ? 0.035 : 0.005;
 
+  const cx0 = canvas.width / 2;
+  const cy0 = canvas.height / 2;
+  const panX = camera.x - cx0;
+  const panY = camera.y - cy0;
+
   for (const s of animState.collage) {
     s.age++;
     // Snappy spring overshoot bloom-in, completely opaque (alpha = 1.0)
     const bloom = s.age < 14
       ? (s.age / 14) * 1.16
       : (s.age < 24 ? 1.16 - ((s.age - 14) / 10) * 0.16 : 1.0);
-    // Old silhouetted shapes stay calmer so the new wave's colored shapes pop on top
+    // Old silhouetted shapes stay calmer & sit deeper in parallax so new shapes pop on top
     const activeBeat = s.silhouetted ? (1 + (beatScale - 1) * 0.35) : beatScale;
     s.r = s.targetR * camera.zoom * bloom * activeBeat * (1 + Math.sin(animState.time * breathFreq + s.phase) * breathAmp);
     s.rot += s.vrot * (s.silhouetted ? rotMult * 0.2 : rotMult);
 
-    const sp = worldToScreen(s.gx, s.gy);
+    const depth = s.silhouetted ? (s.depth || 0.74) * 0.66 : (s.depth || 0.74);
+    const sx = cx0 + panX * depth + s.gx * UNIT * camera.zoom;
+    const sy = cy0 + panY * depth + s.gy * UNIT * camera.zoom;
     ctx.save();
     ctx.globalAlpha = 1.0;
-    ctx.translate(sp.x, sp.y);
+    ctx.translate(sx, sy);
     ctx.rotate(s.rot);
 
     if (s.silhouetted) {
