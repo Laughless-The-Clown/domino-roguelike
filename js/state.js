@@ -97,8 +97,6 @@ function getMaxCoinCopies() {
 function startNewRun() {
   const econ = GAME_DATA?.meta?.economy || {};
   const rules = GAME_DATA?.meta?.roundRules || {};
-  const starterA = COIN_POOL.find(c => c.id === 'copper_penny') || COIN_POOL[0];
-  const starterB = COIN_POOL.find(c => c.id === 'split_pip_shilling') || COIN_POOL[1];
 
   state = {
     sector: 1,
@@ -120,7 +118,7 @@ function startNewRun() {
     ownedVouchers: [],
     stampCard: null,
     masterBag: createDeck(),
-    coins: [cloneCoin(starterA), cloneCoin(starterB)],
+    coins: [],
     shop: null,
     shopFresh: false,
     pendingModifier: null,
