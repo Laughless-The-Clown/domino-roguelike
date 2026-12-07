@@ -294,7 +294,7 @@ function renderTileCollection() {
     return;
   }
 
-  const locLabels = { bag: 'BAG', hand: 'HAND', board: 'BOARD', discard: 'DISC' };
+  const locLabels = { bag: 'BAG', hand: 'HAND', board: 'BOARD', discard: 'DISCARD' };
 
   for (const tile of list) {
     const s = getCollectionTileStats(tile);

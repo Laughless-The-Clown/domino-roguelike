@@ -1,7 +1,7 @@
 // === FRUTIGER METRO RUN WEB (STELLARIS FOG-OF-WAR, LOOP TREASURES, CURSES, NG+) ===
 
 const CURSE_DEFS = [
-  { id: 'minus_discard',   name: 'Rusty Discards',   short: '-1 Disc',   desc: '-1 Discard per node.' },
+  { id: 'minus_discard',   name: 'Rusty Discards',   short: '-1 Discard',   desc: '-1 Discard per node.' },
   { id: 'minus_hand',      name: 'Cramped Hand',     short: '-1 Hand',   desc: '-1 Hand Size.' },
   { id: 'minus_placement', name: 'Heavy Fingers',    short: '-1 Place',  desc: '-1 Tile Placement per turn.' },
   { id: 'tax_reroll',      name: 'Shop Tariff',      short: '+$2 Roll',  desc: '+$2 Shop Reroll cost.' }
@@ -754,7 +754,7 @@ function updateMapHUD() {
     statsEl.innerHTML = `
       <span class="map-chip">NODES: ${cleared}/${total}</span>
       <span class="map-chip">BAG: ${state.masterBag.length}</span>
-      <span class="map-chip">HAND: ${getEffectiveHandSize()} · DISC: ${getEffectiveDiscards()}</span>
+      <span class="map-chip">HAND: ${getEffectiveHandSize()} · DISCARD: ${getEffectiveDiscards()}</span>
       ${baseChipHtml}
       ${stampChipHtml}
       ${curseHtml}

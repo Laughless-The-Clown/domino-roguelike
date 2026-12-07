@@ -317,7 +317,7 @@ function renderShop() {
         <div class="shop-payout-chips">
           ${lp ? `<span class="pay-chip total">LAST CLEAR +$${lp.totalPay}</span>` : ''}
           <span class="pay-chip">BAG: ${state.masterBag.length}</span>
-          <span class="pay-chip">HAND: ${getEffectiveHandSize()} · DISC: ${getEffectiveDiscards()}</span>
+          <span class="pay-chip">HAND: ${getEffectiveHandSize()} · DISCARD: ${getEffectiveDiscards()}</span>
           ${bp !== 3 ? `<span class="pay-chip" style="background:#009dff;color:#051324;">BASE: ${bp}-${bp}</span>` : ''}
           ${state.curses.length > 0 ? `<span class="pay-chip" style="border-color:#ff245b;color:#ff8aa6;">☠ ${state.curses.length} CURSE${state.curses.length > 1 ? 'S' : ''}</span>` : ''}
         </div>

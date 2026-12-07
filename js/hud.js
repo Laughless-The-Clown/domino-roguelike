@@ -433,7 +433,7 @@ function updateScoreUI() {
       comboBadge.textContent = 'Combo Overdrive!';
       comboBadge.classList.add('show');
     } else if (animState.comboCount > 1 && (animState.running || liveTotal > 0)) {
-      comboBadge.textContent = 'Combo!';
+      comboBadge.textContent = `COMBO ×${animState.comboCount}`;
       comboBadge.classList.add('show');
     } else {
       comboBadge.classList.remove('show');

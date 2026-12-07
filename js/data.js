@@ -106,7 +106,7 @@ function formatCoinTrigger(trig) {
     case 'PIP_PARITY': return trig.parity === 'odd' ? 'Odd pip' : 'Even pip (2–8)';
     case 'BENT_TILE': return '90° Bent Tile';
     case 'FULL_HAND_PLAYED': return `All ${trig.minPlacements || 5} Placed (1/T)`;
-    case 'ON_WAVE_FIRE_PER_UNUSED_DISCARD': return 'Go! / Unused Disc';
+    case 'ON_WAVE_FIRE_PER_UNUSED_DISCARD': return 'Go! / Unused Discard';
     case 'ALL_FIVES': return 'All-Fives';
     case 'LONGEST_ARM_END': return 'Last Tile (1/T)';
     case 'OTHER_COIN_TAILS': return 'Other Coin Tails';
