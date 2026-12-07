@@ -660,7 +660,7 @@
     padding: 0 2px;
     white-space: nowrap;
   }
-  /* Crisp domino center divider bar & spinner rivet between the two halves */
+  /* Crisp domino center divider bar between the two halves */
   .eq-box::before {
     content: '';
     position: absolute;
@@ -672,19 +672,6 @@
     box-shadow: 1px 0 0 rgba(255, 255, 255, 0.45);
     pointer-events: none;
     z-index: 1;
-  }
-  .eq-box::after {
-    content: '';
-    position: absolute;
-    left: 50%; top: 50%;
-    width: 7px; height: 7px;
-    transform: translate(-50%, -50%);
-    border-radius: 50%;
-    background: radial-gradient(circle at 35% 35%, #fff7cc, #8a6420 75%, #2b1d06 100%);
-    border: 1px solid rgba(15, 23, 42, 0.65);
-    box-shadow: 0 1px 1px rgba(255, 255, 255, 0.45);
-    pointer-events: none;
-    z-index: 2;
   }
   /* Ivory Bone Domino (PIPS) & Golden Amber Domino (MULT) — Distinct from Balatro's blue/red! */
   .eq-pips {
