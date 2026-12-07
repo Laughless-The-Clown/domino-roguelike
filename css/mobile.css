@@ -359,7 +359,11 @@ body.is-touch .coin-sell-chip {
   }
   #wave-stage .eq-box {
     font-size: 16px;
-    padding: 4px 4px;
+    min-width: 56px;
+    min-height: 32px;
+    grid-template-columns: minmax(18px, 1fr) minmax(18px, 1fr);
+    gap: 6px;
+    padding: 4px 7px;
     border-radius: 7px;
     box-shadow: 2.5px 2.5px 0 #000000, inset 0 1px 0 rgba(255,255,255,0.45);
   }
@@ -399,7 +403,11 @@ body.is-touch .coin-sell-chip {
   }
   body.wave-active #wave-stage .eq-box {
     font-size: 22px;
-    padding: 6px 5px;
+    min-width: 72px;
+    min-height: 40px;
+    grid-template-columns: minmax(24px, 1fr) minmax(24px, 1fr);
+    gap: 9px;
+    padding: 6px 9px;
   }
   body.wave-active #wave-stage .eq-x {
     font-size: 20px;

@@ -559,7 +559,9 @@
   #wave-stage {
     position: absolute;
     left: 20px; top: 130px;
-    width: 282px;
+    min-width: 282px;
+    width: max-content;
+    max-width: min(92vw, 440px);
     isolation: isolate;
     background: transparent;
     border: none; outline: none;
@@ -586,7 +588,9 @@
   body.wave-active #wave-stage {
     left: 50%;
     top: calc(100vh - 242px);
-    width: 416px;
+    min-width: 416px;
+    width: max-content;
+    max-width: min(92vw, 560px);
     transform: translateX(-50%) scale(1.1) rotate(-1.2deg);
     filter: drop-shadow(9px 11px 0 #000000) drop-shadow(0 0 28px rgba(255, 60, 166, 0.55));
   }
@@ -625,18 +629,20 @@
   #combo-badge.show { display: inline-block; animation: comboBadgePop 0.25s cubic-bezier(0.22,1.6,0.36,1); }
   @keyframes comboBadgePop { from { transform: scale(0.45) skewX(-10deg); } to { transform: scale(1) skewX(-10deg); } }
 
-  .equation { display: flex; align-items: center; justify-content: center; gap: 7px; }
-  .eq-col { flex: 1; display: flex; flex-direction: column; gap: 2px; }
+  .equation { display: flex; align-items: center; justify-content: center; gap: 10px; }
+  .eq-col { flex: 0 0 auto; display: flex; flex-direction: column; align-items: center; gap: 2px; }
   .eq-sub { font-size: 9.5px; font-weight: 900; letter-spacing: 0.09em; text-align: center; color: #ffffff !important; text-shadow: 1.5px 1.5px 0 #000000; }
   .eq-box {
     position: relative;
     isolation: isolate;
     overflow: hidden;
-    display: grid;
-    grid-template-columns: 1fr 1fr;
+    display: inline-grid;
+    grid-template-columns: minmax(26px, 1fr) minmax(26px, 1fr);
     align-items: center;
+    gap: 10px;
+    min-width: 76px;
     min-height: 44px;
-    padding: 6px 4px;
+    padding: 6px 10px;
     border-radius: 9px; font-weight: 900; font-size: 23px; line-height: 1;
     font-variant-numeric: tabular-nums;
     border: 2.5px solid #080b12;
@@ -647,11 +653,11 @@
       inset 0 -3px 0 rgba(0, 0, 0, 0.18);
     transform: skewX(-6deg);
   }
-  .eq-box.eq-compact { font-size: 19px; }
-  .eq-box.eq-tiny { font-size: 15px; }
+  .eq-box.eq-compact { font-size: 21px; }
+  .eq-box.eq-tiny { font-size: 18px; }
   .eq-half {
     display: flex; align-items: center; justify-content: center;
-    padding: 0 3px;
+    padding: 0 2px;
     white-space: nowrap;
   }
   /* Crisp domino center divider bar & spinner rivet between the two halves */
