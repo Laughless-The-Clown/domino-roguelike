@@ -903,6 +903,7 @@ function renderGambleModalView(modal, view) {
             <div class="sd-coin-perspective">
               <div id="sd-coin-shadow" class="sd-coin-shadow ${resolved ? 'landed' : 'idle'}"></div>
               <div id="sd-coin" class="sd-3d-coin ${coinFaceCls}" ${!resolved ? 'onclick="triggerShowdownCoinFlip()" title="Click to Flip!"' : ''}>
+                ${Array.from({ length: 13 }, (_, idx) => `<div class="sd-edge" style="transform:translateZ(${idx - 6}px)"></div>`).join('')}
                 <div class="sd-face sd-face-h">
                   <span class="sd-face-letter">H</span>
                   <span class="sd-face-sub">HEADS</span>

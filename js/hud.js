@@ -221,10 +221,12 @@ function renderCoinsToContainer(container, flippingId = null, inShop = false) {
       const tarnishMark = isTarnished ? `<div class="coin-tarnish-mark" title="Disabled by The Tarnish">✕</div>` : '';
       const sellChip = inShop && state.shop && !state.pendingModifier
         ? `<button class="coin-sell-chip" onclick="event.stopPropagation(); hideCoinTooltip(); sellCoin(${i})">Sell $${Math.floor(c.cost/2)}</button>` : '';
+      const coinEdgeSlices = '<div class="coin-edge e1"></div><div class="coin-edge e2"></div><div class="coin-edge e3"></div><div class="coin-edge e4"></div><div class="coin-edge e5"></div><div class="coin-edge e6"></div><div class="coin-edge e7"></div>';
       slot.innerHTML = `
         ${badge}
         <div class="coin-shadow"></div>
         <div class="coin-disc">
+          ${coinEdgeSlices}
           <div class="coin-face front">
             <div class="coin-glyph">${c.icon}</div>
           </div>
