@@ -113,12 +113,12 @@ function formatCoinTrigger(trig) {
     case 'MIN_ARM_ENDS': return `${trig.minArmEnds || 4}+ Arm Ends (1/T)`;
     case 'ENHANCED_TILE': return 'Enhanced Tile';
     case 'ON_WAVE_FIRE': return 'Go! (1/T)';
-    case 'TURN_3_OR_LOOP': return 'Turn 3 / Loop';
+    case 'TURN_3_OR_LOOP': return 'Loop / Turn 3';
     case 'TILE_PIP_SUM_MIN': return `Pip Sum ≥ ${trig.minSum || 10}`;
     case 'ON_WAVE_FIRE_PER_MODIFIED_COIN': return 'Go! / Mod Coin';
     case 'SCALING_LOOP_OR_TURN_3':
     case 'SCALING_LOOP':
-    case 'SCALING_ALL_FIVES_OR_LOOP': return 'Loop +2 / Wave 3';
+    case 'SCALING_ALL_FIVES_OR_LOOP': return 'Loop +2 / Turn 3';
     default: return trig.type;
   }
 }

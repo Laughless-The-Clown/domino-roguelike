@@ -27,7 +27,7 @@ Store multipliers in fixed-point hundredths (100 = 1.00x, 150 = 1.50x) to avoid 
 | Step Depth | +1 Mult per Step reached by longest arm | Rewards building long chains early |
 | Doubles (Prisms) | +2 Mult + splits into 3 open sockets | Snaps perpendicular to incoming arm |
 | All-Fives Terminal | +5 Mult if exposed arm-end pips sum to a multiple of 5 | Classic dominoes math puzzle |
-| Closed Loop (Side-Touch) | ×2 Mult (once per turn) | Triggers when a placed tile lands orthogonally adjacent to any non-parent tile with a matching pip (or Wild) |
+| Closed Loop (Side-Touch) | ×2 Mult per distinct Loop | Triggers when a placed tile lands orthogonally adjacent to any non-parent tile with a matching pip (or Wild) |
 
 ### Ante Target Scaling (Antes 1–8)
 
@@ -80,10 +80,10 @@ Every Coin has no dead sides, and the 24-Coin roster is split evenly between Hea
 | Ledger Token | Uncommon | $6 | Go! (1/turn) | +1 Mult per $5 banked | +$2 |
 | High-Roller's Doubloon | Rare | $8 | 6 pip | +18 Pips | ×1.25 Mult |
 | Prism Crown | Rare | $8 | Double | +8 Mult | ×1.5 Mult |
-| Ouroboros Medallion | Rare | $8 | Turn 3 or Loop | ×2.5 Mult | ×1.5 Mult & +50 Pips |
+| Ouroboros Medallion | Rare | $8 | Loop / Turn 3 | ×2.5 Mult | ×1.5 Mult & +50 Pips |
 | Titan's Crown | Rare | $8 | Heavy tile (pip sum ≥ 10) | +40 Pips & +4 Mult | ×1.4 Mult |
 | Minter's Stamp | Rare | $8 | Go! (per Modified Coin owned) | ×1.25 Mult each | +5 Mult & +25 Pips each |
-| Forge Medallion | Rare | $8 | Loop +2 / Wave 3 (starts at +2 Mult, +2 per Loop) | +N Mult & double growth this turn | +N & ×1.25 Mult |
+| Forge Medallion | Rare | $8 | Loop +2 / Turn 3 (starts at +2 Mult, +2 per Loop) | +N Mult & double growth this turn | +N & ×1.25 Mult |
 
 ### Coin Modifiers (1 per Coin)
 

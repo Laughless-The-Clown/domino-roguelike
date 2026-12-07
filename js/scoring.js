@@ -28,7 +28,6 @@ async function fireWave() {
   let frontier = [0];
   let ring = 0;
   let maxRing = 0;
-  let loopTriggered = false;
   const seenLoopEdges = new Set();
   const coinsUsedThisTurn = new Set();
   const armEndNodes = [];
@@ -97,31 +96,30 @@ async function fireWave() {
           const edgeKey = id < nb ? `${id}:${nb}` : `${nb}:${id}`;
           if (!seenLoopEdges.has(edgeKey)) {
             seenLoopEdges.add(edgeKey);
-            if (!loopTriggered) {
-              loopTriggered = true;
-              state.liveMult = Math.floor((state.liveMult * 200) / 100);
-              animState.loopFlash = 42;
-              animState.comboCount += 3;
-              AudioFX.loop();
-              const lcx = (node.cells[0].x + node.cells[1].x) / 2;
-              const lcy = (node.cells[0].y + node.cells[1].y) / 2;
-              spawnEffectStamp('loop_riot', lcx, lcy, { color: '#ff2ea6', life: 44 });
-              spawnBeamToElement(node, '#eq-mult', '#ff2ea6', 'lightning');
-              spawnTargetRipple(lcx, lcy, '#ff2ea6', 310, 4);
-              spawnVectorBurst(lcx, lcy, '#ff2ea6', 32, true);
-              const loopGain = Math.max(120, Math.floor((state.livePips * state.liveMult) / 200));
-              spawnCollageShape('bullseye', node, { score: loopGain });
-              spawnCollageShape('nested_star', node, { score: loopGain * 0.9 });
-              triggerShake(18);
-              spawnPopup(node, 'LOOP ×2!', '#ff2ea6');
-              showBanner('★ CLOSED LOOP ×2 MULT! ★', 'linear-gradient(90deg, #ff2ea6 0%, #c6ff00 100%)', '#080b12');
-              addLog('Closed Loop triggered! ×2 Mult');
-              updateScoreUI();
-              await triggerCoinsForEvent('LOOP', node, ring, coinsUsedThisTurn, { isFirstLoop: true });
-            } else {
-              addLog(`Extra Closed Loop (#${seenLoopEdges.size}) detected!`);
-              await triggerCoinsForEvent('LOOP', node, ring, coinsUsedThisTurn, { isFirstLoop: false });
-            }
+            const loopNum = seenLoopEdges.size;
+            state.liveMult = Math.floor((state.liveMult * 200) / 100);
+            animState.loopFlash = 42;
+            animState.comboCount += 3;
+            AudioFX.loop();
+            const lcx = (node.cells[0].x + node.cells[1].x) / 2;
+            const lcy = (node.cells[0].y + node.cells[1].y) / 2;
+            spawnEffectStamp('loop_riot', lcx, lcy, { color: '#ff2ea6', life: 44 });
+            spawnBeamToElement(node, '#eq-mult', '#ff2ea6', 'lightning');
+            spawnTargetRipple(lcx, lcy, '#ff2ea6', 310, 4);
+            spawnVectorBurst(lcx, lcy, '#ff2ea6', 32, true);
+            const loopGain = Math.max(120, Math.floor((state.livePips * state.liveMult) / 200));
+            spawnCollageShape('bullseye', node, { score: loopGain });
+            spawnCollageShape('nested_star', node, { score: loopGain * 0.9 });
+            triggerShake(18);
+            spawnPopup(node, loopNum > 1 ? `LOOP #${loopNum} ×2!` : 'LOOP ×2!', '#ff2ea6');
+            showBanner(
+              loopNum > 1 ? `★ CLOSED LOOP #${loopNum} ×2 MULT! ★` : '★ CLOSED LOOP ×2 MULT! ★',
+              'linear-gradient(90deg, #ff2ea6 0%, #c6ff00 100%)',
+              '#080b12'
+            );
+            addLog(loopNum > 1 ? `Closed Loop #${loopNum} triggered! ×2 Mult` : 'Closed Loop triggered! ×2 Mult');
+            updateScoreUI();
+            await triggerCoinsForEvent('LOOP', node, ring, coinsUsedThisTurn);
           }
         } else {
           visited.add(nb);
@@ -381,7 +379,7 @@ async function triggerCoinsForEvent(evt, node, ring, usedSet, ctx = {}) {
     if (evt === 'ARM_END' && trig.type === 'ARM_END') match = true;
     else if (evt === 'ALL_FIVES' && trig.type === 'ALL_FIVES') match = true;
     else if (evt === 'LONGEST_ARM_END' && trig.type === 'LONGEST_ARM_END') match = true;
-    else if (((evt === 'LOOP' && ctx.isFirstLoop !== false) || evt === 'TURN_3') && trig.type === 'TURN_3_OR_LOOP') match = true;
+    else if ((evt === 'LOOP' || evt === 'TURN_3') && trig.type === 'TURN_3_OR_LOOP') match = true;
     else if ((evt === 'LOOP' || evt === 'TURN_3') && (trig.type === 'SCALING_LOOP_OR_TURN_3' || trig.type === 'SCALING_LOOP' || trig.type === 'SCALING_ALL_FIVES_OR_LOOP')) {
       if (typeof coin.storedMult !== 'number' || coin.storedMult === 0) {
         coin.storedMult = trig.baseStoredMult || 200;
