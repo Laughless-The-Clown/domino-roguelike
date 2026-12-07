@@ -136,11 +136,23 @@
     border-radius: 999px;
   }
   @keyframes stripeSlide { from { background-position: 0 0, 0 0; } to { background-position: 28px 0, 0 0; } }
-  .score-row { display: flex; justify-content: space-between; align-items: baseline; font-size: 11px; color: rgba(255,255,255,0.9); font-weight: 900; text-shadow: 1px 1px 0 #000000; }
+  .score-row {
+    display: flex; justify-content: space-between; align-items: baseline; gap: 8px;
+    background: rgba(8, 11, 18, 0.78);
+    border: 1.5px solid rgba(255, 255, 255, 0.16);
+    border-radius: 9px;
+    padding: 5px 11px;
+    margin-top: 6px;
+    font-size: 11.5px; color: #ffffff; font-weight: 900; letter-spacing: 0.06em;
+    text-shadow: 1.5px 1.5px 0 #000000;
+    box-shadow: 3px 3px 0 rgba(0, 0, 0, 0.55);
+    transform: skewX(-4deg);
+  }
   .score-row strong {
-    color: #fff; font-size: 19px; font-weight: 900; font-variant-numeric: tabular-nums;
+    color: #fff; font-size: 20px; font-weight: 900; font-variant-numeric: tabular-nums;
     text-shadow: 2px 2px 0 #000000; display: inline-block;
   }
+  .score-row #lbl-target { color: #cbd5e1; font-size: 12.5px; font-weight: 900; }
   .score-row strong.score-bump { animation: scoreSlam 0.45s cubic-bezier(0.22, 1.65, 0.36, 1); color: #c6ff00; }
   @keyframes scoreSlam { 0% { transform: scale(1); } 40% { transform: scale(1.45) rotate(-5deg); } 100% { transform: scale(1); } }
 
@@ -619,8 +631,18 @@
     filter: drop-shadow(9px 11px 0 #000000) drop-shadow(0 0 38px rgba(255, 46, 166, 0.85));
   }
 
-  .eq-header-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 5px; }
-  .eq-label { font-size: 9.5px; font-weight: 900; letter-spacing: 0.09em; color: rgba(255,255,255,0.92); text-transform: uppercase; text-shadow: 1px 1px 0 #000000; }
+  .eq-header-row { display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-bottom: 8px; }
+  .eq-label {
+    display: inline-block;
+    font-size: 10.5px; font-weight: 900; letter-spacing: 0.08em;
+    color: #ffffff; text-transform: uppercase;
+    background: #080b12;
+    padding: 3px 10px;
+    border-radius: 6px;
+    border: 1.5px solid rgba(255, 255, 255, 0.22);
+    box-shadow: 3px 3px 0 rgba(0, 0, 0, 0.7);
+    transform: skewX(-8deg);
+  }
   #combo-badge {
     font-size: 10px; font-weight: 900; padding: 2px 9px; border-radius: 999px;
     background: #c6ff00; color: #080b12; border: none;
@@ -630,8 +652,19 @@
   @keyframes comboBadgePop { from { transform: scale(0.45) skewX(-10deg); } to { transform: scale(1) skewX(-10deg); } }
 
   .equation { display: flex; align-items: center; justify-content: center; gap: 10px; }
-  .eq-col { flex: 0 0 auto; display: flex; flex-direction: column; align-items: center; gap: 2px; }
-  .eq-sub { font-size: 9.5px; font-weight: 900; letter-spacing: 0.09em; text-align: center; color: #ffffff !important; text-shadow: 1.5px 1.5px 0 #000000; }
+  .eq-col { flex: 0 0 auto; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+  .eq-sub {
+    font-size: 10.5px; font-weight: 900; letter-spacing: 0.1em; text-align: center;
+    color: #ffffff !important;
+    background: rgba(8, 11, 18, 0.82);
+    padding: 2px 11px;
+    border-radius: 999px;
+    border: 1.5px solid rgba(255, 255, 255, 0.22);
+    box-shadow: 2px 2px 0 rgba(0, 0, 0, 0.65);
+    transform: skewX(-6deg);
+  }
+  .eq-col:first-child .eq-sub { color: #fffdf4 !important; border-color: rgba(255, 253, 244, 0.45); }
+  .eq-col:last-child .eq-sub  { color: #ffe566 !important; border-color: rgba(255, 229, 102, 0.55); }
   .eq-box {
     position: relative;
     isolation: isolate;
@@ -700,12 +733,17 @@
   }
 
   #eq-total-bar {
-    margin-top: 7px; background: rgba(6, 10, 24, 0.52); border: none; border-radius: 9px;
+    margin-top: 8px;
+    background: rgba(8, 11, 18, 0.78);
+    border: 1.5px solid rgba(255, 255, 255, 0.16);
+    border-radius: 9px;
     padding: 5px 11px; display: flex; justify-content: space-between; align-items: center;
-    font-size: 10.5px; font-weight: 900; color: rgba(255,255,255,0.92); letter-spacing: 0.06em;
+    font-size: 11.5px; font-weight: 900; color: #ffffff; letter-spacing: 0.06em;
+    text-shadow: 1.5px 1.5px 0 #000000;
+    box-shadow: 3px 3px 0 rgba(0, 0, 0, 0.55);
     transform: skewX(-4deg);
   }
-  #eq-total-val { font-size: 19px; font-weight: 900; color: #ffe24a; font-variant-numeric: tabular-nums; text-shadow: 2px 2px 0 #000000; }
+  #eq-total-val { font-size: 20px; font-weight: 900; color: #ffe24a; font-variant-numeric: tabular-nums; text-shadow: 2px 2px 0 #000000; }
 
   /* =========================================================
      BOTTOM FLOATING BORDERLESS SKEWED HAND DOCK
