@@ -387,8 +387,8 @@ function updateScoreUI() {
 
   const pipsEl = document.getElementById('eq-pips');
   const multEl = document.getElementById('eq-mult');
-  pipsEl.textContent = state.livePips;
-  multEl.textContent = (state.liveMult / 100).toFixed(2);
+  pipsEl.textContent = state.livePips.toLocaleString();
+  multEl.textContent = Math.floor(state.liveMult / 100).toLocaleString();
 
   if (state.livePips > animState.prevPips) {
     pipsEl.classList.remove('punch-pips');
