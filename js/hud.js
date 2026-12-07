@@ -387,8 +387,24 @@ function updateScoreUI() {
 
   const pipsEl = document.getElementById('eq-pips');
   const multEl = document.getElementById('eq-mult');
-  pipsEl.textContent = state.livePips.toLocaleString();
-  multEl.textContent = Math.floor(state.liveMult / 100).toLocaleString();
+  const setDominoNumber = (el, val) => {
+    const s = String(Math.max(0, Math.floor(val)));
+    const split = s.length <= 1 ? 0 : Math.floor(s.length / 2);
+    const leftTxt = split > 0 ? s.slice(0, split) : '';
+    const rightTxt = s.slice(split);
+    const lEl = el.querySelector('.eq-half-l');
+    const rEl = el.querySelector('.eq-half-r');
+    if (lEl && rEl) {
+      lEl.textContent = leftTxt;
+      rEl.textContent = rightTxt;
+    } else {
+      el.textContent = s;
+    }
+    el.classList.toggle('eq-compact', s.length >= 5 && s.length < 7);
+    el.classList.toggle('eq-tiny', s.length >= 7);
+  };
+  setDominoNumber(pipsEl, state.livePips);
+  setDominoNumber(multEl, Math.floor(state.liveMult / 100));
 
   if (state.livePips > animState.prevPips) {
     pipsEl.classList.remove('punch-pips');
