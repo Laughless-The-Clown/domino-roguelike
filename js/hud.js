@@ -420,7 +420,7 @@ function updateScoreUI() {
 
   // Balatro-on-steroids Combo Heat escalation
   const ratio = state.targetScore > 0 ? liveTotal / state.targetScore : 0;
-  const heat = !animState.running && liveTotal === 0 ? 0 : (ratio >= 0.75 ? 3 : ratio >= 0.35 ? 2 : (liveTotal > 0 ? 1 : 0));
+  const heat = !animState.running && liveTotal === 0 ? 0 : (ratio >= 1.0 ? 3 : ratio >= 0.45 ? 2 : (liveTotal > 0 ? 1 : 0));
   animState.comboHeat = heat;
   const stageEl = document.getElementById('wave-stage');
   if (stageEl) {
@@ -429,8 +429,11 @@ function updateScoreUI() {
   }
   const comboBadge = document.getElementById('combo-badge');
   if (comboBadge) {
-    if (animState.comboCount > 1 && (animState.running || liveTotal > 0)) {
-      comboBadge.textContent = heat >= 3 ? `★ OVERDRIVE ×${animState.comboCount} ★` : `COMBO ×${animState.comboCount}`;
+    if (heat >= 3 && (animState.running || liveTotal > 0)) {
+      comboBadge.textContent = 'Combo Overdrive!';
+      comboBadge.classList.add('show');
+    } else if (animState.comboCount > 1 && (animState.running || liveTotal > 0)) {
+      comboBadge.textContent = 'Combo!';
       comboBadge.classList.add('show');
     } else {
       comboBadge.classList.remove('show');
