@@ -108,6 +108,7 @@ function startNewRun() {
     activeAnomaly: null,
     curses: [],
     money: econ.startingMoney ?? 4,
+    nodeStartMoney: econ.startingMoney ?? 4,
     speed: 1,
     maxCoinSlots: econ.maxCoinSlots ?? 5,
     handSize: rules.handSize ?? 7,
@@ -208,6 +209,7 @@ function pickTarnishedCoinId(avoidId = null) {
 
 function startNodeEncounter(node) {
   state.activeNode = node;
+  state.nodeStartMoney = state.money;
   state.ante = state.sector;
   state.blindIndex = (node.type === 'boss' || node.type === 'curse') ? 2 : (node.type === 'surge' || node.type === 'anomaly') ? 1 : 0;
   if (node.type === 'boss') {

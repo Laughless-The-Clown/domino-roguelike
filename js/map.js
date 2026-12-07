@@ -480,7 +480,8 @@ function resolveNodeVictory() {
   const maxTurns = node.anomaly?.id === 'short_fuse' ? 2 : 3;
   const unusedTurns = Math.max(0, maxTurns - state.turn);
   const earlyPay = unusedTurns * 2;
-  const interest = Math.min(state.interestCap, Math.floor(state.money / 5));
+  const preNodeBank = typeof state.nodeStartMoney === 'number' ? state.nodeStartMoney : state.money;
+  const interest = Math.min(state.interestCap, Math.floor(preNodeBank / 5));
   const totalPay = clearPay + earlyPay + interest;
   state.money += totalPay;
 
