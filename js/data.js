@@ -106,16 +106,16 @@ function formatCoinTrigger(trig) {
     case 'PIP_PARITY': return trig.parity === 'odd' ? 'Odd pip' : 'Even pip (2–8)';
     case 'BENT_TILE': return '90° Bent Tile';
     case 'FULL_HAND_PLAYED': return `All ${trig.minPlacements || 5} Placed (1/T)`;
-    case 'ON_WAVE_FIRE_PER_UNUSED_DISCARD': return 'Wave / Unused Disc';
+    case 'ON_WAVE_FIRE_PER_UNUSED_DISCARD': return 'Go! / Unused Disc';
     case 'ALL_FIVES': return 'All-Fives';
     case 'LONGEST_ARM_END': return 'Last Tile (1/T)';
     case 'OTHER_COIN_TAILS': return 'Other Coin Tails';
     case 'MIN_ARM_ENDS': return `${trig.minArmEnds || 4}+ Arm Ends (1/T)`;
     case 'ENHANCED_TILE': return 'Enhanced Tile';
-    case 'ON_WAVE_FIRE': return 'Wave Fire (1/T)';
+    case 'ON_WAVE_FIRE': return 'Go! (1/T)';
     case 'TURN_3_OR_LOOP': return 'Turn 3 / Loop';
     case 'TILE_PIP_SUM_MIN': return `Pip Sum ≥ ${trig.minSum || 10}`;
-    case 'ON_WAVE_FIRE_PER_MODIFIED_COIN': return 'Wave / Mod Coin';
+    case 'ON_WAVE_FIRE_PER_MODIFIED_COIN': return 'Go! / Mod Coin';
     case 'SCALING_ALL_FIVES_OR_LOOP': return 'All-Fives / Loop';
     default: return trig.type;
   }

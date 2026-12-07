@@ -4,7 +4,7 @@
 
 A Balatro-inspired dominoes roguelike built around multi-directional radiating scoring waves and physical coin flips.
 
-- 3-Turn Round Structure: Start each Blind with a Base Tile (3-3) at Ring 0. Draw up to 7 tiles, place up to 5 tiles per turn, then fire the radiating scoring wave. The board persists across all 3 turns—tiles placed on Turn 1 score three times, Turn 2 twice, and Turn 3 once.
+- 3-Turn Round Structure: Start each Blind with a Base Tile (3-3) at Step 0. Draw up to 7 tiles, place up to 5 tiles per turn, then press Go! to launch the radiating scoring wave. The board persists across all 3 turns—tiles placed on Turn 1 score three times, Turn 2 twice, and Turn 3 once.
 
 - Opening Hand Guarantee: At the start of every Blind, verify at least 1 tile in the 7-tile opening hand can legally connect to the Base Tile (3 or Wild). If not, swap 1 hand tile with a matching tile from the bag and reshuffle.
 
@@ -24,7 +24,7 @@ Store multipliers in fixed-point hundredths (100 = 1.00x, 150 = 1.50x) to avoid 
 
 | Trigger | Effect | Notes |
 | :--- | :--- | :--- |
-| Ring Depth | +1 Mult per Ring reached by longest arm | Rewards building long chains early |
+| Step Depth | +1 Mult per Step reached by longest arm | Rewards building long chains early |
 | Doubles (Prisms) | +2 Mult + splits into 3 open sockets | Snaps perpendicular to incoming arm |
 | All-Fives Terminal | +5 Mult if exposed arm-end pips sum to a multiple of 5 | Classic dominoes math puzzle |
 | Closed Loop (Side-Touch) | ×2 Mult (once per turn) | Triggers when a placed tile lands orthogonally adjacent to any non-parent tile with a matching pip (or Wild) |
@@ -52,7 +52,7 @@ Store multipliers in fixed-point hundredths (100 = 1.00x, 150 = 1.50x) to avoid 
 
 - Side-Touch Bonding (2x Sub-Cell Check): After placement, check orthogonal neighbors across all 4 sub-cells of each placed pip-half. If an adjacent sub-cell belongs to a non-parent tile with a matching pip (or Wild), add a graph edge to form a Closed Loop—automatically forgiving the 1-unit alignment shift caused by centered Doubles.
 
-- Ring-by-Ring BFS: Traverse outward from Ring 0 (baseTileId), locking ringSize = queue.Count each step so all tiles on the same Ring resolve simultaneously. Emit a deterministic List<WaveEvent> for playback at 1x / 2x / 4x.
+- Step-by-Step BFS: Traverse outward from Step 0 (baseTileId), locking stepSize = queue.Count each step so all tiles on the same Step resolve simultaneously. Emit a deterministic List<WaveEvent> for playback at 1x / 2x / 4x.
 
 ## 4. Coins (24) & Modifiers (8)
 
@@ -62,27 +62,27 @@ Every Coin has no dead sides, and the 24-Coin roster is split evenly between Hea
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | Copper Penny | Common | $4 | 1 or 2 pip | +2 Mult | +12 Pips |
 | Merchant's Florin | Common | $4 | Arm End | +15 Pips | +$1 |
-| Mason's Token | Common | $4 | Ring 3+ | +25 Pips | +3 Mult |
+| Mason's Token | Common | $4 | Step 3+ | +25 Pips | +3 Mult |
 | Split-Pip Shilling | Common | $4 | Double | +4 Mult | +20 Pips & re-score Double |
 | Oddity Half-Penny | Common | $4 | Odd pip (1, 3, 5, 7, 9) | +2 Mult | +14 Pips |
 | Even-Keel Farthing | Common | $4 | Even non-blank pip (2, 4, 6, 8) | +14 Pips | +2 Mult |
 | Cornerstone Cent | Common | $4 | Tile placed at a 90° bend | +20 Pips | +3 Mult |
-| Foundry Bit | Common | $4 | Ring 1 or Ring 2 tile | +3 Mult | +18 Pips |
+| Foundry Bit | Common | $4 | Step 1 or Step 2 tile | +3 Mult | +18 Pips |
 | Tinker's Washer | Common | $5 | Placed all 5 tiles this turn (1/turn) | +$3 | +6 Mult |
-| Scrappy Slug | Common | $5 | Fire Wave (per unused Discard) | +3 Mult each | +25 Pips each |
+| Scrappy Slug | Common | $5 | Go! (per unused Discard) | +3 Mult each | +25 Pips each |
 | Blanket Ducat | Uncommon | $6 | Blank (0) | +40 Pips | +6 Mult |
 | Nickel of Fives | Uncommon | $6 | All-Fives | ×1.5 Mult | +5 Mult & +$3 |
 | Echo Sovereign | Uncommon | $6 | Longest Arm End (1/turn) | Retrigger Terminal ×2 | Retrigger Base Tile ×2 |
 | Midway Groat | Uncommon | $6 | 3 or 4 pip | +28 Pips | +4 Mult |
 | Tails-Up Mark | Uncommon | $6 | Another Coin lands on Tails | +20 Pips & +$1 | +4 Mult |
-| Sprawler's Compass | Uncommon | $6 | Fire Wave with 4+ open Arm Ends | ×1.5 Mult | +10 Mult & +$2 |
+| Sprawler's Compass | Uncommon | $6 | Go! with 4+ open Arm Ends | ×1.5 Mult | +10 Mult & +$2 |
 | Alchemist's Seal | Uncommon | $6 | Any Enhanced tile hit | +35 Pips | ×1.25 Mult |
-| Ledger Token | Uncommon | $6 | Fire Wave (1/turn) | +1 Mult per $5 banked | +$2 |
+| Ledger Token | Uncommon | $6 | Go! (1/turn) | +1 Mult per $5 banked | +$2 |
 | High-Roller's Doubloon | Rare | $8 | 6 pip | +18 Pips | ×1.25 Mult |
 | Prism Crown | Rare | $8 | Double | +8 Mult | ×1.5 Mult |
 | Ouroboros Medallion | Rare | $8 | Turn 3 or Loop | ×2.5 Mult | ×1.5 Mult & +50 Pips |
 | Titan's Crown | Rare | $8 | Heavy tile (pip sum ≥ 10) | +40 Pips & +4 Mult | ×1.4 Mult |
-| Minter's Stamp | Rare | $8 | Fire Wave (per Modified Coin owned) | ×1.25 Mult each | +5 Mult & +25 Pips each |
+| Minter's Stamp | Rare | $8 | Go! (per Modified Coin owned) | ×1.25 Mult each | +5 Mult & +25 Pips each |
 | Forge Medallion | Rare | $8 | Permanent scaler (+2 Mult per All-Fives or Loop) | Stored Mult & double growth this turn | Stored Mult & ×1.25 Mult |
 
 ### Coin Modifiers (1 per Coin)
@@ -111,7 +111,7 @@ Every Coin has no dead sides, and the 24-Coin roster is split evenly between Hea
 
 - Crystal ($5): ×1.5 Mult when hit; 1-in-4 shatter chance after Turn 3.
 
-- Bounce ($5): At an Arm End, reflects the wave back 1 Ring to re-score the parent tile.
+- Bounce ($5): At an Arm End, reflects the wave back 1 Step to re-score the parent tile.
 
 - Wild-Pip ($5): Converts one half into a Wild (-1, matches any pip).
 
@@ -137,7 +137,7 @@ Every Coin has no dead sides, and the 24-Coin roster is split evenly between Hea
 
 ## 6. Boss Blinds (8)
 
-- The Bottleneck: Wave stops after Ring 3.
+- The Bottleneck: Wave stops after Step 3.
 
 - The Tremor: Terminal tiles shatter after Turn 1 and Turn 2 scoring.
 
@@ -151,7 +151,7 @@ Every Coin has no dead sides, and the 24-Coin roster is split evenly between Hea
 
 - The Anchor: Max 3 placements per turn instead of 5.
 
-- The Dampener: Wave loses -1 Mult per Ring past Ring 1.
+- The Dampener: Wave loses -1 Mult per Step past Step 1.
 
 ## 7. Unlockable Starter Decks (4)
 
@@ -161,7 +161,7 @@ Every Coin has no dead sides, and the 24-Coin roster is split evenly between Hea
 
 - The Mint Deck: +1 Coin Slot; 50% of shop Coins pre-modified; rounds last 2 turns instead of 3.
 
-- The Prism Deck: Starts with 2 Crossroads; Doubles +3 Mult, Loops ×3 Mult; -1 Coin Slot and Ring Depth +0 Mult.
+- The Prism Deck: Starts with 2 Crossroads; Doubles +3 Mult, Loops ×3 Mult; -1 Coin Slot and Step Depth +0 Mult.
 
 ## 8. Between-Round Shop & Economy
 
@@ -177,6 +177,6 @@ Every Coin has no dead sides, and the 24-Coin roster is split evenly between Hea
 
 - Domino Visuals: Classic ivory/bone rounded tiles with crisp center divider line and standard die-face pip dots (0–6).
 
-- Screen Frame: Top Bar (5–6 Coin Tray), Left Sidebar (Ante/Boss Banner, Target Bar, live Pips × Mult, Turn/Placements/Discards/Bag counters, $ Money, All-Fives badge), Center Canvas (70%+ viewport, auto-framing camera + pan/zoom), Bottom Tray (7-tile hand with playable-tile auto-highlight, Rotate R, Discard Mode, Fire Wave, Speed toggle).
+- Screen Frame: Top Bar (5–6 Coin Tray), Left Sidebar (Ante/Boss Banner, Target Bar, live Pips × Mult, Turn/Placements/Discards/Bag counters, $ Money, All-Fives badge), Center Canvas (70%+ viewport, auto-framing camera + pan/zoom), Bottom Tray (7-tile hand with playable-tile auto-highlight, Rotate R, Discard Mode, Go!, Speed toggle).
 
-- Wave Feedback: Ring-by-Ring expanding shockwave, pentatonic marimba/kalimba chords climbing per Ring, ivory clacks on placement, neon magenta circuit highlight on Side-Touch Loops, and 3D-style Coin flips in the Top Tray.
+- Wave Feedback: Step-by-Step expanding shockwave, pentatonic marimba/kalimba chords climbing per Step, ivory clacks on placement, neon magenta circuit highlight on Side-Touch Loops, and 3D-style Coin flips in the Top Tray.

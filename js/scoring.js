@@ -33,7 +33,7 @@ async function fireWave() {
   const armEndNodes = [];
   let forgeGrowthTriggers = 0;
 
-  addLog(`--- Turn ${state.turn} Wave Fired ---`);
+  addLog(`--- Turn ${state.turn} Go! ---`);
 
   while (frontier.length > 0) {
     if (state.activeBoss?.id === 'bottleneck' && ring > 3) {
