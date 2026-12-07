@@ -29,6 +29,7 @@ async function fireWave() {
   let ring = 0;
   let maxRing = 0;
   let loopTriggered = false;
+  const seenLoopEdges = new Set();
   const coinsUsedThisTurn = new Set();
   const armEndNodes = [];
   let forgeGrowthTriggers = 0;
@@ -94,28 +95,34 @@ async function fireWave() {
       for (const nb of node.neighbors) {
         if (nb === parent.get(id)) continue;
         if (visited.has(nb)) {
-          if (!loopTriggered) {
-            loopTriggered = true;
+          const edgeKey = id < nb ? `${id}:${nb}` : `${nb}:${id}`;
+          if (!seenLoopEdges.has(edgeKey)) {
+            seenLoopEdges.add(edgeKey);
             forgeGrowthTriggers++;
-            state.liveMult = Math.floor((state.liveMult * 200) / 100);
-            animState.loopFlash = 42;
-            animState.comboCount += 3;
-            AudioFX.loop();
-            const lcx = (node.cells[0].x + node.cells[1].x) / 2;
-            const lcy = (node.cells[0].y + node.cells[1].y) / 2;
-            spawnEffectStamp('loop_riot', lcx, lcy, { color: '#ff2ea6', life: 44 });
-            spawnBeamToElement(node, '#eq-mult', '#ff2ea6', 'lightning');
-            spawnTargetRipple(lcx, lcy, '#ff2ea6', 310, 4);
-            spawnVectorBurst(lcx, lcy, '#ff2ea6', 32, true);
-            const loopGain = Math.max(120, Math.floor((state.livePips * state.liveMult) / 200));
-            spawnCollageShape('bullseye', node, { score: loopGain });
-            spawnCollageShape('nested_star', node, { score: loopGain * 0.9 });
-            triggerShake(18);
-            spawnPopup(node, 'LOOP ×2!', '#ff2ea6');
-            showBanner('★ CLOSED LOOP ×2 MULT! ★', 'linear-gradient(90deg, #ff2ea6 0%, #c6ff00 100%)', '#080b12');
-            addLog('Closed Loop triggered! ×2 Mult');
-            updateScoreUI();
-            await triggerCoinsForEvent('LOOP', node, ring, coinsUsedThisTurn);
+            if (!loopTriggered) {
+              loopTriggered = true;
+              state.liveMult = Math.floor((state.liveMult * 200) / 100);
+              animState.loopFlash = 42;
+              animState.comboCount += 3;
+              AudioFX.loop();
+              const lcx = (node.cells[0].x + node.cells[1].x) / 2;
+              const lcy = (node.cells[0].y + node.cells[1].y) / 2;
+              spawnEffectStamp('loop_riot', lcx, lcy, { color: '#ff2ea6', life: 44 });
+              spawnBeamToElement(node, '#eq-mult', '#ff2ea6', 'lightning');
+              spawnTargetRipple(lcx, lcy, '#ff2ea6', 310, 4);
+              spawnVectorBurst(lcx, lcy, '#ff2ea6', 32, true);
+              const loopGain = Math.max(120, Math.floor((state.livePips * state.liveMult) / 200));
+              spawnCollageShape('bullseye', node, { score: loopGain });
+              spawnCollageShape('nested_star', node, { score: loopGain * 0.9 });
+              triggerShake(18);
+              spawnPopup(node, 'LOOP ×2!', '#ff2ea6');
+              showBanner('★ CLOSED LOOP ×2 MULT! ★', 'linear-gradient(90deg, #ff2ea6 0%, #c6ff00 100%)', '#080b12');
+              addLog('Closed Loop triggered! ×2 Mult');
+              updateScoreUI();
+              await triggerCoinsForEvent('LOOP', node, ring, coinsUsedThisTurn);
+            } else {
+              addLog(`Extra Closed Loop (#${seenLoopEdges.size}) counted!`);
+            }
           }
         } else {
           visited.add(nb);
@@ -186,7 +193,6 @@ async function fireWave() {
   // All-Fives Terminal Bonus
   const fivesSum = getExposedArmEndSum();
   if (fivesSum > 0 && fivesSum % 5 === 0) {
-    forgeGrowthTriggers++;
     state.liveMult += 500;
     animState.comboCount += 2;
     triggerShake(11);
@@ -390,7 +396,7 @@ async function triggerCoinsForEvent(evt, node, ring, usedSet, ctx = {}) {
       } else if (trig.type === 'ON_WAVE_FIRE_PER_MODIFIED_COIN') {
         unitCount = state.coins.filter(c => c.modifier && c.modifier !== 'none').length;
         match = unitCount > 0;
-      } else if (trig.type === 'SCALING_ALL_FIVES_OR_LOOP') {
+      } else if (trig.type === 'SCALING_LOOP' || trig.type === 'SCALING_ALL_FIVES_OR_LOOP') {
         const growth = (ctx.forgeGrowthTriggers || 0) * (trig.permanentAddMultPerTrigger || 200);
         if (growth > 0) coin.storedMult = (coin.storedMult || 0) + growth;
         match = (coin.storedMult || 0) > 0 || growth > 0;
