@@ -84,7 +84,7 @@ function cloneCoin(template, preModId = 'none') {
     modifier: preModId,
     headsChance: getHeadsChanceForModifier(preModId),
     lastFace: null,
-    storedMult: 0
+    storedMult: template.triggerDef?.baseStoredMult || 0
   };
 }
 

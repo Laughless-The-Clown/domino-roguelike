@@ -118,9 +118,20 @@ function formatCoinTrigger(trig) {
     case 'ON_WAVE_FIRE_PER_MODIFIED_COIN': return 'Go! / Mod Coin';
     case 'SCALING_LOOP_OR_TURN_3':
     case 'SCALING_LOOP':
-    case 'SCALING_ALL_FIVES_OR_LOOP': return 'Loop / Wave 3';
+    case 'SCALING_ALL_FIVES_OR_LOOP': return 'Loop +2 / Wave 3';
     default: return trig.type;
   }
+}
+
+function getCoinSideLabel(coin, side) {
+  if (!coin) return '';
+  const eff = coin[side];
+  if (eff && eff.applyStoredMult) {
+    const raw = typeof coin.storedMult === 'number' ? coin.storedMult : (coin.triggerDef?.baseStoredMult || 200);
+    const n = Math.round(raw / 100);
+    return side === 'heads' ? `+${n} Mult & double growth this turn` : `+${n} & x1.25 Mult`;
+  }
+  return side === 'heads' ? (coin.headsText || '') : (coin.tailsText || '');
 }
 
 async function loadGameData() {

@@ -32,7 +32,6 @@ async function fireWave() {
   const seenLoopEdges = new Set();
   const coinsUsedThisTurn = new Set();
   const armEndNodes = [];
-  let forgeGrowthTriggers = 0;
 
   addLog(`--- Turn ${state.turn} Go! ---`);
 
@@ -98,7 +97,6 @@ async function fireWave() {
           const edgeKey = id < nb ? `${id}:${nb}` : `${nb}:${id}`;
           if (!seenLoopEdges.has(edgeKey)) {
             seenLoopEdges.add(edgeKey);
-            forgeGrowthTriggers++;
             if (!loopTriggered) {
               loopTriggered = true;
               state.liveMult = Math.floor((state.liveMult * 200) / 100);
@@ -119,9 +117,10 @@ async function fireWave() {
               showBanner('★ CLOSED LOOP ×2 MULT! ★', 'linear-gradient(90deg, #ff2ea6 0%, #c6ff00 100%)', '#080b12');
               addLog('Closed Loop triggered! ×2 Mult');
               updateScoreUI();
-              await triggerCoinsForEvent('LOOP', node, ring, coinsUsedThisTurn);
+              await triggerCoinsForEvent('LOOP', node, ring, coinsUsedThisTurn, { isFirstLoop: true });
             } else {
-              addLog(`Extra Closed Loop (#${seenLoopEdges.size}) counted!`);
+              addLog(`Extra Closed Loop (#${seenLoopEdges.size}) detected!`);
+              await triggerCoinsForEvent('LOOP', node, ring, coinsUsedThisTurn, { isFirstLoop: false });
             }
           }
         } else {
@@ -207,10 +206,9 @@ async function fireWave() {
     await triggerCoinsForEvent('ALL_FIVES', base0, maxRing, coinsUsedThisTurn);
   }
 
-  // End-of-wave Coin Triggers (Tinker's Washer, Scrappy Slug, Sprawler's Compass, Ledger Token, Minter's Stamp, Forge Medallion, Ouroboros Turn 3)
+  // End-of-wave Coin Triggers (Tinker's Washer, Scrappy Slug, Sprawler's Compass, Ledger Token, Minter's Stamp)
   await triggerCoinsForEvent('WAVE_END', base0, maxRing, coinsUsedThisTurn, {
-    armEndCount: armEndNodes.length,
-    forgeGrowthTriggers
+    armEndCount: armEndNodes.length
   });
 
   if (state.turn === (state.maxTurns || 3)) {
@@ -378,13 +376,22 @@ async function triggerCoinsForEvent(evt, node, ring, usedSet, ctx = {}) {
     const trig = coin.triggerDef || {};
     let match = false;
     let unitCount = 1;
-    let coinForgeTriggers = ctx.forgeGrowthTriggers || 0;
+    let coinForgeTriggers = 0;
 
     if (evt === 'ARM_END' && trig.type === 'ARM_END') match = true;
     else if (evt === 'ALL_FIVES' && trig.type === 'ALL_FIVES') match = true;
     else if (evt === 'LONGEST_ARM_END' && trig.type === 'LONGEST_ARM_END') match = true;
-    else if ((evt === 'LOOP' || evt === 'TURN_3') && trig.type === 'TURN_3_OR_LOOP') match = true;
-    else if (evt === 'WAVE_END') {
+    else if (((evt === 'LOOP' && ctx.isFirstLoop !== false) || evt === 'TURN_3') && trig.type === 'TURN_3_OR_LOOP') match = true;
+    else if ((evt === 'LOOP' || evt === 'TURN_3') && (trig.type === 'SCALING_LOOP_OR_TURN_3' || trig.type === 'SCALING_LOOP' || trig.type === 'SCALING_ALL_FIVES_OR_LOOP')) {
+      if (typeof coin.storedMult !== 'number' || coin.storedMult === 0) {
+        coin.storedMult = trig.baseStoredMult || 200;
+      }
+      if (evt === 'LOOP') {
+        coinForgeTriggers = 1;
+        coin.storedMult += (trig.permanentAddMultPerTrigger || 200);
+      }
+      match = true;
+    } else if (evt === 'WAVE_END') {
       if (trig.type === 'FULL_HAND_PLAYED') {
         match = (state.placementsThisTurn || 0) >= (trig.minPlacements || 5);
       } else if (trig.type === 'ON_WAVE_FIRE_PER_UNUSED_DISCARD') {
@@ -397,12 +404,6 @@ async function triggerCoinsForEvent(evt, node, ring, usedSet, ctx = {}) {
       } else if (trig.type === 'ON_WAVE_FIRE_PER_MODIFIED_COIN') {
         unitCount = state.coins.filter(c => c.modifier && c.modifier !== 'none').length;
         match = unitCount > 0;
-      } else if (trig.type === 'SCALING_LOOP_OR_TURN_3' || trig.type === 'SCALING_LOOP' || trig.type === 'SCALING_ALL_FIVES_OR_LOOP') {
-        const isFinalWave = state.turn === (state.maxTurns || 3);
-        coinForgeTriggers = (ctx.forgeGrowthTriggers || 0) + (isFinalWave ? 1 : 0);
-        const growth = coinForgeTriggers * (trig.permanentAddMultPerTrigger || 200);
-        if (growth > 0) coin.storedMult = (coin.storedMult || 0) + growth;
-        match = (coin.storedMult || 0) > 0 || growth > 0;
       }
     }
 

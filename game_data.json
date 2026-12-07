@@ -546,16 +546,16 @@
       "cost": 8,
       "trigger": {
         "type": "SCALING_LOOP_OR_TURN_3",
-        "permanentAddMultPerTrigger": 200,
-        "oncePerTurn": true
+        "baseStoredMult": 200,
+        "permanentAddMultPerTrigger": 200
       },
       "heads": {
-        "label": "Apply stored Mult & double growth this turn",
+        "label": "+2 Mult & double growth this turn",
         "applyStoredMult": true,
         "doubleGrowthThisTurn": true
       },
       "tails": {
-        "label": "Apply stored Mult & x1.25 Mult",
+        "label": "+2 & x1.25 Mult",
         "applyStoredMult": true,
         "xMult": 125
       }

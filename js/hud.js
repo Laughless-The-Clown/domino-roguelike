@@ -43,10 +43,9 @@ function showCoinTooltip(coin, anchorEl, opts = {}) {
     ${isTarnished ? `<div class="tt-mod" style="color:#ff8aa6;background:rgba(255,36,91,0.22);margin-bottom:6px;">${disabledMsg}</div>` : ''}
     <div class="tt-trig">Triggers on: <strong style="color:#fff;">${coin.trigger}</strong></div>
     <div class="tt-sides">
-      <div class="tt-side h ${hCls}"><span>HEADS (${Math.round(coin.headsChance * 100)}%): ${coin.headsText}</span>${hPill}</div>
-      <div class="tt-side t ${tCls}"><span>TAILS (${Math.round((1 - coin.headsChance) * 100)}%): ${coin.tailsText}</span>${tPill}</div>
+      <div class="tt-side h ${hCls}"><span>HEADS (${Math.round(coin.headsChance * 100)}%): ${getCoinSideLabel(coin, 'heads')}</span>${hPill}</div>
+      <div class="tt-side t ${tCls}"><span>TAILS (${Math.round((1 - coin.headsChance) * 100)}%): ${getCoinSideLabel(coin, 'tails')}</span>${tPill}</div>
     </div>
-    ${coin.storedMult > 0 ? `<div class="tt-mod">⚒ Stored Mult: +${(coin.storedMult/100).toFixed(0)} Mult</div>` : ''}
     ${modDef ? `<div class="tt-mod">★ ${modDef.name}: ${modDef.desc}</div>` : ''}
     ${touchShopBar}
   `;
@@ -203,7 +202,9 @@ function renderCoinsToContainer(container, flippingId = null, inShop = false) {
         const hitCls = c.lastFace === 'B' ? 'hit-both' : c.lastFace === 'H' ? 'hit-heads' : 'hit-tails';
         slot.classList.add('flipping', flipCls, hitCls);
         const tagCls = c.lastFace === 'B' ? 'b' : c.lastFace === 'H' ? 'h' : 't';
-        const tagTxt = c.lastFace === 'B' ? `BOTH! ${c.headsText} + ${c.tailsText}` : c.lastFace === 'H' ? `HEADS! ${c.headsText}` : `TAILS! ${c.tailsText}`;
+        const hTxt = getCoinSideLabel(c, 'heads');
+        const tTxt = getCoinSideLabel(c, 'tails');
+        const tagTxt = c.lastFace === 'B' ? `BOTH! ${hTxt} + ${tTxt}` : c.lastFace === 'H' ? `HEADS! ${hTxt}` : `TAILS! ${tTxt}`;
         popTag = `<div class="coin-pop-tag ${tagCls}">${tagTxt}</div>`;
       }
       if (state.pendingModifier) {

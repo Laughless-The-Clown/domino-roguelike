@@ -83,7 +83,7 @@ Every Coin has no dead sides, and the 24-Coin roster is split evenly between Hea
 | Ouroboros Medallion | Rare | $8 | Turn 3 or Loop | ×2.5 Mult | ×1.5 Mult & +50 Pips |
 | Titan's Crown | Rare | $8 | Heavy tile (pip sum ≥ 10) | +40 Pips & +4 Mult | ×1.4 Mult |
 | Minter's Stamp | Rare | $8 | Go! (per Modified Coin owned) | ×1.25 Mult each | +5 Mult & +25 Pips each |
-| Forge Medallion | Rare | $8 | Permanent scaler (+2 Mult per Loop or Wave 3) | Stored Mult & double growth this turn | Stored Mult & ×1.25 Mult |
+| Forge Medallion | Rare | $8 | Loop +2 / Wave 3 (starts at +2 Mult, +2 per Loop) | +N Mult & double growth this turn | +N & ×1.25 Mult |
 
 ### Coin Modifiers (1 per Coin)
 
