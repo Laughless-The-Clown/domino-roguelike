@@ -545,7 +545,7 @@
       "rarity": "Rare",
       "cost": 8,
       "trigger": {
-        "type": "SCALING_LOOP",
+        "type": "SCALING_LOOP_OR_TURN_3",
         "permanentAddMultPerTrigger": 200,
         "oncePerTurn": true
       },

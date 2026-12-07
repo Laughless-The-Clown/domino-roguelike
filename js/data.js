@@ -116,8 +116,9 @@ function formatCoinTrigger(trig) {
     case 'TURN_3_OR_LOOP': return 'Turn 3 / Loop';
     case 'TILE_PIP_SUM_MIN': return `Pip Sum ≥ ${trig.minSum || 10}`;
     case 'ON_WAVE_FIRE_PER_MODIFIED_COIN': return 'Go! / Mod Coin';
+    case 'SCALING_LOOP_OR_TURN_3':
     case 'SCALING_LOOP':
-    case 'SCALING_ALL_FIVES_OR_LOOP': return 'Closed Loop';
+    case 'SCALING_ALL_FIVES_OR_LOOP': return 'Loop / Wave 3';
     default: return trig.type;
   }
 }

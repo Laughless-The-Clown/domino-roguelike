@@ -378,6 +378,7 @@ async function triggerCoinsForEvent(evt, node, ring, usedSet, ctx = {}) {
     const trig = coin.triggerDef || {};
     let match = false;
     let unitCount = 1;
+    let coinForgeTriggers = ctx.forgeGrowthTriggers || 0;
 
     if (evt === 'ARM_END' && trig.type === 'ARM_END') match = true;
     else if (evt === 'ALL_FIVES' && trig.type === 'ALL_FIVES') match = true;
@@ -396,15 +397,17 @@ async function triggerCoinsForEvent(evt, node, ring, usedSet, ctx = {}) {
       } else if (trig.type === 'ON_WAVE_FIRE_PER_MODIFIED_COIN') {
         unitCount = state.coins.filter(c => c.modifier && c.modifier !== 'none').length;
         match = unitCount > 0;
-      } else if (trig.type === 'SCALING_LOOP' || trig.type === 'SCALING_ALL_FIVES_OR_LOOP') {
-        const growth = (ctx.forgeGrowthTriggers || 0) * (trig.permanentAddMultPerTrigger || 200);
+      } else if (trig.type === 'SCALING_LOOP_OR_TURN_3' || trig.type === 'SCALING_LOOP' || trig.type === 'SCALING_ALL_FIVES_OR_LOOP') {
+        const isFinalWave = state.turn === (state.maxTurns || 3);
+        coinForgeTriggers = (ctx.forgeGrowthTriggers || 0) + (isFinalWave ? 1 : 0);
+        const growth = coinForgeTriggers * (trig.permanentAddMultPerTrigger || 200);
         if (growth > 0) coin.storedMult = (coin.storedMult || 0) + growth;
         match = (coin.storedMult || 0) > 0 || growth > 0;
       }
     }
 
     if (match) {
-      await flipCoin(i, node, usedSet, { unitCount, forgeGrowthTriggers: ctx.forgeGrowthTriggers || 0 });
+      await flipCoin(i, node, usedSet, { unitCount, forgeGrowthTriggers: coinForgeTriggers });
     }
   }
 }
