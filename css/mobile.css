@@ -553,6 +553,11 @@ body.is-touch .coin-sell-chip {
     font-size: 9.5px;
     padding: 3px 6px;
   }
+  .tiles-left-pill {
+    font-size: 9.5px;
+    padding: 3px 8px;
+    border-width: 1.5px;
+  }
   #hand-dock #btn-rotate,
   #hand-dock #btn-discard {
     padding: 8px 6px !important;
@@ -1138,6 +1143,7 @@ body.is-touch .coin-sell-chip {
   .hand-tile.selected { transform: translateY(-10px) scale(1.08); }
   #hand-dock .dock-side { min-width: 102px; gap: 4px; }
   .place-pill { font-size: 8.5px; padding: 2px 5px; }
+  .tiles-left-pill { font-size: 8.5px; padding: 2px 7px; border-width: 1.5px; }
   #hand-dock #btn-rotate,
   #hand-dock #btn-discard { padding: 5px 6px !important; font-size: 10px !important; min-height: 28px; }
   #hand-dock #btn-fire,
