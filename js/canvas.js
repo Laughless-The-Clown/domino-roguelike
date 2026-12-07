@@ -337,7 +337,8 @@ function spawnCollageShape(kind, node, opts = {}) {
   const gy = baseGy + Math.sin(ang) * dist;
 
   // Balanced permutation of the 3 level shades + white & black
-  const variant = animState.collage.length % 3;
+  animState.collageSeq = (animState.collageSeq || 0) + 1;
+  const variant = animState.collageSeq % 3;
   const c1 = opts.c1 || (variant === 0 ? main : variant === 1 ? light : deep);
   const c2 = opts.c2 || (variant === 0 ? '#ffffff' : variant === 1 ? main : light);
   const c3 = opts.c3 || (variant === 0 ? deep : variant === 1 ? '#ffffff' : main);
@@ -388,8 +389,23 @@ function spawnCollageShape(kind, node, opts = {}) {
     phase: Math.random() * Math.PI * 2
   });
 
-  if (animState.collage.length > 56) {
+  const MAX_COLLAGE = 56;
+  const MAX_ACTIVE_COLLAGE = 28;
+  if (animState.collage.length > MAX_COLLAGE) {
     animState.collage.shift();
+    // Compensate for removed old shapes by turning the oldest active shape black
+    // once enough new colored shapes are on screen, preserving the black silhouette backdrop
+    let activeCount = 0;
+    let oldestActive = null;
+    for (const s of animState.collage) {
+      if (!s.silhouetted) {
+        if (!oldestActive) oldestActive = s;
+        activeCount++;
+      }
+    }
+    if (oldestActive && activeCount > MAX_ACTIVE_COLLAGE) {
+      oldestActive.silhouetted = true;
+    }
   }
 }
 
