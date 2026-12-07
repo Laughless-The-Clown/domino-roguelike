@@ -111,7 +111,7 @@
         ]
       },
       "heads": {
-        "label": "+2 Mult",
+        "label": "+2 Multi",
         "addMult": 200
       },
       "tails": {
@@ -150,7 +150,7 @@
         "addPips": 25
       },
       "tails": {
-        "label": "+3 Mult",
+        "label": "+3 Multi",
         "addMult": 300
       }
     },
@@ -163,7 +163,7 @@
         "type": "DOUBLE"
       },
       "heads": {
-        "label": "+4 Mult",
+        "label": "+4 Multi",
         "addMult": 400
       },
       "tails": {
@@ -189,7 +189,7 @@
         ]
       },
       "heads": {
-        "label": "+2 Mult",
+        "label": "+2 Multi",
         "addMult": 200
       },
       "tails": {
@@ -217,7 +217,7 @@
         "addPips": 14
       },
       "tails": {
-        "label": "+2 Mult",
+        "label": "+2 Multi",
         "addMult": 200
       }
     },
@@ -234,7 +234,7 @@
         "addPips": 20
       },
       "tails": {
-        "label": "+3 Mult",
+        "label": "+3 Multi",
         "addMult": 300
       }
     },
@@ -249,7 +249,7 @@
         "maxRing": 2
       },
       "heads": {
-        "label": "+3 Mult",
+        "label": "+3 Multi",
         "addMult": 300
       },
       "tails": {
@@ -272,7 +272,7 @@
         "addMoney": 3
       },
       "tails": {
-        "label": "+6 Mult",
+        "label": "+6 Multi",
         "addMult": 600
       }
     },
@@ -286,7 +286,7 @@
         "oncePerTurn": true
       },
       "heads": {
-        "label": "+3 Mult per unused Discard",
+        "label": "+3 Multi per unused Discard",
         "addMultPerUnit": 300
       },
       "tails": {
@@ -310,7 +310,7 @@
         "addPips": 40
       },
       "tails": {
-        "label": "+6 Mult",
+        "label": "+6 Multi",
         "addMult": 600
       }
     },
@@ -323,11 +323,11 @@
         "type": "ALL_FIVES"
       },
       "heads": {
-        "label": "x1.5 Mult",
+        "label": "x1.5 Multi",
         "xMult": 150
       },
       "tails": {
-        "label": "+5 Mult & +$3",
+        "label": "+5 Multi & +$3",
         "addMult": 500,
         "addMoney": 3
       }
@@ -369,7 +369,7 @@
         "addPips": 28
       },
       "tails": {
-        "label": "+4 Mult",
+        "label": "+4 Multi",
         "addMult": 400
       }
     },
@@ -387,7 +387,7 @@
         "addMoney": 1
       },
       "tails": {
-        "label": "+4 Mult",
+        "label": "+4 Multi",
         "addMult": 400
       }
     },
@@ -402,11 +402,11 @@
         "oncePerTurn": true
       },
       "heads": {
-        "label": "x1.5 Mult",
+        "label": "x1.5 Multi",
         "xMult": 150
       },
       "tails": {
-        "label": "+10 Mult & +$2",
+        "label": "+10 Multi & +$2",
         "addMult": 1000,
         "addMoney": 2
       }
@@ -424,7 +424,7 @@
         "addPips": 35
       },
       "tails": {
-        "label": "x1.25 Mult",
+        "label": "x1.25 Multi",
         "xMult": 125
       }
     },
@@ -438,7 +438,7 @@
         "oncePerTurn": true
       },
       "heads": {
-        "label": "+1 Mult per $5 banked",
+        "label": "+1 Multi per $5 banked",
         "addMultPerFiveBanked": 100
       },
       "tails": {
@@ -462,7 +462,7 @@
         "addPips": 18
       },
       "tails": {
-        "label": "x1.25 Mult",
+        "label": "x1.25 Multi",
         "xMult": 125
       }
     },
@@ -475,11 +475,11 @@
         "type": "DOUBLE"
       },
       "heads": {
-        "label": "+8 Mult",
+        "label": "+8 Multi",
         "addMult": 800
       },
       "tails": {
-        "label": "x1.5 Mult",
+        "label": "x1.5 Multi",
         "xMult": 150
       }
     },
@@ -492,11 +492,11 @@
         "type": "TURN_3_OR_LOOP"
       },
       "heads": {
-        "label": "x2.5 Mult",
+        "label": "x2.5 Multi",
         "xMult": 250
       },
       "tails": {
-        "label": "x1.5 Mult & +50 Pips",
+        "label": "x1.5 Multi & +50 Pips",
         "xMult": 150,
         "addPips": 50
       }
@@ -511,12 +511,12 @@
         "minSum": 10
       },
       "heads": {
-        "label": "+40 Pips & +4 Mult",
+        "label": "+40 Pips & +4 Multi",
         "addPips": 40,
         "addMult": 400
       },
       "tails": {
-        "label": "x1.4 Mult",
+        "label": "x1.4 Multi",
         "xMult": 140
       }
     },
@@ -530,11 +530,11 @@
         "oncePerTurn": true
       },
       "heads": {
-        "label": "x1.25 Mult per Modified Coin",
+        "label": "x1.25 Multi per Modified Coin",
         "xMultPerUnit": 125
       },
       "tails": {
-        "label": "+5 Mult & +25 Pips per Modified Coin",
+        "label": "+5 Multi & +25 Pips per Modified Coin",
         "addMultPerUnit": 500,
         "addPipsPerUnit": 25
       }
@@ -550,12 +550,12 @@
         "permanentAddMultPerTrigger": 200
       },
       "heads": {
-        "label": "+2 Mult & double growth this turn",
+        "label": "+2 Multi & double growth this wave",
         "applyStoredMult": true,
         "doubleGrowthThisTurn": true
       },
       "tails": {
-        "label": "+2 & x1.25 Mult",
+        "label": "+2 & x1.25 Multi",
         "applyStoredMult": true,
         "xMult": 125
       }
@@ -572,7 +572,7 @@
         ]
       },
       "heads": {
-        "label": "+3 Mult",
+        "label": "+3 Multi",
         "addMult": 300
       },
       "tails": {
@@ -630,7 +630,7 @@
       "cost": 4,
       "triggerBoth": true,
       "shatterChance": 0.25,
-      "description": "Triggers both Heads and Tails; 1-in-4 chance to shatter after round."
+      "description": "Triggers both Heads and Tails; 1-in-4 chance to shatter after node."
     }
   ],
   "tileEnhancements": [
@@ -641,7 +641,7 @@
       "addPips": 40,
       "addMult": 400,
       "stopsWave": true,
-      "description": "+40 Pips & +4 Mult, but stops the wave from continuing past it."
+      "description": "+40 Pips & +4 Multi, but stops the wave from continuing past it."
     },
     {
       "id": "crystal",
@@ -649,7 +649,7 @@
       "cost": 5,
       "xMult": 150,
       "shatterChance": 0.25,
-      "description": "x1.5 Mult when hit; 1-in-4 chance to shatter permanently after Turn 3."
+      "description": "x1.5 Multi when hit; 1-in-4 chance to shatter permanently after Wave 3."
     },
     {
       "id": "bounce",
@@ -670,7 +670,7 @@
       "name": "Phantom",
       "cost": 5,
       "freePlacement": true,
-      "description": "Free Placement: placing this tile does not cost one of your Placements this turn."
+      "description": "Free Placement: placing this tile does not cost one of your Placements this wave."
     }
   ],
   "pipTypes": [
@@ -687,14 +687,14 @@
       "cost": 5,
       "connectedMultStep": 300,
       "soloMult": 100,
-      "description": "Prismatic pips: +1 Mult solo, or builds +3/+6/+9 Mult per connected Rainbow tile scored! Stacks with tile types."
+      "description": "Prismatic pips: +1 Multi solo, or builds +3/+6/+9 Multi per connected Rainbow tile scored! Stacks with tile types."
     },
     {
       "id": "iron",
       "name": "Iron Pips",
       "cost": 5,
       "armEndXMult": 135,
-      "description": "Square steel bolts: grants x1.35 Mult when this tile is an Arm End. Stacks with tile types."
+      "description": "Square steel bolts: grants x1.35 Multi when this tile is an Arm End. Stacks with tile types."
     },
     {
       "id": "vampire",
@@ -794,7 +794,7 @@
         -1
       ],
       "armEndBonusMult": 300,
-      "bonus": "+3 Mult when exposed at an Arm End."
+      "bonus": "+3 Multi when exposed at an Arm End."
     },
     "9": {
       "name": "Crown",
@@ -815,37 +815,37 @@
     {
       "id": "tremor",
       "name": "The Tremor",
-      "description": "Terminal tiles shatter after Turn 1 and Turn 2 scoring."
+      "description": "Terminal tiles shatter after Wave 1 and Wave 2 scoring."
     },
     {
       "id": "monolith",
       "name": "The Monolith",
-      "description": "Doubles do not split into new arms and grant +0 Mult."
+      "description": "Doubles do not split into new arms and grant +0 Multi."
     },
     {
       "id": "counterfeit",
       "name": "The Counterfeit",
-      "description": "All Coins are forced to land on Tails this round."
+      "description": "All Coins are forced to land on Tails this node."
     },
     {
       "id": "tarnish",
       "name": "The Tarnish",
-      "description": "Disables 1 random Coin each turn."
+      "description": "Disables 1 random Coin each wave."
     },
     {
       "id": "hollow",
       "name": "The Hollow",
-      "description": "All 5 and 6 pips are debuffed to 0 (Blanks) this round."
+      "description": "All 5 and 6 pips are debuffed to 0 (Blanks) this node."
     },
     {
       "id": "anchor",
       "name": "The Anchor",
-      "description": "Max 3 tile placements per turn instead of 5."
+      "description": "Max 3 tile placements per wave instead of 5."
     },
     {
       "id": "dampener",
       "name": "The Dampener",
-      "description": "Scoring wave loses -1 Mult per Step past Step 1."
+      "description": "Scoring wave loses -1 Multi per Step past Step 1."
     }
   ],
   "starterDecks": [
@@ -1013,7 +1013,7 @@
       "id": "extra_hand",
       "name": "Extra Hand",
       "cost": 10,
-      "effect": "Draw up to 8 tiles per turn instead of 7."
+      "effect": "Draw up to 8 tiles per wave instead of 7."
     },
     {
       "id": "loaded_table",
@@ -1031,7 +1031,7 @@
       "id": "sleight_of_hand",
       "name": "Sleight of Hand",
       "cost": 10,
-      "effect": "+1 Discard per Round permanently."
+      "effect": "+1 Discard per Node permanently."
     },
     {
       "id": "double_mint",

@@ -91,9 +91,25 @@
   }
   body[data-theme="boss"] #lbl-blind { background: #ff1e56; color: #fff; }
   #lbl-turn {
-    font-size: 11.5px; font-weight: 900; color: #fff;
-    background: rgba(8, 12, 26, 0.56); padding: 3px 9px; border-radius: 7px;
-    border: none; transform: skewX(-6deg);
+    position: absolute;
+    top: calc(100% + 8px);
+    left: 50%;
+    transform: translateX(-50%) skewX(-8deg);
+    font-size: 14.5px; font-weight: 900; letter-spacing: 0.08em;
+    color: #c6ff00;
+    background: #080b12;
+    padding: 5px 20px;
+    border-radius: 999px;
+    border: 2.5px solid #c6ff00;
+    box-shadow: 4px 4px 0 #000000;
+    white-space: nowrap;
+    pointer-events: none;
+    z-index: 4;
+  }
+  #lbl-turn.final-wave {
+    color: #ffe24a;
+    border-color: #ff2ea6;
+    background: linear-gradient(90deg, #1b0614 0%, #3a0826 100%);
   }
   .boss-banner {
     margin-top: 7px; padding: 5px 9px; border-radius: 8px;

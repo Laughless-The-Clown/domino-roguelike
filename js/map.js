@@ -3,15 +3,15 @@
 const CURSE_DEFS = [
   { id: 'minus_discard',   name: 'Rusty Discards',   short: '-1 Discard',   desc: '-1 Discard per node.' },
   { id: 'minus_hand',      name: 'Cramped Hand',     short: '-1 Hand',   desc: '-1 Hand Size.' },
-  { id: 'minus_placement', name: 'Heavy Fingers',    short: '-1 Place',  desc: '-1 Tile Placement per turn.' },
+  { id: 'minus_placement', name: 'Heavy Fingers',    short: '-1 Place',  desc: '-1 Tile Placement per wave.' },
   { id: 'tax_reroll',      name: 'Shop Tariff',      short: '+$2 Roll',  desc: '+$2 Shop Reroll cost.' }
 ];
 
 const ANOMALY_DEFS = [
   { id: 'tails_tide',    name: 'Tails Tide',    desc: '75% Tails odds for all coins.' },
   { id: 'heads_rush',    name: 'Heads Rush',    desc: '75% Heads odds for all coins.' },
-  { id: 'short_fuse',    name: 'Short Fuse',    desc: '2 Turns · starts at ×1.75 Base Mult.' },
-  { id: 'heavy_gravity', name: 'Heavy Gravity', desc: '1.35× Target · Doubles give +4 Mult.' },
+  { id: 'short_fuse',    name: 'Short Fuse',    desc: '2 Waves · starts at ×1.75 Base Multi.' },
+  { id: 'heavy_gravity', name: 'Heavy Gravity', desc: '1.35× Target · Doubles give +4 Multi.' },
   { id: 'dead_slot',     name: 'Dead Slot',     desc: 'Disables 1 random Coin for the entire node.' }
 ];
 

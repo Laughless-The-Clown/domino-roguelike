@@ -16,7 +16,7 @@ function showCoinTooltip(coin, anchorEl, opts = {}) {
     && !document.body.classList.contains('in-shop')
     && !document.body.classList.contains('in-map');
   const disabledMsg = disabledByBoss
-    ? '☠ TARNISHED: Disabled by The Tarnish this turn!'
+    ? '☠ TARNISHED: Disabled by The Tarnish this wave!'
     : '✦ DEAD SLOT: Disabled for this entire node!';
 
   const showTouchShopActions = !!(
@@ -91,7 +91,7 @@ function showTileTooltip(tile, anchorEl) {
     highNotes.push({ tag: 'DOUBLE-7 PRISM', desc: '14 Base Pips · Prism Double · connects to 6, 7, or ★.' });
   } else {
     if (tile.pipA === 7 || tile.pipB === 7) highNotes.push({ tag: 'LUCKY 7', desc: 'Bridges cleanly from 6, 7, or ★.' });
-    if (tile.pipA === 8 || tile.pipB === 8) highNotes.push({ tag: 'HEAVY 8', desc: '+3 Mult when exposed at an Arm End.' });
+    if (tile.pipA === 8 || tile.pipB === 8) highNotes.push({ tag: 'HEAVY 8', desc: '+3 Multi when exposed at an Arm End.' });
     if (tile.pipA === 9 || tile.pipB === 9) highNotes.push({ tag: 'CROWN 9', desc: 'Counts as a Double for Coin triggers.' });
   }
 
@@ -383,7 +383,16 @@ function updateScoreUI() {
   syncTheme();
   const nodeLabel = state.activeNode ? `S${state.sector} · ${state.activeNode.name}` : `Sector ${state.sector}`;
   document.getElementById('lbl-blind').textContent = nodeLabel;
-  document.getElementById('lbl-turn').textContent = `Turn ${state.turn}/${state.maxTurns || 3}`;
+  const maxWaves = state.maxTurns || 3;
+  const turnEl = document.getElementById('lbl-turn');
+  if (turnEl) {
+    turnEl.textContent = `WAVE ${state.turn} / ${maxWaves}`;
+    turnEl.classList.toggle('final-wave', state.turn >= maxWaves);
+  }
+  const eqWaveLabel = document.getElementById('eq-wave-label');
+  if (eqWaveLabel) {
+    eqWaveLabel.textContent = `WAVE ${animState.equationWave || 1} SCORE EQUATION`;
+  }
 
   const pipsEl = document.getElementById('eq-pips');
   const multEl = document.getElementById('eq-mult');

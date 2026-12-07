@@ -658,7 +658,7 @@ function openGameOver() {
   modal.innerHTML = `
     <div class="pack-reveal">
       <div class="shop-title" style="font-size:32px;">RUN ENDED — ANTE ${state.ante}</div>
-      <div style="font-size:18px;font-weight:800;">Final Round Score: <strong style="color:var(--gold);">${state.roundScore.toLocaleString()}</strong> / ${state.targetScore.toLocaleString()}</div>
+      <div style="font-size:18px;font-weight:800;">Final Node Score: <strong style="color:var(--gold);">${state.roundScore.toLocaleString()}</strong> / ${state.targetScore.toLocaleString()}</div>
       <button class="primary" style="padding:14px 32px;font-size:16px;" onclick="startNewRun()">Start New Run</button>
     </div>
   `;

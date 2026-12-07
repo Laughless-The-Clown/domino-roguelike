@@ -274,6 +274,7 @@ function startNodeEncounter(node) {
   document.body.classList.remove('in-shop', 'in-map', 'wave-active', 'victory-ready');
   hideVictoryDock();
   animState.collage = [];
+  animState.equationWave = 1;
   hideCoinTooltip();
   clearLog();
   addLog(`Entered ${node.name} (Target: ${state.targetScore.toLocaleString()})`);
@@ -483,7 +484,7 @@ function placeTileOnSocket(socketIdx) {
   animState.beatPulse = 0.7;
 
   if (bonds.length > 0) {
-    addLog('Side-Touch Bond formed! Closed Loop ready (×2 Mult).');
+    addLog('Side-Touch Bond formed! Closed Loop ready (×2 Multi).');
     showBanner('★ SIDE-TOUCH BOND READY! ×2 ★', 'linear-gradient(90deg, #ff2ea6, #c6ff00)', '#080b12');
   }
   hoveredSocketIdx = -1;

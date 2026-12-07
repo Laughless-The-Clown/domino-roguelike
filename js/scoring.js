@@ -4,6 +4,7 @@ async function fireWave() {
   if (animState.running) return;
   animState.running = true;
   animState.scoreBanked = false;
+  animState.equationWave = state.turn;
   document.body.classList.add('wave-active');
   hideCoinTooltip();
   state.discardMode = false;
@@ -32,7 +33,7 @@ async function fireWave() {
   const coinsUsedThisTurn = new Set();
   const armEndNodes = [];
 
-  addLog(`--- Turn ${state.turn} Go! ---`);
+  addLog(`--- Wave ${state.turn} Go! ---`);
 
   while (frontier.length > 0) {
     if (state.activeBoss?.id === 'bottleneck' && ring > 3) {
@@ -75,7 +76,7 @@ async function fireWave() {
         const dcy = (node.cells[0].y + node.cells[1].y) / 2;
         spawnEffectStamp('double_cross', dcx, dcy, { color: '#ffd400', life: 32 });
         spawnBeamToElement(node, '#eq-mult', '#ffd400', 'comet');
-        spawnPopup(node, `+${dblAdd / 100} MULT!`, '#ffd400');
+        spawnPopup(node, `+${dblAdd / 100} MULTI!`, '#ffd400');
         spawnVectorBurst(dcx, dcy, '#ffd400', 12, false);
         spawnCollageShape('nested_star', node, { score: Math.max(24, state.livePips * (dblAdd / 100)) });
         triggerShake(6);
@@ -113,11 +114,11 @@ async function fireWave() {
             triggerShake(18);
             spawnPopup(node, loopNum > 1 ? `LOOP #${loopNum} ×2!` : 'LOOP ×2!', '#ff2ea6');
             showBanner(
-              loopNum > 1 ? `★ CLOSED LOOP #${loopNum} ×2 MULT! ★` : '★ CLOSED LOOP ×2 MULT! ★',
+              loopNum > 1 ? `★ CLOSED LOOP #${loopNum} ×2 MULTI! ★` : '★ CLOSED LOOP ×2 MULTI! ★',
               'linear-gradient(90deg, #ff2ea6 0%, #c6ff00 100%)',
               '#080b12'
             );
-            addLog(loopNum > 1 ? `Closed Loop #${loopNum} triggered! ×2 Mult` : 'Closed Loop triggered! ×2 Mult');
+            addLog(loopNum > 1 ? `Closed Loop #${loopNum} triggered! ×2 Multi` : 'Closed Loop triggered! ×2 Multi');
             updateScoreUI();
             await triggerCoinsForEvent('LOOP', node, ring, coinsUsedThisTurn);
           }
@@ -184,7 +185,7 @@ async function fireWave() {
   // Ring Depth Bonus
   if (maxRing > 0) {
     state.liveMult += maxRing * 100;
-    addLog(`Step Depth (${maxRing}): +${maxRing} Mult`);
+    addLog(`Step Depth (${maxRing}): +${maxRing} Multi`);
   }
 
   // All-Fives Terminal Bonus
@@ -198,8 +199,8 @@ async function fireWave() {
       spawnBeamToElement(base0, '#eq-mult', '#b8ff1a', 'comet');
       spawnCollageShape('nested_star', base0, { score: Math.max(110, state.livePips * 5) });
     }
-    showBanner(`★ ALL-FIVES (${fivesSum}) +5 MULT! ★`, 'linear-gradient(90deg, #b8ff1a, #00e5ff)', '#080b12');
-    addLog(`All-Fives Terminal (${fivesSum}): +5 Mult`);
+    showBanner(`★ ALL-FIVES (${fivesSum}) +5 MULTI! ★`, 'linear-gradient(90deg, #b8ff1a, #00e5ff)', '#080b12');
+    addLog(`All-Fives Terminal (${fivesSum}): +5 Multi`);
     updateScoreUI();
     await triggerCoinsForEvent('ALL_FIVES', base0, maxRing, coinsUsedThisTurn);
   }
@@ -223,13 +224,13 @@ async function fireWave() {
   showBanner(
     crushed
       ? `★ NODE CLEARED! +${turnScore.toLocaleString()} ★`
-      : `TURN ${state.turn} SCORE: +${turnScore.toLocaleString()}!`,
+      : `WAVE ${state.turn} SCORE: +${turnScore.toLocaleString()}!`,
     crushed
       ? 'linear-gradient(90deg, #ffd400, #b8ff1a, #00e5ff)'
       : 'linear-gradient(90deg, #00d0ff, #b8ff1a)',
     '#080b12'
   );
-  addLog(`Turn ${state.turn} Score: ${state.livePips} × ${(state.liveMult / 100).toFixed(2)} = ${turnScore.toLocaleString()}`);
+  addLog(`Wave ${state.turn} Score: ${state.livePips} × ${(state.liveMult / 100).toFixed(2)} = ${turnScore.toLocaleString()}`);
   animState.activeRing = -1;
   renderAll();
   await new Promise(r => setTimeout(r, (crushed ? 650 : 520) / state.speed));
@@ -320,7 +321,7 @@ async function scoreTile(node, usedSet, parentNode = null) {
     spawnEffectStamp('crystal_prism', cx, cy, { color: '#00e5ff', life: 34 });
     spawnCollageShape('nested_star', node, { score: Math.max(80, Math.floor((state.livePips * state.liveMult) / 300)) });
     spawnBeamToElement(node, '#eq-mult', '#00e5ff', 'lightning');
-    spawnPopup(node, '×1.5 MULT!', '#00e5ff');
+    spawnPopup(node, '×1.5 MULTI!', '#00e5ff');
     spawnVectorBurst(cx, cy, '#00e5ff', 14, true);
   } else if (node.enhancement === 'charged' && state.coins.length > 0) {
     const randIdx = Math.floor(Math.random() * state.coins.length);
@@ -566,7 +567,7 @@ function handleEndOfRoundShatters() {
   }
   state.coins = state.coins.filter(c => {
     if (c.modifier === 'cracked' && Math.random() < 0.25) {
-      addLog(`Cracked Coin (${c.name}) shattered after the round!`);
+      addLog(`Cracked Coin (${c.name}) shattered after the node!`);
       return false;
     }
     return true;

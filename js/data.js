@@ -105,20 +105,20 @@ function formatCoinTrigger(trig) {
     case 'DOUBLE': return 'Double';
     case 'PIP_PARITY': return trig.parity === 'odd' ? 'Odd pip' : 'Even pip (2–8)';
     case 'BENT_TILE': return '90° Bent Tile';
-    case 'FULL_HAND_PLAYED': return `All ${trig.minPlacements || 5} Placed (1/T)`;
+    case 'FULL_HAND_PLAYED': return `All ${trig.minPlacements || 5} Placed (1/W)`;
     case 'ON_WAVE_FIRE_PER_UNUSED_DISCARD': return 'Go! / Unused Discard';
     case 'ALL_FIVES': return 'All-Fives';
-    case 'LONGEST_ARM_END': return 'Last Tile (1/T)';
+    case 'LONGEST_ARM_END': return 'Last Tile (1/W)';
     case 'OTHER_COIN_TAILS': return 'Other Coin Tails';
-    case 'MIN_ARM_ENDS': return `${trig.minArmEnds || 4}+ Arm Ends (1/T)`;
+    case 'MIN_ARM_ENDS': return `${trig.minArmEnds || 4}+ Arm Ends (1/W)`;
     case 'ENHANCED_TILE': return 'Enhanced Tile';
-    case 'ON_WAVE_FIRE': return 'Go! (1/T)';
-    case 'TURN_3_OR_LOOP': return 'Loop / Turn 3';
+    case 'ON_WAVE_FIRE': return 'Go! (1/W)';
+    case 'TURN_3_OR_LOOP': return 'Loop / Wave 3';
     case 'TILE_PIP_SUM_MIN': return `Pip Sum ≥ ${trig.minSum || 10}`;
     case 'ON_WAVE_FIRE_PER_MODIFIED_COIN': return 'Go! / Mod Coin';
     case 'SCALING_LOOP_OR_TURN_3':
     case 'SCALING_LOOP':
-    case 'SCALING_ALL_FIVES_OR_LOOP': return 'Loop +2 / Turn 3';
+    case 'SCALING_ALL_FIVES_OR_LOOP': return 'Loop +2 / Wave 3';
     default: return trig.type;
   }
 }
@@ -129,7 +129,7 @@ function getCoinSideLabel(coin, side) {
   if (eff && eff.applyStoredMult) {
     const raw = typeof coin.storedMult === 'number' ? coin.storedMult : (coin.triggerDef?.baseStoredMult || 200);
     const n = Math.round(raw / 100);
-    return side === 'heads' ? `+${n} Mult & double growth this turn` : `+${n} & x1.25 Mult`;
+    return side === 'heads' ? `+${n} Multi & double growth this wave` : `+${n} & x1.25 Multi`;
   }
   return side === 'heads' ? (coin.headsText || '') : (coin.tailsText || '');
 }

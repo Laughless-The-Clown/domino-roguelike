@@ -26,8 +26,7 @@
   <!-- Top-Left Blind & Bank Plaque -->
   <div id="hud-blind" class="hud-interactive">
     <div class="blind-header">
-      <span id="lbl-blind">Ante 1 · Small Blind</span>
-      <span id="lbl-turn">Turn 1/3</span>
+      <span id="lbl-blind">S1 · Entry Node</span>
     </div>
     <div id="boss-banner" class="boss-banner" style="display:none;"></div>
     <div class="hud-mini-pills">
@@ -36,9 +35,10 @@
     </div>
   </div>
 
-  <!-- Top-Center Physical 3D Coin Rail -->
+  <!-- Top-Center Physical 3D Coin Rail & Prominent Wave Counter -->
   <div id="coin-rail-wrap" class="hud-interactive">
     <div id="coin-tray" class="coin-rail"></div>
+    <div id="lbl-turn">WAVE 1 / 3</div>
   </div>
 
   <!-- Top-Right Compact Controls -->
@@ -63,7 +63,7 @@
   <!-- Dynamic Wave Equation Showstage (slides to center-stage during wave!) -->
   <div id="wave-stage" class="hud-interactive">
     <div class="eq-header-row">
-      <span class="eq-label">LIVE WAVE EQUATION</span>
+      <span id="eq-wave-label" class="eq-label">WAVE 1 SCORE EQUATION</span>
       <span id="combo-badge">COMBO ×1</span>
     </div>
     <div class="equation">
@@ -73,7 +73,7 @@
       </div>
       <div class="eq-x">×</div>
       <div class="eq-col">
-        <div class="eq-sub">MULT</div>
+        <div class="eq-sub">MULTI</div>
         <div id="eq-mult" class="eq-box eq-mult"><span class="eq-half eq-half-l"></span><span class="eq-half eq-half-r">1</span></div>
       </div>
     </div>
@@ -85,7 +85,7 @@
       <div id="prog-fill" class="progress-fill"></div>
     </div>
     <div class="score-row">
-      <span>ROUND SCORE</span>
+      <span>NODE SCORE</span>
       <span><strong id="lbl-score">0</strong> / <span id="lbl-target">1,000</span></span>
     </div>
   </div>

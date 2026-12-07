@@ -383,7 +383,7 @@ function buildShowdownSpec(g, pickCtx = {}) {
         tag: 'TAILS · CRACKED!',
         tone: 'loss',
         title: 'CRACKED COIN',
-        desc: 'Triggers BOTH Heads & Tails — 1-in-4 chance to shatter after a round!',
+        desc: 'Triggers BOTH Heads & Tails — 1-in-4 chance to shatter after a node!',
         coin: { ...coin, previewBadge: 'CRACKED' }
       },
       apply(isHeads) {
@@ -458,7 +458,7 @@ function buildShowdownSpec(g, pickCtx = {}) {
         tag: 'TAILS · OBSIDIAN',
         tone: 'loss',
         title: `OBSIDIAN ${face}`,
-        desc: '+40 Pips & +4 Mult, but stops the scoring wave past it.',
+        desc: '+40 Pips & +4 Multi, but stops the scoring wave past it.',
         tile: { ...tile, enhancement: 'obsidian' }
       },
       apply(isHeads) {
@@ -466,7 +466,7 @@ function buildShowdownSpec(g, pickCtx = {}) {
         if (real) real.enhancement = isHeads ? 'phantom' : 'obsidian';
         return {
           headline: `${face} infused with ${isHeads ? 'PHANTOM' : 'OBSIDIAN'}!`,
-          detail: isHeads ? 'Free Placement unlocked on this tile!' : '+40 Pips & +4 Mult, stops wave past this tile.'
+          detail: isHeads ? 'Free Placement unlocked on this tile!' : '+40 Pips & +4 Multi, stops wave past this tile.'
         };
       }
     };
