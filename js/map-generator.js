@@ -3,16 +3,17 @@
 //   S1 = 16 (1x), S2 = 32 (2x), S3 = 48 (3x), S4 = 64 (4x), S5 = 80 (5x)...
 // Strict Guarantees:
 //   - 100% Planar (0 edge crossings across all routed mid-edge bends)
-//   - Bounded short edge spans (both endpoints always visible together on a phone)
-//   - Crisp octilinear 45°/90° routing with parallel multi-track trunk corridors
-//   - Colored Transit Lines directly define playable Line Districts!
+//   - Generous runway spacing around tight 45°/90° bends (no cramped clustering!)
+//   - Colored lines reserved strictly for Multi-Loop Districts
+//   - White lines connect between Districts (at odd/asymmetric spots) & offshoots
+//   - Red line reserved exclusively for the final approach to the Boss node!
 
 const MAP_SCALE_CONFIG = {
   baseNodes: 16,
-  minNodeGap: 72,
-  minEdgeNodeGap: 36,
-  maxEdgeSpan: 215,
-  maxTransferSpan: 176
+  minNodeGap: 98,
+  minEdgeNodeGap: 48,
+  maxEdgeSpan: 270,
+  maxTransferSpan: 235
 };
 
 const NODE_NAME_POOLS = {
@@ -56,19 +57,16 @@ function segmentsProperlyIntersect(p1, p2, p3, p4, eps = 0.015) {
   const d2x = p4.x - p3.x, d2y = p4.y - p3.y;
   const denom = d1x * d2y - d1y * d2x;
   if (Math.abs(denom) < 1e-6) {
-    // Check collinear overlap!
     const dist1 = pointToSegmentDist(p1.x, p1.y, p3.x, p3.y, p4.x, p4.y);
     const dist2 = pointToSegmentDist(p2.x, p2.y, p3.x, p3.y, p4.x, p4.y);
     const dist3 = pointToSegmentDist(p3.x, p3.y, p1.x, p1.y, p2.x, p2.y);
     const dist4 = pointToSegmentDist(p4.x, p4.y, p1.x, p1.y, p2.x, p2.y);
     const minCol = Math.min(dist1, dist2, dist3, dist4);
-    if (minCol < 12) {
-      // Allow touching ONLY at shared endpoint!
+    if (minCol < 14) {
       const sharedEnd =
         Math.hypot(p1.x - p3.x, p1.y - p3.y) < 2 || Math.hypot(p1.x - p4.x, p1.y - p4.y) < 2 ||
         Math.hypot(p2.x - p3.x, p2.y - p3.y) < 2 || Math.hypot(p2.x - p4.x, p2.y - p4.y) < 2;
       if (!sharedEnd) return true;
-      // Even with a shared endpoint, check if one segment doubles back over the other
       const dot = d1x * d2x + d1y * d2y;
       const sameStart = Math.hypot(p1.x - p3.x, p1.y - p3.y) < 2 || Math.hypot(p2.x - p4.x, p2.y - p4.y) < 2;
       if (sameStart && dot > 0) return true;
@@ -86,11 +84,10 @@ function polylinesCross(polyA, polyB, shareEndpoint) {
     for (let j = 0; j < polyB.length - 1; j++) {
       const a1 = polyA[i], a2 = polyA[i + 1];
       const b1 = polyB[j], b2 = polyB[j + 1];
-      // Bounding box quick reject
-      if (Math.max(a1.x, a2.x) + 12 < Math.min(b1.x, b2.x) ||
-          Math.max(b1.x, b2.x) + 12 < Math.min(a1.x, a2.x) ||
-          Math.max(a1.y, a2.y) + 12 < Math.min(b1.y, b2.y) ||
-          Math.max(b1.y, b2.y) + 12 < Math.min(a1.y, a2.y)) {
+      if (Math.max(a1.x, a2.x) + 14 < Math.min(b1.x, b2.x) ||
+          Math.max(b1.x, b2.x) + 14 < Math.min(a1.x, a2.x) ||
+          Math.max(a1.y, a2.y) + 14 < Math.min(b1.y, b2.y) ||
+          Math.max(b1.y, b2.y) + 14 < Math.min(a1.y, a2.y)) {
         continue;
       }
       const eps = shareEndpoint ? 0.035 : 0.005;
@@ -117,8 +114,8 @@ function generateSectorMap(sector = 1, opts = {}) {
   const targetNodes = S * MAP_SCALE_CONFIG.baseNodes;
 
   const nodes = [];
-  const edges = [];      // Backwards-compatible [a, b] pairs
-  const edgeDefs = [];   // Rich metro tracks: { a, b, lines: [...], mode, flip, bends: [...] }
+  const edges = [];
+  const edgeDefs = [];
   const loops = [];
   const districts = [];
 
@@ -205,10 +202,9 @@ function generateSectorMap(sector = 1, opts = {}) {
     if (a === b || a < 0 || b < 0 || a >= nodes.length || b >= nodes.length) return null;
     const reqLines = Array.isArray(edgeOpts.lines)
       ? edgeOpts.lines.filter(Boolean)
-      : [edgeOpts.line || 'cyan'];
+      : [edgeOpts.line || 'white'];
     const existing = findEdge(a, b);
     if (existing) {
-      // Merge parallel line onto existing track (up to 3 parallel rails!)
       for (const lid of reqLines) {
         if (!existing.lines.includes(lid) && existing.lines.length < 3) {
           existing.lines.push(lid);
@@ -223,7 +219,7 @@ function generateSectorMap(sector = 1, opts = {}) {
       ? edgeOpts.bends
       : computeMetroBends(na.x, na.y, nb.x, nb.y, mode, flip);
 
-    // Automatically flip/adapt bend mode if default bend doubles back over a sibling track
+    // Auto-adapt bend flip/mode if default bend doubles back over a sibling edge
     if (edgeOpts.autoRoute !== false && !Array.isArray(edgeOpts.bends)) {
       const tries = [
         [mode, flip], [mode, -flip], ['chamfer', -flip], ['chamfer', flip],
@@ -246,7 +242,8 @@ function generateSectorMap(sector = 1, opts = {}) {
       lines: [...new Set(reqLines)].slice(0, 3),
       mode,
       flip,
-      bends
+      bends,
+      isBackbone: !!edgeOpts.isBackbone
     };
     edges.push([a, b]);
     edgeDefs.push(def);
@@ -278,11 +275,10 @@ function generateSectorMap(sector = 1, opts = {}) {
   };
 
   const pickSiblingLine = (lineId) => {
-    const others = METRO_BRANCH_LINES.filter(l => l !== lineId);
-    return others[Math.floor(Math.random() * others.length)] || 'pink';
+    const others = METRO_DISTRICT_LINES.filter(l => l !== lineId);
+    return others[Math.floor(Math.random() * others.length)] || 'lime';
   };
 
-  // Builder context passed to every Macro & Modular Piece
   const ctx = {
     sector: S,
     targetNodes,
@@ -363,7 +359,7 @@ function generateSectorMap(sector = 1, opts = {}) {
     return list[list.length - 1];
   };
 
-  // === STRICT PLANAR & BOUNDED-SPAN PIECE PLACER ===
+  // === STRICT PLANAR & GENEROUS-RUNWAY PIECE PLACER ===
   const validateNewAdditions = (startNodes, startEdges, minHardGap, minEdgeNodeGap) => {
     const newPolys = [];
     for (let ei = startEdges; ei < edgeDefs.length; ei++) {
@@ -374,7 +370,6 @@ function generateSectorMap(sector = 1, opts = {}) {
       newPolys.push({ idx: ei, edge: e, poly: getEdgePolylineWorld(nodes, e) });
     }
 
-    // 1. Node-Node clearance (new vs existing & new vs new)
     let minExistingDist = Infinity;
     for (let i = startNodes; i < nodes.length; i++) {
       const ni = nodes[i];
@@ -389,16 +384,13 @@ function generateSectorMap(sector = 1, opts = {}) {
       }
     }
 
-    // 2. Existing edges vs new nodes & new edges
     for (let ej = 0; ej < startEdges; ej++) {
       const oldEdge = edgeDefs[ej];
       const oldPoly = getEdgePolylineWorld(nodes, oldEdge);
 
       for (let i = startNodes; i < nodes.length; i++) {
-        const d = polylineDistToPoint(oldPoly, nodes[i].x, nodes[i].y);
-        if (d < minEdgeNodeGap) return { ok: false };
+        if (polylineDistToPoint(oldPoly, nodes[i].x, nodes[i].y) < minEdgeNodeGap) return { ok: false };
       }
-
       for (const np of newPolys) {
         const share =
           np.edge.a === oldEdge.a || np.edge.a === oldEdge.b ||
@@ -407,13 +399,11 @@ function generateSectorMap(sector = 1, opts = {}) {
       }
     }
 
-    // 3. New edges vs existing non-endpoint nodes & vs each other!
     for (let a = 0; a < newPolys.length; a++) {
       const np = newPolys[a];
       for (let j = 0; j < nodes.length; j++) {
         if (j === np.edge.a || j === np.edge.b) continue;
-        const d = polylineDistToPoint(np.poly, nodes[j].x, nodes[j].y);
-        if (d < minEdgeNodeGap) return { ok: false };
+        if (polylineDistToPoint(np.poly, nodes[j].x, nodes[j].y) < minEdgeNodeGap) return { ok: false };
       }
       for (let b = a + 1; b < newPolys.length; b++) {
         const np2 = newPolys[b];
@@ -424,15 +414,13 @@ function generateSectorMap(sector = 1, opts = {}) {
       }
     }
 
-    // Compactness score: prefer tight ~95-140px neighbor spacing and compact radial distance from Origin!
+    // Sweet-spot clearance (~125-175px) + gentle compactness so map stays readable without cramping
     let avgR = 0;
-    for (let i = startNodes; i < nodes.length; i++) {
-      avgR += Math.hypot(nodes[i].x, nodes[i].y);
-    }
+    for (let i = startNodes; i < nodes.length; i++) avgR += Math.hypot(nodes[i].x, nodes[i].y);
     avgR /= Math.max(1, nodes.length - startNodes);
 
-    const clearanceScore = Math.min(135, minExistingDist);
-    const compactPenalty = avgR * 0.30;
+    const clearanceScore = Math.min(165, minExistingDist);
+    const compactPenalty = avgR * 0.24;
     return { ok: true, score: clearanceScore - compactPenalty };
   };
 
@@ -455,7 +443,7 @@ function generateSectorMap(sector = 1, opts = {}) {
           piece.build(ctx, anchor, testDir, {
             ...opts,
             mirror,
-            scale: opts.scale || 1
+            scale: opts.scale || 1.0
           });
         } catch (err) {
           ctx.restore(snap);
@@ -477,7 +465,7 @@ function generateSectorMap(sector = 1, opts = {}) {
     const finalRes = piece.build(ctx, anchor, bestChoice.testDir, {
       ...opts,
       mirror: bestChoice.mirror,
-      scale: opts.scale || 1
+      scale: opts.scale || 1.0
     });
     for (let i = startNodes; i < nodes.length; i++) {
       nodes[i].pieceId = piece.id;
@@ -494,7 +482,7 @@ function generateSectorMap(sector = 1, opts = {}) {
   }, 0, { isHub: true });
   ctx.origin = origin;
 
-  // === STEP 2: SELECT & BUILD COMPACT SUBWAY MACRO-TOPOLOGY ===
+  // === STEP 2: SELECT & BUILD ASYMMETRIC NON-SPOKE MACRO BACKBONE ===
   const availMacros = MapPieceRegistry.getMacros(S);
   const forcedMacro = opts && opts.forceMacro
     ? availMacros.find(m => m.id === opts.forceMacro) || MapPieceRegistry.getMacros(99).find(m => m.id === opts.forceMacro)
@@ -502,10 +490,13 @@ function generateSectorMap(sector = 1, opts = {}) {
   const chosenMacro = forcedMacro
     || pickWeighted(availMacros, m => (typeof m.weight === 'function' ? m.weight(S) : m.weight))
     || availMacros[0];
+  const origConnect = ctx.connect;
+  ctx.connect = (a, b, eo = {}) => origConnect(a, b, { isBackbone: true, ...eo });
   const skel = chosenMacro.buildSkeleton(ctx, targetNodes, S);
+  ctx.connect = origConnect;
   const mounts = skel.mounts || [];
 
-  // === STEP 3: PLACE BOSS TERMINUS ON DEDICATED AMBER CROWN EXPRESS ===
+  // === STEP 3: PLACE BOSS TERMINUS (DEDICATED RED BOSS APPROACH!) ===
   let bossMount = mounts.find(m => m.isBossMount) || mounts[mounts.length - 1];
   const bossMountIdx = mounts.indexOf(bossMount);
   if (bossMountIdx >= 0) mounts.splice(bossMountIdx, 1);
@@ -515,46 +506,44 @@ function generateSectorMap(sector = 1, opts = {}) {
   if (bossMount && chosenBossPiece) {
     const bPlaced = tryPlacePiece(chosenBossPiece, bossMount.node, bossMount.dir, {
       ring: (bossMount.node.ring || 1) + 1,
-      line: 'amber',
+      line: bossMount.line || 'amber',
       dirOffsets: [0, 1, -1, 2, -2, 3, -3]
     });
     if (!bPlaced) {
-      // Fallback to compact Grand Terminal if larger Boss module didn't fit
       const simpleBoss = MapPieceRegistry.getPiece('boss_grand_terminal');
       tryPlacePiece(simpleBoss, bossMount.node, bossMount.dir, {
         ring: (bossMount.node.ring || 1) + 1,
-        line: 'amber',
-        minHardGap: 62,
-        minEdgeNodeGap: 28,
+        line: 'white',
+        minHardGap: 84,
+        minEdgeNodeGap: 40,
         dirOffsets: [0, 1, -1, 2, -2, 3, -3]
       }) || simpleBoss.build(ctx, bossMount.node, bossMount.dir, {
         ring: (bossMount.node.ring || 1) + 1,
         mirror: 1,
-        scale: 0.94
+        scale: 0.96
       });
     }
   }
 
-  // === STEP 4: COMPACT PLANAR MODULAR GROWTH UP TO EXACT LINEAR BUDGET (16 * S) ===
+  // === STEP 4: SPACIOUS PLANAR MODULAR GROWTH UP TO EXACT LINEAR BUDGET (16 * S) ===
   const usedCounts = new Map();
   const queue = shuffle([...mounts]);
   let safetyGuard = 0;
 
-  while (nodes.length < targetNodes && safetyGuard < 220) {
+  while (nodes.length < targetNodes && safetyGuard < 240) {
     safetyGuard++;
     const remaining = targetNodes - nodes.length;
     if (remaining <= 0) break;
 
     if (queue.length === 0) {
-      // Refill queue from compact frontier stations (prefer closest-to-Origin nodes with open space!)
       const frontier = nodes
         .filter(n => n.id !== 0 && n.type !== 'boss' && degree(n.id) <= 3)
         .sort((a, b) => Math.hypot(a.x, a.y) - Math.hypot(b.x, b.y));
       for (const cand of frontier.slice(0, 8)) {
         const outDir = snapOctDir(Math.atan2(cand.y, cand.x));
         const incEdge = edgeDefs.find(e => e.a === cand.id || e.b === cand.id);
-        const inheritLine = (incEdge && incEdge.lines.find(l => l !== 'amber'))
-          || pickFrom(METRO_BRANCH_LINES);
+        const inheritLine = (incEdge && incEdge.lines.find(l => l !== 'white' && l !== 'red'))
+          || pickFrom(METRO_DISTRICT_LINES);
         queue.push({
           node: cand,
           dir: outDir,
@@ -566,18 +555,23 @@ function generateSectorMap(sector = 1, opts = {}) {
       if (queue.length === 0) break;
     }
 
-    // Pop shallowest-tier / highest-priority mount for balanced compact metro expansion
     queue.sort((a, b) => (a.tier - b.tier) || ((b.priority || 0) - (a.priority || 0)));
     const mount = queue.shift();
     if (!mount || !mount.node || mount.node.type === 'boss') continue;
 
-    let pool = MapPieceRegistry.getPieces({ category: 'cluster', sector: S, maxCost: remaining });
+    // Occasionally sprinkle crisp white offshoot spurs on outer branches so maps feel varied & organic!
+    const wantOffshoot = remaining >= 1 && remaining <= 2
+      ? true
+      : (mount.tier >= 2 && remaining >= 4 && Math.random() < 0.16);
+
+    let pool = wantOffshoot
+      ? MapPieceRegistry.getPieces({ category: 'cap', sector: S, maxCost: remaining })
+      : MapPieceRegistry.getPieces({ category: 'cluster', sector: S, maxCost: remaining });
     if (pool.length === 0) {
       pool = MapPieceRegistry.getPieces({ category: 'cap', sector: S, maxCost: remaining });
     }
     if (pool.length === 0) break;
 
-    // Try up to 3 different piece shapes before falling back to compact cap!
     const tried = new Set();
     let placed = null;
     for (let attempt = 0; attempt < 3 && !placed; attempt++) {
@@ -587,9 +581,9 @@ function generateSectorMap(sector = 1, opts = {}) {
         const baseW = typeof p.weight === 'function' ? p.weight(S) : p.weight;
         const used = usedCounts.get(p.id) || 0;
         const varietyBonus = 1 / (1 + used * 0.72);
-        const parallelBonus = (p.tags || []).includes('parallel') && mount.tier <= 2 ? 1.35 : 1.0;
+        const districtSeedBonus = (p.tags || []).includes('district') && loops.length < 3 ? 1.45 : 1.0;
         const sizeBonus = remaining >= 5 && p.nodeCost >= 4 ? 1.25 : 1.0;
-        return baseW * varietyBonus * parallelBonus * sizeBonus;
+        return baseW * varietyBonus * districtSeedBonus * sizeBonus;
       });
       tried.add(piece.id);
 
@@ -597,7 +591,7 @@ function generateSectorMap(sector = 1, opts = {}) {
         ring: (mount.node.ring || 1) + 1,
         line: mount.line || 'cyan',
         coLine: mount.coLine || null,
-        scale: 0.96
+        scale: 1.0
       });
       if (placed) {
         usedCounts.set(piece.id, (usedCounts.get(piece.id) || 0) + 1);
@@ -615,13 +609,13 @@ function generateSectorMap(sector = 1, opts = {}) {
         });
       }
     } else if (remaining >= 1) {
-      // Fallback: tight 1- or 2-node cap piece so no mount wastes budget
-      const capId = remaining >= 2 && Math.random() < 0.65 ? 'metro_loop_pocket' : 'station_spur';
+      // Fallback: clean white offshoot spur (never crams another tiny loop into tight space!)
+      const capId = remaining >= 2 && Math.random() < 0.45 ? 'elbow_duo' : 'station_spur';
       const capPiece = MapPieceRegistry.getPiece(capId) || MapPieceRegistry.getPiece('station_spur');
       const fb = tryPlacePiece(capPiece, mount.node, mount.dir, {
         ring: (mount.node.ring || 1) + 1,
         line: mount.line || 'cyan',
-        scale: 0.94,
+        scale: 0.98,
         dirOffsets: [0, 1, -1, 2, -2, 3, -3]
       });
       if (fb && fb.exits) {
@@ -640,7 +634,7 @@ function generateSectorMap(sector = 1, opts = {}) {
 
   // === STEP 4B: EXACT LINEAR BUDGET TOP-OFF (Guarantees nodes.length === 16 * S!) ===
   let topOffGuard = 0;
-  while (nodes.length < targetNodes && topOffGuard < 80) {
+  while (nodes.length < targetNodes && topOffGuard < 90) {
     topOffGuard++;
     const rem = targetNodes - nodes.length;
     const cands = nodes
@@ -648,49 +642,115 @@ function generateSectorMap(sector = 1, opts = {}) {
       .sort((a, b) => Math.hypot(a.x, a.y) - Math.hypot(b.x, b.y));
     const anchor = cands[topOffGuard % Math.max(1, cands.length)] || origin;
     const outDir = snapOctDir(Math.atan2(anchor.y, anchor.x));
-    const incEdge = edgeDefs.find(e => e.a === anchor.id || e.b === anchor.id);
-    const line = (incEdge && incEdge.lines.find(l => l !== 'amber')) || 'cyan';
-    const piece = rem >= 2
-      ? (MapPieceRegistry.getPiece('metro_loop_pocket') || MapPieceRegistry.getPiece('station_spur'))
+    const piece = rem >= 2 && topOffGuard % 3 === 0
+      ? (MapPieceRegistry.getPiece('elbow_duo') || MapPieceRegistry.getPiece('station_spur'))
       : MapPieceRegistry.getPiece('station_spur');
 
     let ok = tryPlacePiece(piece, anchor, outDir, {
       ring: (anchor.ring || 2) + 1,
-      line,
-      scale: 0.92,
-      minHardGap: 66,
-      minEdgeNodeGap: 32,
+      line: 'white',
+      scale: 0.96,
+      minHardGap: 86,
+      minEdgeNodeGap: 42,
       dirOffsets: [0, 1, -1, 2, -2, 3, -3, 4]
     });
-    if (!ok && rem >= 2) {
-      ok = tryPlacePiece(MapPieceRegistry.getPiece('station_spur'), anchor, outDir, {
-        ring: (anchor.ring || 2) + 1,
-        line,
-        scale: 0.92,
-        minHardGap: 66,
-        minEdgeNodeGap: 32,
-        dirOffsets: [0, 1, -1, 2, -2, 3, -3, 4]
-      });
-    }
     if (!ok) {
-      // Guaranteed planar outward step on outermost station in clear direction
       const outer = [...nodes]
         .filter(n => n.id !== 0 && n.type !== 'boss')
         .sort((a, b) => Math.hypot(b.x, b.y) - Math.hypot(a.x, a.y))[0] || origin;
       const farDir = snapOctDir(Math.atan2(outer.y, outer.x));
-      const spur = MapPieceRegistry.getPiece('station_spur');
-      tryPlacePiece(spur, outer, farDir, {
+      tryPlacePiece(MapPieceRegistry.getPiece('station_spur'), outer, farDir, {
         ring: (outer.ring || 2) + 1,
-        line,
-        scale: 0.94,
-        minHardGap: 64,
-        minEdgeNodeGap: 28,
+        line: 'white',
+        scale: 0.96,
+        minHardGap: 82,
+        minEdgeNodeGap: 38,
         dirOffsets: [0, 1, -1, 2, -2, 3, -3]
       });
     }
   }
 
-  // === STEP 5: SHORT LOCAL PLANAR TRANSFERS (NO LONG CROSS-MAP EXPRESS LINES!) ===
+  // === STEP 5: FORM TRUE MULTI-LOOP DISTRICTS (NO "DISTRICT IN ALL BUT NAME" WHITE ZONES!) ===
+  // Assign every non-boss-single loop cleanly into real 2+ loop colored Districts wherever possible!
+  const loopsByColor = new Map();
+  for (const lp of loops) {
+    const lid = (lp.lineId && lp.lineId !== 'white' && lp.lineId !== 'red') ? lp.lineId : null;
+    if (!lid) continue;
+    if (!loopsByColor.has(lid)) loopsByColor.set(lid, []);
+    loopsByColor.get(lid).push(lp);
+  }
+
+  // Identify multi-loop colors vs single-loop orphans
+  const multiColors = new Set();
+  const orphanLoops = [];
+  for (const [lid, list] of loopsByColor.entries()) {
+    if (list.length >= 2) multiColors.add(lid);
+    else orphanLoops.push(...list);
+  }
+
+  // Absorb single-loop orphans into an adjacent/nearby multi-loop District, OR pair two close orphans into a new District!
+  const stillOrphans = [];
+  for (const orp of orphanLoops) {
+    let bestColor = null, bestDist = 260;
+    for (const lid of multiColors) {
+      for (const existingLp of loopsByColor.get(lid)) {
+        const sharesNode = orp.nodeIds.some(id => existingLp.nodeIds.includes(id));
+        const d = sharesNode ? 0 : Math.hypot(orp.cx - existingLp.cx, orp.cy - existingLp.cy);
+        if (d < bestDist) { bestDist = d; bestColor = lid; }
+      }
+    }
+    if (bestColor) {
+      orp.lineId = bestColor;
+      loopsByColor.get(bestColor).push(orp);
+    } else {
+      stillOrphans.push(orp);
+    }
+  }
+
+  // Pair remaining nearby orphan loops into a fresh colored District
+  const unusedColors = METRO_DISTRICT_LINES.filter(c => !multiColors.has(c));
+  while (stillOrphans.length >= 2) {
+    const l1 = stillOrphans.shift();
+    stillOrphans.sort((a, b) => Math.hypot(a.cx - l1.cx, a.cy - l1.cy) - Math.hypot(b.cx - l1.cx, b.cy - l1.cy));
+    const l2 = stillOrphans.shift();
+    const newCol = unusedColors.shift() || l1.lineId || 'cyan';
+    l1.lineId = newCol;
+    l2.lineId = newCol;
+    multiColors.add(newCol);
+    loopsByColor.set(newCol, [l1, l2]);
+  }
+  // Any single leftover orphan loop (rare, e.g. tiny S1 edge case) becomes neutral white
+  for (const lone of stillOrphans) lone.lineId = 'white';
+
+  for (const lid of multiColors) {
+    const lineLoops = loopsByColor.get(lid);
+    if (!lineLoops || lineLoops.length < 2) continue;
+    const lineDef = MapPieceRegistry.getLine(lid);
+    districts.push({
+      id: `dist_${districts.length}`,
+      name: lineDef.name,
+      lineId: lid,
+      color: lineDef.color,
+      loopIds: lineLoops.map(l => l.id),
+      claimed: false,
+      rewardText: '+$18 & Cleanse 1 Curse!'
+    });
+  }
+
+  // Map each node to its District color(s) so inter-district White connectors can bridge DIFFERENT districts at odd spots!
+  const nodeDistricts = new Map();
+  for (const dist of districts) {
+    for (const lid of dist.loopIds) {
+      const lp = loops.find(l => l.id === lid);
+      if (!lp) continue;
+      for (const nid of lp.nodeIds) {
+        if (!nodeDistricts.has(nid)) nodeDistricts.set(nid, new Set());
+        nodeDistricts.get(nid).add(dist.lineId);
+      }
+    }
+  }
+
+  // === STEP 6: WHITE INTER-DISTRICT BRIDGES AT ODD/ASYMMETRIC PLACES ===
   const getGraphDist = (startId, targetId) => {
     const dist = new Map([[startId, 0]]);
     const q = [startId];
@@ -728,14 +788,19 @@ function generateSectorMap(sector = 1, opts = {}) {
     for (let j = i + 1; j < nodes.length; j++) {
       if (nodes[j].type === 'boss' || degree(j) > 3 || hasEdge(i, j)) continue;
       const d = Math.hypot(nodes[i].x - nodes[j].x, nodes[i].y - nodes[j].y);
-      if (d >= 80 && d <= MAP_SCALE_CONFIG.maxTransferSpan) {
-        transferPairs.push({ i, j, d });
+      if (d >= 100 && d <= MAP_SCALE_CONFIG.maxTransferSpan) {
+        const di = nodeDistricts.get(i);
+        const dj = nodeDistricts.get(j);
+        // Strongly prioritize odd/asymmetric white bridges connecting DIFFERENT districts!
+        const crossDistrict = di && dj && ![...di].some(c => dj.has(c));
+        transferPairs.push({ i, j, d, crossDistrict });
       }
     }
   }
-  transferPairs.sort((a, b) => a.d - b.d);
+  // Cross-district white connectors first, then shortest local bridges!
+  transferPairs.sort((a, b) => (Number(b.crossDistrict) - Number(a.crossDistrict)) || (a.d - b.d));
 
-  const maxTransfers = Math.min(10, 2 + S * 2);
+  const maxTransfers = Math.min(8, 2 + S);
   let transfersAdded = 0;
   const routeCandidates = [
     ['chamfer', 1], ['chamfer', -1], ['s_curve', 1], ['elbow_90', 1], ['elbow_90', -1], ['straight', 1]
@@ -749,39 +814,66 @@ function generateSectorMap(sector = 1, opts = {}) {
     for (const [mode, flip] of routeCandidates) {
       const bends = canAddPlanarEdge(tp.i, tp.j, mode, flip);
       if (bends) {
-        const edgeA = edgeDefs.find(e => e.a === tp.i || e.b === tp.i);
-        const edgeB = edgeDefs.find(e => e.a === tp.j || e.b === tp.j);
-        const lineA = edgeA?.lines.find(l => l !== 'amber') || 'cyan';
-        const lineB = edgeB?.lines.find(l => l !== 'amber') || lineA;
-        const chosenLine = Math.random() < 0.5 ? lineA : lineB;
-        connect(tp.i, tp.j, { lines: [chosenLine], mode, flip, bends });
+        // Inter-district connectors are ALWAYS crisp WHITE!
+        connect(tp.i, tp.j, { lines: ['white'], mode, flip, bends });
         transfersAdded++;
         break;
       }
     }
   }
 
-  // === STEP 6: PARALLEL CORRIDOR PROPAGATION (Co-run adjacent branch colors along 1-hop trunks!) ===
-  // Gives real metro feel where two lines share a hub trunk cleanly before peeling apart!
-  for (const e of edgeDefs) {
-    if (e.lines.length >= 2) continue;
-    // Check if an endpoint connects to another distinct non-amber line and this edge touches Origin
-    if (e.a === 0 || e.b === 0) {
-      const hubId = e.a === 0 ? e.b : e.a;
-      const hubEdges = edgeDefs.filter(oe => oe !== e && (oe.a === hubId || oe.b === hubId));
-      for (const he of hubEdges) {
-        for (const lid of he.lines) {
-          if (!e.lines.includes(lid) && e.lines.length < 3) {
-            e.lines.push(lid);
-            break;
-          }
+  // === STEP 7: HONEST EDGE COLOR FINALIZER (COLORED = DISTRICT, WHITE = NON-DISTRICT, RED = BOSS) ===
+  const edgeDistrictMap = new Map();
+  for (const dist of districts) {
+    for (const lid of dist.loopIds) {
+      const lp = loops.find(l => l.id === lid);
+      if (!lp) continue;
+      const nodeSet = new Set(lp.nodeIds);
+      for (let ei = 0; ei < edgeDefs.length; ei++) {
+        const e = edgeDefs[ei];
+        if (nodeSet.has(e.a) && nodeSet.has(e.b)) {
+          if (!edgeDistrictMap.has(ei)) edgeDistrictMap.set(ei, new Set());
+          edgeDistrictMap.get(ei).add(dist.lineId);
         }
-        if (e.lines.length >= 2) break;
       }
     }
   }
 
-  // === STEP 7: SAFETY CHECKS (100% BFS REACHABILITY & SAFE ORIGIN NEIGHBORS) ===
+  for (let ei = 0; ei < edgeDefs.length; ei++) {
+    const e = edgeDefs[ei];
+    const isBossEdge = nodes[e.a].type === 'boss' || nodes[e.b].type === 'boss';
+    if (isBossEdge) {
+      // Dedicated RED line exclusively entering the Boss node!
+      e.lines = ['red'];
+      continue;
+    }
+    const distCols = edgeDistrictMap.has(ei) ? [...edgeDistrictMap.get(ei)] : [];
+    if (distCols.length > 0) {
+      // If a backbone white corridor shares this District edge, keep white parallel alongside the District color!
+      if (e.isBackbone && distCols.length < 3) {
+        e.lines = [...distCols, 'white'];
+      } else {
+        e.lines = distCols.slice(0, 3);
+      }
+    } else {
+      // Non-district connector, inter-district bridge, or offshoot -> crisp WHITE!
+      // If a backbone trunk connects directly into a District hub, run that District's color in parallel with White!
+      if (e.isBackbone) {
+        const touchesDistrict = new Set();
+        for (const endId of [e.a, e.b]) {
+          if (endId === 0) continue;
+          const ds = nodeDistricts.get(endId);
+          if (ds) for (const c of ds) touchesDistrict.add(c);
+        }
+        const co = [...touchesDistrict].slice(0, 1);
+        e.lines = co.length > 0 ? ['white', co[0]] : ['white'];
+      } else {
+        e.lines = ['white'];
+      }
+    }
+  }
+
+  // === STEP 8: SAFETY CHECKS (100% BFS REACHABILITY & SAFE ORIGIN NEIGHBORS) ===
   const getReachable = () => {
     const seen = new Set([0]);
     const q = [0];
@@ -807,7 +899,8 @@ function generateSectorMap(sector = 1, opts = {}) {
       if (d < bestD) { bestD = d; nearest = nodes[rId]; }
     }
     if (nearest) {
-      connect(nearest.id, unreach.id, { lines: ['cyan'], mode: 'chamfer', flip: 1 });
+      const col = (unreach.type === 'boss' || nearest.type === 'boss') ? 'red' : 'white';
+      connect(nearest.id, unreach.id, { lines: [col], mode: 'chamfer', flip: 1 });
     }
     reachable = getReachable();
   }
@@ -822,7 +915,7 @@ function generateSectorMap(sector = 1, opts = {}) {
     }
   }
 
-  // === STEP 8: COMPUTE STATION LINE MEMBERSHIP & CAPSULE TRANSFER ANGLES ===
+  // === STEP 9: COMPUTE STATION LINE MEMBERSHIP & CAPSULE TRANSFER ANGLES ===
   for (const n of nodes) {
     const lineSet = new Set();
     let bestParallelCount = 1;
@@ -844,85 +937,57 @@ function generateSectorMap(sector = 1, opts = {}) {
     if (n.id !== 0 && n.type !== 'boss' && (degree(n.id) >= 4 || n.isTransfer)) n.isHub = true;
   }
 
-  // === STEP 9: COLORED LINE DISTRICTS (TIE COLORED SUBWAY AREAS DIRECTLY TO DISTRICT BONUSES!) ===
-  const loopsByLine = new Map();
-  for (const lp of loops) {
-    const lid = lp.lineId || 'cyan';
-    if (!loopsByLine.has(lid)) loopsByLine.set(lid, []);
-    loopsByLine.get(lid).push(lp);
-  }
-
-  const assignedLoopIds = new Set();
-  for (const [lid, lineLoops] of loopsByLine.entries()) {
-    if (lineLoops.length >= 2) {
-      const lineDef = MapPieceRegistry.getLine(lid);
-      const ids = lineLoops.map(l => l.id);
-      ids.forEach(id => assignedLoopIds.add(id));
-      districts.push({
-        id: `dist_${districts.length}`,
-        name: `${lineDef.name} District`,
-        lineId: lid,
-        color: lineDef.color,
-        loopIds: ids,
-        claimed: false,
-        rewardText: '+$18 & Cleanse 1 Curse!'
-      });
-    }
-  }
-
-  // If Sector 1 has no single color with 2+ loops yet, pair closest 2 loops as a Downtown District
-  if (districts.length === 0 && loops.length >= 2) {
-    const pool = [...loops];
-    const l1 = pool.shift();
-    pool.sort((a, b) => Math.hypot(a.cx - l1.cx, a.cy - l1.cy) - Math.hypot(b.cx - l1.cx, b.cy - l1.cy));
-    const l2 = pool.shift();
-    const lineDef = MapPieceRegistry.getLine(l1.lineId);
-    districts.push({
-      id: `dist_${districts.length}`,
-      name: `Central Metro District`,
-      lineId: l1.lineId,
-      color: lineDef.color,
-      loopIds: [l1.id, l2.id],
-      claimed: false,
-      rewardText: '+$18 & Cleanse 1 Curse!'
-    });
-  }
-
-  // === STEP 10: CLEAN LOOP VAULT PLACEMENT (NEVER OVERLAPS NODES OR TRACKS!) ===
+  // === STEP 10: CLEAN LOOP VAULT PLACEMENT (1 PER POCKET, CLEAR OF STATIONS & TRACKS!) ===
+  const allEdgePolys = edgeDefs.map(e => getEdgePolylineWorld(nodes, e));
   for (let li = 0; li < loops.length; li++) {
     const lp = loops[li];
     let sx = 0, sy = 0;
-    for (const id of lp.nodeIds) { sx += nodes[id].x; sy += nodes[id].y; }
+    let lMinX = Infinity, lMaxX = -Infinity, lMinY = Infinity, lMaxY = -Infinity;
+    for (const id of lp.nodeIds) {
+      const n = nodes[id];
+      sx += n.x; sy += n.y;
+      lMinX = Math.min(lMinX, n.x); lMaxX = Math.max(lMaxX, n.x);
+      lMinY = Math.min(lMinY, n.y); lMaxY = Math.max(lMaxY, n.y);
+    }
     lp.cx = sx / lp.nodeIds.length;
     lp.cy = sy / lp.nodeIds.length;
 
-    // Gentle de-overlap of Loop Vault medallion against stations and other vaults
-    // (kept snugly inside the loop's bounding box so vaults never drift outside their pocket!)
-    let lMinX = Infinity, lMaxX = -Infinity, lMinY = Infinity, lMaxY = -Infinity;
-    for (const id of lp.nodeIds) {
-      lMinX = Math.min(lMinX, nodes[id].x); lMaxX = Math.max(lMaxX, nodes[id].x);
-      lMinY = Math.min(lMinY, nodes[id].y); lMaxY = Math.max(lMaxY, nodes[id].y);
-    }
-    for (let p = 0; p < 10; p++) {
+    // De-overlap against stations, other vaults, and nearby tracks while staying inside its own loop!
+    for (let p = 0; p < 12; p++) {
       for (const n of nodes) {
         const dx = lp.cx - n.x, dy = lp.cy - n.y;
         const d = Math.hypot(dx, dy) || 0.01;
-        if (d < 52) {
-          lp.cx += (dx / d) * (52 - d) * 0.62;
-          lp.cy += (dy / d) * (52 - d) * 0.62;
+        if (d < 58) {
+          lp.cx += (dx / d) * (58 - d) * 0.55;
+          lp.cy += (dy / d) * (58 - d) * 0.55;
         }
       }
       for (let lj = 0; lj < li; lj++) {
         const other = loops[lj];
         const dx = lp.cx - other.cx, dy = lp.cy - other.cy;
         const d = Math.hypot(dx, dy) || 0.01;
-        if (d < 52) {
-          lp.cx += (dx / d) * (52 - d) * 0.55;
-          lp.cy += (dy / d) * (52 - d) * 0.55;
+        if (d < 64) {
+          lp.cx += (dx / d) * (64 - d) * 0.50;
+          lp.cy += (dy / d) * (64 - d) * 0.50;
         }
       }
-      lp.cx = Math.max(lMinX - 10, Math.min(lMaxX + 10, lp.cx));
-      lp.cy = Math.max(lMinY - 10, Math.min(lMaxY + 10, lp.cy));
+      for (const poly of allEdgePolys) {
+        for (let si = 0; si < poly.length - 1; si++) {
+          const a = poly[si], b = poly[si + 1];
+          const dx = b.x - a.x, dy = b.y - a.y;
+          const lenSq = dx * dx + dy * dy;
+          const t = lenSq < 1e-6 ? 0 : Math.max(0, Math.min(1, ((lp.cx - a.x) * dx + (lp.cy - a.y) * dy) / lenSq));
+          const px = a.x + t * dx, py = a.y + t * dy;
+          const ox = lp.cx - px, oy = lp.cy - py;
+          const d = Math.hypot(ox, oy) || 0.01;
+          if (d < 30) {
+            lp.cx += (ox / d) * (30 - d) * 0.45;
+            lp.cy += (oy / d) * (30 - d) * 0.45;
+          }
+        }
+      }
+      lp.cx = Math.max(lMinX + 12, Math.min(lMaxX - 12, lp.cx));
+      lp.cy = Math.max(lMinY + 12, Math.min(lMaxY - 12, lp.cy));
     }
   }
 
@@ -938,7 +1003,7 @@ function generateSectorMap(sector = 1, opts = {}) {
   }
 
   // === STEP 11: COMPUTE SPATIAL BOUNDS ===
-  let minX = 0, maxX = 0, minY = 0, maxY = 0, maxR = 200;
+  let minX = 0, maxX = 0, minY = 0, maxY = 0, maxR = 240;
   for (const n of nodes) {
     minX = Math.min(minX, n.x); maxX = Math.max(maxX, n.x);
     minY = Math.min(minY, n.y); maxY = Math.max(maxY, n.y);
@@ -967,7 +1032,7 @@ function generateSectorMap(sector = 1, opts = {}) {
     edgeDefs,
     loops,
     districts,
-    bounds: { minX, maxX, minY, maxY, radius: maxR + 100 },
+    bounds: { minX, maxX, minY, maxY, radius: maxR + 110 },
     bossCleared: false
   };
 }

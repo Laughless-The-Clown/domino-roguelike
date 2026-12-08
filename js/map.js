@@ -116,13 +116,18 @@ window.fitMapToDiscovered = () => {
     if (n.y < minY) minY = n.y;
     if (n.y > maxY) maxY = n.y;
   }
-  const spanX = Math.max(260, (maxX - minX) + 180);
-  const spanY = Math.max(220, (maxY - minY) + 210);
-  const availW = Math.max(280, mc.width - 80);
-  const availH = Math.max(240, mc.height - 170);
-  const minZ = typeof getMapMinZoom === 'function' ? getMapMinZoom() : 0.25;
-  const z = Math.max(minZ, Math.min(1.15, Math.min(availW / spanX, availH / spanY)));
-  panMapTo((minX + maxX) / 2, (minY + maxY) / 2, z);
+  const spanX = Math.max(280, (maxX - minX) + 190);
+  const spanY = Math.max(240, (maxY - minY) + 220);
+  const availW = Math.max(280, mc.width - 90);
+  const availH = Math.max(220, mc.height - 210);
+  const minZ = typeof getMapMinZoom === 'function' ? getMapMinZoom() : 0.22;
+  const z = Math.max(minZ, Math.min(1.12, Math.min(availW / spanX, availH / spanY)));
+  // Offset slightly below the floating top Sector bar so top stations never tuck behind it
+  mapCam.tween = {
+    x: -((minX + maxX) / 2) * z,
+    y: -((minY + maxY) / 2) * z + 26,
+    zoom: z
+  };
 };
 
 window.zoomMapBy = (factor) => {
@@ -579,7 +584,7 @@ function updateNodeBriefing(animatePop = false) {
       distHtml = `
         <div class="nb-line-box" style="border-left-color:${parentDist.color || lineDef.color};">
           <div class="nb-line-title" style="color:${parentDist.color || lineDef.color};">★ ${parentDist.name} (${distDone}/${parentDist.loopIds.length} LOOPS)</div>
-          <div class="nb-line-desc">${parentDist.claimed ? 'District Jackpot claimed ✓' : `Finish every loop on this line for ${parentDist.rewardText}`}</div>
+          <div class="nb-line-desc">${parentDist.claimed ? 'District Jackpot claimed ✓' : `Finish every loop in this district for ${parentDist.rewardText}`}</div>
         </div>
       `;
     }
@@ -592,7 +597,7 @@ function updateNodeBriefing(animatePop = false) {
       <div class="nb-rule boss">${lp.treasure.desc}</div>
       ${distHtml}
       <div style="font-size:11px;font-weight:800;color:var(--muted);">
-        ${lp.claimed ? 'Reward already collected.' : `Clear all ${lp.nodeIds.length} stations around this ${lineDef.name} loop to claim.`}
+        ${lp.claimed ? 'Reward already collected.' : `Clear all ${lp.nodeIds.length} stations around this loop to claim.`}
       </div>
     `;
     if (bubbleCloseTimer) { clearTimeout(bubbleCloseTimer); bubbleCloseTimer = null; }
@@ -625,12 +630,14 @@ function updateNodeBriefing(animatePop = false) {
   else if (node.boss) ruleHtml = `<div class="nb-rule boss">♛ ${node.boss.desc}</div>`;
   else if (node.type === 'surge') ruleHtml = `<div class="nb-rule">⚡ ${Math.round(node.targetMult * 100)}% target score · bigger payout.</div>`;
 
-  // Colored Transit Line badges on Station Briefing
+  // Colored District / Boss Line badges on Station Briefing (skip generic white when colored lines exist)
   let linesHtml = '';
   if (node.lines && node.lines.length > 0) {
+    const specialLines = node.lines.filter(l => l !== 'white');
+    const displayLines = specialLines.length > 0 ? specialLines : ['white'];
     linesHtml = `
       <div class="nb-line-pills">
-        ${node.lines.map(lid => {
+        ${displayLines.map(lid => {
           const ld = MapPieceRegistry.getLine(lid);
           return `<span class="nb-line-pill" style="border-color:${ld.color};color:${ld.color};"><i class="nb-line-swatch" style="background:${ld.color};"></i>${ld.name}</span>`;
         }).join('')}

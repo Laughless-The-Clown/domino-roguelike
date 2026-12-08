@@ -4,8 +4,9 @@
    ========================================================= */
 
 body.in-map #game-hud,
-body.in-map #board-wrap {
-  opacity: 0;
+body.in-map #board-wrap,
+body.in-map #hand-dock {
+  opacity: 0 !important;
   pointer-events: none !important;
 }
 

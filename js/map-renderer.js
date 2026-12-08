@@ -1,8 +1,10 @@
 // === SUBWAY x POE 2D TRANSIT RENDERER & INTERACTIVE RADAR MINIMAP ===
-// Renders Frutiger Metro sunburst + clean subway drafting dot grid,
-// colored Line District zone fills, tightly chamfered 45°/90° rounded tracks,
-// parallel multi-track trunk corridors, capsule transfer hubs, Loop Vault
-// medallions, distinct node silhouettes, and a clickable radar minimap.
+// Borderless high-contrast Frutiger Metro transit style:
+//   - No black outlines on tracks or nodes; thicker bold shapes & rails instead!
+//   - Generous runway spacing with tight architectural 45°/90° corner fillets
+//   - Colored tracks & zone tints reserved strictly for Multi-Loop Districts
+//   - White tracks for inter-district connectors & offshoots
+//   - Dedicated Red line reserved exclusively for the Boss node!
 
 const MAP_MINIMAP_STATE = {
   visible: false,
@@ -13,12 +15,12 @@ const MAP_MINIMAP_STATE = {
 };
 
 function getMapMinZoom() {
-  if (!state || !state.map || !state.map.bounds) return 0.45;
-  const r = state.map.bounds.radius || 380;
+  if (!state || !state.map || !state.map.bounds) return 0.40;
+  const r = state.map.bounds.radius || 440;
   const mc = document.getElementById('map-canvas');
   const minDim = mc ? Math.min(mc.width || window.innerWidth, mc.height || window.innerHeight) : 720;
-  const fitZoom = (minDim * 0.45) / Math.max(240, r);
-  return Math.max(0.24, Math.min(0.60, fitZoom));
+  const fitZoom = (minDim * 0.45) / Math.max(260, r);
+  return Math.max(0.20, Math.min(0.58, fitZoom));
 }
 
 function mapWorldToScreen(wx, wy) {
@@ -117,7 +119,7 @@ function offsetScreenPolyline(pts, offset) {
   return out;
 }
 
-// Tight, crisp architectural corner filleting for 45°/90° subway bends & S-curves
+// Crisp, tight architectural corner filleting leaving generous straight runway on both sides
 function traceMetroTrackPath(g, pts, cornerRadius) {
   if (pts.length < 2) return;
   g.beginPath();
@@ -132,8 +134,7 @@ function traceMetroTrackPath(g, pts, cornerRadius) {
     const v2x = next.x - cur.x, v2y = next.y - cur.y;
     const l1 = Math.hypot(v1x, v1y) || 1;
     const l2 = Math.hypot(v2x, v2y) || 1;
-    // Tight chamfering clamp (<= 34% of adjacent leg) keeps corners crisp & compact
-    const r = Math.min(cornerRadius, l1 * 0.34, l2 * 0.34);
+    const r = Math.min(cornerRadius, l1 * 0.28, l2 * 0.28);
     const ax = cur.x + (v1x / l1) * r;
     const ay = cur.y + (v1y / l1) * r;
     const bx = cur.x + (v2x / l2) * r;
@@ -145,7 +146,6 @@ function traceMetroTrackPath(g, pts, cornerRadius) {
   g.lineTo(last.x, last.y);
 }
 
-// Truncate a polyline to a fraction of its total length (for fog-of-war trailing stubs)
 function slicePolylineFromStart(pts, frac) {
   if (pts.length < 2) return pts;
   let total = 0;
@@ -175,7 +175,7 @@ function slicePolylineFromStart(pts, frac) {
 
 // === LAYER 1: CLEAN SUBWAY DRAFTING GRID ===
 function drawMetroDraftingGrid(g, w, h) {
-  const stepWorld = 48;
+  const stepWorld = 56;
   const stepScreen = stepWorld * mapCam.zoom;
   if (stepScreen < 14) return;
 
@@ -194,11 +194,10 @@ function drawMetroDraftingGrid(g, w, h) {
     }
   }
 
-  // Subtle Origin crosshair ticks (clean metro center reference, zero visual clutter)
   const o = mapWorldToScreen(0, 0);
   g.strokeStyle = 'rgba(255, 255, 255, 0.14)';
   g.lineWidth = 1.25;
-  const arm = 64 * mapCam.zoom;
+  const arm = 70 * mapCam.zoom;
   g.beginPath();
   g.moveTo(o.x - arm, o.y); g.lineTo(o.x + arm, o.y);
   g.moveTo(o.x, o.y - arm); g.lineTo(o.x, o.y + arm);
@@ -206,14 +205,14 @@ function drawMetroDraftingGrid(g, w, h) {
   g.restore();
 }
 
-// === LAYER 2: COLORED LINE DISTRICT ZONE FILLS ===
+// === LAYER 2: COLORED DISTRICT ZONE FILLS (ONLY FOR TRUE COLORED DISTRICTS!) ===
 function drawMetroZoneFills(g, map, vis) {
   for (const lp of (map.loops || [])) {
+    if (!lp.lineId || lp.lineId === 'white' || lp.lineId === 'red') continue;
     const anyVisible = lp.nodeIds.some(id => vis.get(id)?.state !== 'hidden');
     if (!anyVisible) continue;
     const lineDef = MapPieceRegistry.getLine(lp.lineId);
 
-    // Order loop vertices clockwise around centroid for clean filled zone tint
     const ordered = lp.nodeIds
       .map(id => map.nodes[id])
       .filter(Boolean)
@@ -227,108 +226,103 @@ function drawMetroZoneFills(g, map, vis) {
       if (idx === 0) g.moveTo(p.x, p.y); else g.lineTo(p.x, p.y);
     });
     g.closePath();
-    g.fillStyle = lp.claimed ? (lineDef.glow || 'rgba(198,255,0,0.22)') : (lineDef.fill || 'rgba(0,229,255,0.10)');
-    g.globalAlpha = lp.claimed ? 0.55 : 0.85;
+    g.fillStyle = lp.claimed ? (lineDef.glow || 'rgba(198,255,0,0.22)') : (lineDef.fill || 'rgba(0,229,255,0.12)');
+    g.globalAlpha = lp.claimed ? 0.58 : 0.90;
     g.fill();
     g.restore();
   }
 }
 
-// === LAYER 3: COLOR-CODED PARALLEL SUBWAY TRACKS (TIGHT CHAMFERED BENDS) ===
+// === LAYER 3: THICK BORDERLESS SUBWAY TRACKS (NO BLACK OUTLINES!) ===
 function drawMetroTracks(g, map, vis) {
   const edgeDefs = map.edgeDefs || [];
-  const z = Math.max(0.45, Math.min(1.25, mapCam.zoom));
-  const trackW = Math.max(3.4, 5.2 * z);
-  const gauge = trackW + 2.5 * z;
-  const cornerR = Math.max(5.5, 11.5 * z); // Tight architectural chamfer!
+  const z = Math.max(0.42, Math.min(1.25, mapCam.zoom));
+  // Thicker luminous tracks compensate cleanly for removing black outlines!
+  const trackW = Math.max(4.6, 7.2 * z);
+  const gauge = trackW + 3.0 * z;
+  const cornerR = Math.max(5.5, 10.5 * z); // Tight crisp chamfering!
 
-  // Two passes: Pass 0 = crisp dark casing for all tracks; Pass 1 = colored metro rails + conquered sheen
-  for (let pass = 0; pass < 2; pass++) {
-    for (const e of edgeDefs) {
-      const va = vis.get(e.a)?.state || 'hidden';
-      const vb = vis.get(e.b)?.state || 'hidden';
-      if (va === 'hidden' && vb === 'hidden') continue;
+  for (const e of edgeDefs) {
+    const va = vis.get(e.a)?.state || 'hidden';
+    const vb = vis.get(e.b)?.state || 'hidden';
+    if (va === 'hidden' && vb === 'hidden') continue;
 
-      const worldPoly = getEdgePolylineWorld(map.nodes, e);
-      let screenPoly = worldPoly.map(p => mapWorldToScreen(p.x, p.y));
-      const oneHidden = (va === 'hidden') !== (vb === 'hidden');
-      const bothConq = va === 'conquered' && vb === 'conquered';
-      const isFrontier = va === 'unlocked' || vb === 'unlocked';
-      const isScoutOnly = !oneHidden && !bothConq && !isFrontier;
+    const worldPoly = getEdgePolylineWorld(map.nodes, e);
+    let screenPoly = worldPoly.map(p => mapWorldToScreen(p.x, p.y));
+    const oneHidden = (va === 'hidden') !== (vb === 'hidden');
+    const bothConq = va === 'conquered' && vb === 'conquered';
+    const isFrontier = va === 'unlocked' || vb === 'unlocked';
+    const isScoutOnly = !oneHidden && !bothConq && !isFrontier;
+
+    if (oneHidden) {
+      if (va === 'hidden') screenPoly = [...screenPoly].reverse();
+      screenPoly = slicePolylineFromStart(screenPoly, 0.42);
+    }
+
+    const lines = (e.lines && e.lines.length) ? e.lines : ['white'];
+    const count = lines.length;
+
+    for (let li = 0; li < count; li++) {
+      const lid = lines[li];
+      const lineDef = MapPieceRegistry.getLine(lid);
+      const lat = (li - (count - 1) / 2) * gauge;
+      const shifted = offsetScreenPolyline(screenPoly, lat);
+
+      g.save();
+      g.lineCap = 'round';
+      g.lineJoin = 'round';
 
       if (oneHidden) {
-        if (va === 'hidden') screenPoly = [...screenPoly].reverse();
-        screenPoly = slicePolylineFromStart(screenPoly, 0.44);
-      }
-
-      const lines = (e.lines && e.lines.length) ? e.lines : ['cyan'];
-      const count = lines.length;
-
-      for (let li = 0; li < count; li++) {
-        const lineDef = MapPieceRegistry.getLine(lines[li]);
-        const lat = (li - (count - 1) / 2) * gauge;
-        const shifted = offsetScreenPolyline(screenPoly, lat);
-
-        g.save();
-        g.lineCap = 'round';
-        g.lineJoin = 'round';
-
-        if (oneHidden) {
-          if (pass === 0) { g.restore(); continue; }
-          g.strokeStyle = lineDef.color;
-          g.globalAlpha = 0.50;
-          g.lineWidth = Math.max(2.2, trackW * 0.62);
-          g.setLineDash([5 * z, 6 * z]);
-          traceMetroTrackPath(g, shifted, cornerR);
-          g.stroke();
-          g.setLineDash([]);
-          g.restore();
-          continue;
-        }
-
-        if (isScoutOnly) {
-          if (pass === 0) {
-            g.strokeStyle = 'rgba(5, 8, 20, 0.45)';
-            g.lineWidth = trackW + 2.4 * z;
-            g.setLineDash([7 * z, 6 * z]);
-            traceMetroTrackPath(g, shifted, cornerR);
-            g.stroke();
-          } else {
-            g.strokeStyle = lineDef.color;
-            g.globalAlpha = 0.56;
-            g.lineWidth = Math.max(2.4, trackW * 0.72);
-            g.setLineDash([7 * z, 6 * z]);
-            traceMetroTrackPath(g, shifted, cornerR);
-            g.stroke();
-          }
-          g.setLineDash([]);
-          g.restore();
-          continue;
-        }
-
-        // Active (Unlocked or Conquered) crisp subway rail!
+        g.strokeStyle = lineDef.color;
+        g.globalAlpha = 0.52;
+        g.lineWidth = Math.max(3.0, trackW * 0.62);
+        g.setLineDash([6 * z, 6 * z]);
         traceMetroTrackPath(g, shifted, cornerR);
-        if (pass === 0) {
-          g.strokeStyle = '#050814';
-          g.lineWidth = trackW + (bothConq ? 4.4 : 3.6) * z;
-          g.stroke();
-        } else {
-          g.strokeStyle = lineDef.color;
-          g.lineWidth = bothConq ? trackW + 0.9 * z : trackW;
-          g.stroke();
-
-          // Glossy inner highlight rail (bright white pulse on conquered stretches!)
-          g.strokeStyle = bothConq ? 'rgba(255, 255, 255, 0.78)' : 'rgba(255, 255, 255, 0.28)';
-          g.lineWidth = Math.max(1.1, trackW * (bothConq ? 0.36 : 0.22));
-          g.stroke();
-        }
+        g.stroke();
+        g.setLineDash([]);
         g.restore();
+        continue;
       }
+
+      if (isScoutOnly) {
+        g.strokeStyle = lineDef.color;
+        g.globalAlpha = 0.56;
+        g.lineWidth = Math.max(3.4, trackW * 0.72);
+        g.setLineDash([8 * z, 6 * z]);
+        traceMetroTrackPath(g, shifted, cornerR);
+        g.stroke();
+        g.setLineDash([]);
+        g.restore();
+        continue;
+      }
+
+      // Active (Unlocked or Conquered) thick borderless subway rail!
+      traceMetroTrackPath(g, shifted, cornerR);
+      g.strokeStyle = lineDef.color;
+      const bossBoost = lid === 'red' ? 1.4 * z : 0;
+      g.lineWidth = (bothConq ? trackW + 1.4 * z : trackW) + bossBoost;
+      g.stroke();
+
+      // Glossy inner core highlight (brighter on conquered stretches & Red Boss Line!)
+      if (lid === 'red') {
+        g.strokeStyle = bothConq ? '#ffe24a' : 'rgba(255, 232, 160, 0.72)';
+        g.lineWidth = Math.max(1.8, trackW * 0.34);
+        g.stroke();
+      } else if (lid === 'white') {
+        g.strokeStyle = bothConq ? '#c6ff00' : 'rgba(215, 245, 255, 0.55)';
+        g.lineWidth = Math.max(1.5, trackW * (bothConq ? 0.42 : 0.25));
+        g.stroke();
+      } else {
+        g.strokeStyle = bothConq ? 'rgba(255, 255, 255, 0.82)' : 'rgba(255, 255, 255, 0.30)';
+        g.lineWidth = Math.max(1.4, trackW * (bothConq ? 0.38 : 0.24));
+        g.stroke();
+      }
+      g.restore();
     }
   }
 }
 
-// === LAYER 4: LOOP-POCKET TREASURE MEDALLIONS (COLOR-RINGED BY LINE) ===
+// === LAYER 4: LOOP-POCKET TREASURE MEDALLIONS (BORDERLESS GLASS DISC) ===
 function drawLoopTreasures(g, map, vis, t) {
   const z = mapCam.zoom;
   for (const lp of (map.loops || [])) {
@@ -337,30 +331,33 @@ function drawLoopTreasures(g, map, vis, t) {
     const p = mapWorldToScreen(lp.cx, lp.cy);
     const doneCount = lp.nodeIds.filter(id => map.nodes[id].conquered).length;
     const frac = doneCount / Math.max(1, lp.nodeIds.length);
-    const pulse = 1 + Math.sin(t * 3.5) * 0.055;
-    const r = Math.max(10.5, 18.5 * z);
-    const lineDef = MapPieceRegistry.getLine(lp.lineId);
+    const pulse = 1 + Math.sin(t * 3.5) * 0.05;
+    const r = Math.max(11, 19 * z);
+    const isColoredDist = lp.lineId && lp.lineId !== 'white' && lp.lineId !== 'red';
+    const rimCol = lp.claimed
+      ? '#c6ff00'
+      : isColoredDist
+      ? MapPieceRegistry.getLine(lp.lineId).color
+      : 'rgba(255, 226, 74, 0.85)';
 
     g.save();
     g.translate(p.x, p.y);
     g.scale(pulse, pulse);
 
-    // Base medallion
     g.beginPath();
     g.arc(0, 0, r, 0, Math.PI * 2);
-    g.fillStyle = lp.claimed ? 'rgba(18, 28, 48, 0.88)' : 'rgba(7, 13, 30, 0.78)';
+    g.fillStyle = lp.claimed ? 'rgba(18, 28, 48, 0.80)' : 'rgba(10, 15, 34, 0.66)';
     g.fill();
 
-    // Dashed rim tinted by Line District color + solid lime progress arc!
-    g.strokeStyle = lp.claimed ? '#c6ff00' : lineDef.color;
-    g.lineWidth = Math.max(1.8, 2.6 * z);
+    g.strokeStyle = rimCol;
+    g.lineWidth = Math.max(2.0, 2.8 * z);
     g.setLineDash(lp.claimed ? [] : [4.5 * z, 3.5 * z]);
     g.stroke();
     g.setLineDash([]);
 
     if (!lp.claimed && frac > 0) {
       g.strokeStyle = '#c6ff00';
-      g.lineWidth = Math.max(2.4, 3.4 * z);
+      g.lineWidth = Math.max(2.6, 3.6 * z);
       g.beginPath();
       g.arc(0, 0, r, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * frac);
       g.stroke();
@@ -369,10 +366,10 @@ function drawLoopTreasures(g, map, vis, t) {
     g.fillStyle = lp.claimed ? '#c6ff00' : '#ffd400';
     g.font = `900 ${Math.max(9.5, Math.round(13.5 * z))}px sans-serif`;
     g.textAlign = 'center'; g.textBaseline = 'middle';
-    g.fillText(lp.claimed ? '✓' : lp.treasure.icon, 0, z >= 0.54 ? -2 * z : 0);
+    g.fillText(lp.claimed ? '✓' : lp.treasure.icon, 0, z >= 0.52 ? -2.2 * z : 0);
 
-    if (z >= 0.54) {
-      g.font = `900 ${Math.max(7.5, Math.round(8.2 * z))}px "Trebuchet MS", sans-serif`;
+    if (z >= 0.52) {
+      g.font = `900 ${Math.max(7.5, Math.round(8.4 * z))}px "Trebuchet MS", sans-serif`;
       g.fillStyle = '#ffffff';
       g.fillText(lp.claimed ? 'CLAIMED' : `${doneCount}/${lp.nodeIds.length}`, 0, 10.5 * z);
     }
@@ -380,26 +377,25 @@ function drawLoopTreasures(g, map, vis, t) {
   }
 }
 
-// === LAYER 5: STATIONS, CAPSULE INTERCHANGE HUBS & BOSS RADAR ===
+// === LAYER 5: THICK BORDERLESS STATIONS, CAPSULE HUBS & BOSS RADAR ===
 function drawMapNodes(g, map, vis, t, w, h) {
   const z = mapCam.zoom;
-  const trackW = Math.max(3.4, 5.2 * Math.max(0.45, Math.min(1.25, z)));
-  const gauge = trackW + 2.5 * Math.max(0.45, Math.min(1.25, z));
+  const trackW = Math.max(4.6, 7.2 * Math.max(0.42, Math.min(1.25, z)));
+  const gauge = trackW + 3.0 * Math.max(0.42, Math.min(1.25, z));
   const bossRadarHops = 3 + Math.min(3, Math.floor((map.sector || 1) / 2));
 
   for (const n of map.nodes) {
     const info = vis.get(n.id);
     const p = mapWorldToScreen(n.x, n.y);
 
-    // Boss radar ping when hidden but within radar range!
     if (info.state === 'hidden') {
       if (n.type === 'boss' && info.dist <= bossRadarHops) {
         const rad = (18 + ((t * 38) % 44)) * Math.max(0.55, z);
         g.save();
         g.strokeStyle = `rgba(255, 34, 78, ${1 - ((t * 38) % 44) / 44})`;
-        g.lineWidth = 3;
+        g.lineWidth = 3.2;
         g.beginPath(); g.arc(p.x, p.y, rad, 0, Math.PI * 2); g.stroke();
-        g.fillStyle = 'rgba(255, 34, 78, 0.88)';
+        g.fillStyle = 'rgba(255, 34, 78, 0.92)';
         g.font = '900 11px "Trebuchet MS", sans-serif';
         g.textAlign = 'center';
         g.fillText('♛ BOSS SIGNAL', p.x, p.y - 16);
@@ -411,9 +407,9 @@ function drawMapNodes(g, map, vis, t, w, h) {
           const by = Math.max(116, Math.min(h - 72, h / 2 + Math.sin(ang) * (h * 0.40)));
           g.save();
           g.translate(bx, by);
-          g.fillStyle = 'rgba(255, 24, 78, 0.9)';
+          g.fillStyle = 'rgba(255, 30, 66, 0.94)';
           g.beginPath(); g.arc(0, 0, 18, 0, Math.PI * 2); g.fill();
-          g.strokeStyle = '#ffd400'; g.lineWidth = 2.5; g.stroke();
+          g.strokeStyle = '#ffd400'; g.lineWidth = 2.6; g.stroke();
           g.fillStyle = '#ffffff'; g.font = '900 14px sans-serif';
           g.textAlign = 'center'; g.textBaseline = 'middle';
           g.fillText('♛', 0, 1);
@@ -426,72 +422,68 @@ function drawMapNodes(g, map, vis, t, w, h) {
     const typeDef = MapPieceRegistry.getNodeType(n.type);
     const col = typeDef.color || '#67d8ff';
     const isSel = n.id === selectedMapNodeId || n.id === hoveredMapNodeId;
-    const baseR = Math.max(9.0, (typeDef.radius || 19) * z);
+    // Slightly thicker node silhouette to compensate cleanly for zero black outlines!
+    const baseR = Math.max(10.0, (typeDef.radius || 20) * 1.05 * z);
 
     g.save();
     g.translate(p.x, p.y);
     if (info.state === 'scouted') g.globalAlpha = 0.56;
 
-    // Iconic Subway Capsule / Stadium Transfer Pill on parallel-track corridors!
+    // Borderless White Capsule / Stadium Transfer Pill on parallel-track corridors!
     if (n.capsuleAngle !== null && n.type !== 'origin' && n.type !== 'boss') {
       const parallelLines = Math.max(2, Math.min(3, (n.lines || []).length));
       g.save();
       g.rotate(n.capsuleAngle + Math.PI / 2);
-      const pillW = baseR * 1.95 + gauge * (parallelLines - 1) * 0.85;
-      const pillH = baseR * 1.85;
-      g.fillStyle = '#050814';
-      g.beginPath();
-      g.roundRect(-pillW / 2 - 2.6 * z, -pillH / 2 - 2.6 * z, pillW + 5.2 * z, pillH + 5.2 * z, pillH / 2 + 2.6 * z);
-      g.fill();
+      const pillW = baseR * 2.05 + gauge * (parallelLines - 1) * 0.85;
+      const pillH = baseR * 1.95;
       g.fillStyle = info.state === 'conquered' ? '#d9ff66' : '#ffffff';
       g.beginPath();
       g.roundRect(-pillW / 2, -pillH / 2, pillW, pillH, pillH / 2);
       g.fill();
       g.restore();
     } else if (n.isTransfer && n.type !== 'origin' && n.type !== 'boss') {
-      // Crisp Double-Ring Subway Transfer Halo where two different colored lines meet!
-      g.beginPath(); g.arc(0, 0, baseR + 4.4 * z, 0, Math.PI * 2);
-      g.fillStyle = '#050814'; g.fill();
-      g.beginPath(); g.arc(0, 0, baseR + 2.6 * z, 0, Math.PI * 2);
+      // Crisp thicker borderless White Transfer Halo where lines intersect!
+      g.beginPath(); g.arc(0, 0, baseR + 3.4 * z, 0, Math.PI * 2);
       g.strokeStyle = info.state === 'conquered' ? '#c6ff00' : '#ffffff';
-      g.lineWidth = Math.max(1.8, 2.5 * z);
+      g.lineWidth = Math.max(2.2, 3.0 * z);
       g.stroke();
     }
 
     // Pulsing frontier ring on unlocked stations!
     if (info.state === 'unlocked') {
-      const pr = baseR + (5.5 + Math.sin(t * 5) * 3.0) * Math.max(0.55, z);
+      const pr = baseR + (6.0 + Math.sin(t * 5) * 3.0) * Math.max(0.55, z);
       g.strokeStyle = isSel ? '#ffffff' : col;
-      g.lineWidth = isSel ? 3.8 : 2.4;
-      g.setLineDash([6.5 * Math.max(0.55, z), 4.5 * Math.max(0.55, z)]);
+      g.lineWidth = isSel ? 4.0 : 2.8;
+      g.setLineDash([7 * Math.max(0.55, z), 5 * Math.max(0.55, z)]);
       g.beginPath(); g.arc(0, 0, pr, 0, Math.PI * 2); g.stroke();
       g.setLineDash([]);
     } else if (isSel) {
       g.strokeStyle = '#ffffff';
-      g.lineWidth = 3;
-      g.beginPath(); g.arc(0, 0, baseR + 5 * Math.max(0.55, z), 0, Math.PI * 2); g.stroke();
+      g.lineWidth = 3.4;
+      g.beginPath(); g.arc(0, 0, baseR + 5.5 * Math.max(0.55, z), 0, Math.PI * 2); g.stroke();
     }
 
-    // Distinct Shape Casing by Node Type!
+    // Thick Borderless Node Shell (full bold color, NO black outline!)
     const drawNodeShell = (radius) => {
-      if (typeDef.shape === 'diamond') tracePolygonPath(g, 4, radius * 1.14, 0);
-      else if (typeDef.shape === 'hex') tracePolygonPath(g, 6, radius * 1.08, Math.PI / 6);
-      else if (typeDef.shape === 'hazard') traceStarPath(g, 8, radius * 1.12, radius * 0.90, Math.PI / 8);
-      else if (typeDef.shape === 'crown') traceStarPath(g, 10, radius * 1.12, radius * 0.94, t * 0.22);
+      if (typeDef.shape === 'diamond') tracePolygonPath(g, 4, radius * 1.15, 0);
+      else if (typeDef.shape === 'hex') tracePolygonPath(g, 6, radius * 1.09, Math.PI / 6);
+      else if (typeDef.shape === 'hazard') traceStarPath(g, 8, radius * 1.13, radius * 0.89, Math.PI / 8);
+      else if (typeDef.shape === 'crown') traceStarPath(g, 10, radius * 1.14, radius * 0.92, t * 0.22);
       else { g.beginPath(); g.arc(0, 0, radius, 0, Math.PI * 2); }
     };
 
     drawNodeShell(baseR);
-    g.fillStyle = '#050814'; g.fill();
-    drawNodeShell(baseR * 0.81);
-    g.fillStyle = info.state === 'conquered' ? '#1e2c42' : col; g.fill();
+    g.fillStyle = info.state === 'conquered' ? '#243652' : col;
+    g.fill();
 
-    g.beginPath(); g.arc(0, 0, baseR * 0.52, 0, Math.PI * 2);
-    g.fillStyle = '#080b12'; g.fill();
+    // Clean deep interior medallion so the icon stays ultra crisp
+    g.beginPath(); g.arc(0, 0, baseR * 0.56, 0, Math.PI * 2);
+    g.fillStyle = 'rgba(10, 16, 36, 0.78)';
+    g.fill();
 
     // Center Glyph
     g.fillStyle = info.state === 'conquered' ? '#c6ff00' : '#ffffff';
-    g.font = `900 ${Math.max(8, Math.round(baseR * 0.74))}px sans-serif`;
+    g.font = `900 ${Math.max(8.5, Math.round(baseR * 0.76))}px sans-serif`;
     g.textAlign = 'center'; g.textBaseline = 'middle';
     g.fillText(info.state === 'conquered' ? '✓' : (typeDef.icon || '●'), 0, 1);
 
@@ -501,8 +493,8 @@ function drawMapNodes(g, map, vis, t, w, h) {
       const fs = Math.max(10, Math.round(11 * Math.min(1.15, Math.max(0.82, z))));
       g.font = `900 ${fs}px "Trebuchet MS", sans-serif`;
       const tw = g.measureText(n.name).width;
-      const ly = baseR + 14 * Math.max(0.65, z);
-      g.fillStyle = isSel ? 'rgba(6, 10, 26, 0.92)' : 'rgba(6, 10, 26, 0.76)';
+      const ly = baseR + 15 * Math.max(0.65, z);
+      g.fillStyle = isSel ? 'rgba(8, 12, 30, 0.90)' : 'rgba(8, 12, 30, 0.74)';
       g.beginPath();
       g.roundRect(-tw / 2 - 6, ly - fs * 0.65, tw + 12, fs * 1.32, 5);
       g.fill();
@@ -514,7 +506,7 @@ function drawMapNodes(g, map, vis, t, w, h) {
   }
 }
 
-// === LAYER 6: CORNER RADAR MINIMAP (COLOR-CODED METRO LINES FOR SECTOR 2+) ===
+// === LAYER 6: CORNER RADAR MINIMAP (COLOR-CODED DISTRICTS + WHITE CONNECTORS + RED BOSS) ===
 function drawMapMinimap(g, map, vis, w, h) {
   const compact = typeof MobilePlatform !== 'undefined' && MobilePlatform.isCompactLayout && window.innerWidth <= 768;
   const shouldShow = !compact && ((map.sector || 1) >= 2 || map.nodes.length >= 24);
@@ -526,9 +518,9 @@ function drawMapMinimap(g, map, vis, w, h) {
   const y0 = h - boxH - 68;
   MAP_MINIMAP_STATE.rect = { x: x0, y: y0, w: boxW, h: boxH };
 
-  const b = map.bounds || { minX: -360, maxX: 360, minY: -360, maxY: 360, radius: 380 };
-  const spanX = Math.max(280, (b.maxX - b.minX) + 120);
-  const spanY = Math.max(240, (b.maxY - b.minY) + 120);
+  const b = map.bounds || { minX: -400, maxX: 400, minY: -400, maxY: 400, radius: 420 };
+  const spanX = Math.max(300, (b.maxX - b.minX) + 120);
+  const spanY = Math.max(260, (b.maxY - b.minY) + 120);
   const midX = (b.minX + b.maxX) / 2;
   const midY = (b.minY + b.maxY) / 2;
   const scale = Math.min((boxW - 18) / spanX, (boxH - 24) / spanY);
@@ -552,15 +544,15 @@ function drawMapMinimap(g, map, vis, w, h) {
   g.save();
   g.beginPath(); g.roundRect(x0 + 2, y0 + 2, boxW - 4, boxH - 4, 8); g.clip();
 
-  // Discovered color-coded metro tracks on minimap
   for (const e of (map.edgeDefs || [])) {
     const va = vis.get(e.a).state, vb = vis.get(e.b).state;
     if (va === 'hidden' || vb === 'hidden') continue;
     const poly = getEdgePolylineWorld(map.nodes, e);
-    const lineDef = MapPieceRegistry.getLine((e.lines && e.lines[0]) || 'cyan');
+    const primaryLine = (e.lines && e.lines.find(l => l !== 'white')) || 'white';
+    const lineDef = MapPieceRegistry.getLine(primaryLine);
     g.strokeStyle = lineDef.color;
-    g.globalAlpha = (va === 'conquered' && vb === 'conquered') ? 0.95 : 0.60;
-    g.lineWidth = 1.5;
+    g.globalAlpha = (va === 'conquered' && vb === 'conquered') ? 0.96 : 0.62;
+    g.lineWidth = primaryLine === 'red' ? 2.0 : 1.5;
     g.beginPath();
     poly.forEach((pt, idx) => {
       const mp = toMini(pt.x, pt.y);
@@ -570,7 +562,6 @@ function drawMapMinimap(g, map, vis, w, h) {
   }
   g.globalAlpha = 1;
 
-  // Discovered stations on minimap
   for (const n of map.nodes) {
     const st = vis.get(n.id).state;
     if (st === 'hidden') continue;
@@ -579,12 +570,11 @@ function drawMapMinimap(g, map, vis, w, h) {
     g.fillStyle = st === 'conquered' ? '#c6ff00' : (typeDef.color || '#ffffff');
     g.globalAlpha = st === 'scouted' ? 0.5 : 1;
     g.beginPath();
-    g.arc(p.x, p.y, n.type === 'boss' ? 4 : (n.id === 0 ? 3.2 : 2.3), 0, Math.PI * 2);
+    g.arc(p.x, p.y, n.type === 'boss' ? 4 : (n.id === 0 ? 3.2 : 2.4), 0, Math.PI * 2);
     g.fill();
   }
   g.globalAlpha = 1;
 
-  // Viewport rectangle
   const tl = mapScreenToWorld(0, 0);
   const br = mapScreenToWorld(w, h);
   const mtl = toMini(tl.x, tl.y);
@@ -652,16 +642,16 @@ function drawMapCanvas() {
   // 1. Clean Subway Drafting Dot Grid
   drawMetroDraftingGrid(g, w, h);
 
-  // 2. Colored Line District Zone Tints
+  // 2. Colored District Zone Tints (Multi-Loop Districts only!)
   drawMetroZoneFills(g, state.map, vis);
 
-  // 3. Tightly Chamfered Colored & Parallel Subway Tracks
+  // 3. Thick Borderless Subway Tracks (Colored = Districts, White = Connectors, Red = Boss!)
   drawMetroTracks(g, state.map, vis);
 
-  // 4. Loop-Pocket Treasure Medallions (Color-Ringed by Line District)
+  // 4. Loop-Pocket Treasure Medallions
   drawLoopTreasures(g, state.map, vis, t);
 
-  // 5. Stations, Capsule Interchange Hubs & Boss Radar
+  // 5. Thick Borderless Stations, Capsule Hubs & Boss Radar
   drawMapNodes(g, state.map, vis, t, w, h);
 
   // 6. Interactive Corner Radar Minimap (Sector 2+)
