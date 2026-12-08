@@ -70,10 +70,10 @@ canvas#map-canvas:active { cursor: grabbing; }
 .map-chip.ngplus {
   background: #ffe24a; color: #080b12; transform: skewX(-8deg);
 }
-.map-chip.fold-chip {
-  background: rgba(0, 245, 255, 0.22);
-  color: #7ef9ff;
-  border: 1px solid rgba(0, 245, 255, 0.55);
+.map-chip.line-chip {
+  background: rgba(255, 212, 0, 0.20);
+  color: #ffe24a;
+  border: 1px solid rgba(255, 212, 0, 0.50);
   cursor: help;
 }
 
@@ -149,6 +149,11 @@ canvas#map-canvas:active { cursor: grabbing; }
   border-left: 15px solid #5b2cff;
 }
 .nb-header { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.nb-status-tag {
+  font-size: 10px; font-weight: 900; text-transform: uppercase; letter-spacing: 0.05em;
+  color: #ffffff; background: rgba(6, 10, 26, 0.58);
+  padding: 2px 7px; border-radius: 6px;
+}
 .nb-type-pill {
   font-size: 10px; font-weight: 900; letter-spacing: 0.08em; text-transform: uppercase;
   padding: 3px 10px; border-radius: 7px; border: none;
@@ -179,25 +184,31 @@ canvas#map-canvas:active { cursor: grabbing; }
 .nb-rule.anomaly { background: rgba(192, 60, 255, 0.65); border-left-color: #c6ff00; color: #ffffff; }
 .nb-rule.boss { background: rgba(255, 190, 0, 0.85); border-left-color: #ff1e56; color: #120b00; }
 
-.nb-fold-box {
+.nb-line-pills {
+  display: flex; flex-wrap: wrap; gap: 5px;
+}
+.nb-line-pill {
+  display: inline-flex; align-items: center; gap: 5px;
+  font-size: 9.5px; font-weight: 900; letter-spacing: 0.05em; text-transform: uppercase;
+  padding: 2px 7px; border-radius: 6px;
+  background: rgba(6, 10, 26, 0.72);
+  border: 1px solid currentColor;
+}
+.nb-line-swatch {
+  display: inline-block; width: 7px; height: 7px; border-radius: 50%;
+}
+.nb-line-box {
   padding: 8px 10px; border-radius: 9px;
   background: rgba(6, 10, 26, 0.66);
-  border-left: 4px solid #00f5ff;
-  display: flex; flex-direction: column; gap: 4px;
+  border-left: 4px solid #00e5ff;
+  display: flex; flex-direction: column; gap: 3px;
 }
-.nb-fold-title {
-  font-size: 10px; font-weight: 900; letter-spacing: 0.08em; text-transform: uppercase;
+.nb-line-title {
+  font-size: 10px; font-weight: 900; letter-spacing: 0.06em; text-transform: uppercase;
 }
-.nb-fold-dest {
-  font-size: 12px; font-weight: 800; color: #ffffff;
+.nb-line-desc {
+  font-size: 11.5px; font-weight: 800; color: #ffffff; line-height: 1.3;
 }
-.nb-fold-btn {
-  margin-top: 2px; padding: 6px 10px; font-size: 11px; font-weight: 900;
-  background: linear-gradient(90deg, #00d4ff 0%, #7b2cff 100%);
-  color: #ffffff; border: none; border-radius: 7px; cursor: pointer;
-  box-shadow: 3px 3px 0 #000000;
-}
-.nb-fold-btn:hover { filter: brightness(1.12); }
 
 /* Bottom-Left Map Camera Nav Pill */
 #map-nav-controls {
@@ -238,7 +249,6 @@ canvas#map-canvas:active { cursor: grabbing; }
   pointer-events: auto;
 }
 .leg-dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; border: none; box-shadow: 1.5px 1.5px 0 #000000; margin-right: 4px; vertical-align: middle; }
-.leg-fold { display: inline-block; color: #00f5ff; font-style: normal; font-size: 13px; margin-right: 4px; vertical-align: middle; text-shadow: 1px 1px 0 #000000; }
 
 /* =========================================================
    NON-BLOCKING BORDERLESS SKEWED VICTORY DOCK

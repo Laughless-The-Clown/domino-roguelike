@@ -205,7 +205,7 @@ function clearLog() { document.getElementById('log').innerHTML = ''; }
     resizeCanvas();
     animLoop();
 
-    // Optional URL Map Preview mode (e.g. ?mapPreview=4&reveal=1&macro=hyperbolic_mandala)
+    // Optional URL Map Preview mode (e.g. ?mapPreview=3&reveal=1&macro=crosstown_corridor)
     const params = new URLSearchParams(window.location.search);
     const previewSector = parseInt(params.get('mapPreview'), 10);
     if (previewSector >= 1) {

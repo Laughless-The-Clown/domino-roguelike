@@ -1,7 +1,9 @@
-// === MODULAR NON-EUCLIDEAN MAP REGISTRY & BUILDING-BLOCK PIECES ===
+// === MODULAR SUBWAY x POE MAP REGISTRY & BUILDING-BLOCK PIECES ===
 // Plug-and-play architecture: future game updates can call MapPieceRegistry.registerPiece(),
-// registerMacro(), registerNodeType(), registerEdgeStyle(), or registerTreasure()
+// registerMacro(), registerNodeType(), registerLine(), or registerTreasure()
 // without modifying or breaking any existing pieces or sectors.
+// All pieces use crisp octilinear (45/90-degree) mid-edge bends, S-curves,
+// and parallel multi-track trunk corridors with zero edge crossings.
 
 const CURSE_DEFS = [
   { id: 'minus_discard',   name: 'Rusty Discards',   short: '-1 Discard',   desc: '-1 Discard per node.' },
@@ -25,23 +27,124 @@ const TREASURE_DEFS = {
   forge:       { id: 'forge',       icon: '⚒', name: 'Master Forge',      desc: 'Choose up to 2 tiles to forge in your bag + $6!' }
 };
 
-const FOLD_PALETTE = [
-  { glyph: '⟐ I',   color: '#00f5ff', glow: 'rgba(0, 245, 255, 0.55)' },
-  { glyph: '⟐ II',  color: '#ff3ce0', glow: 'rgba(255, 60, 224, 0.55)' },
-  { glyph: '⟐ III', color: '#ffe24a', glow: 'rgba(255, 226, 74, 0.55)' },
-  { glyph: '⟐ IV',  color: '#a6ff00', glow: 'rgba(166, 255, 0, 0.55)' },
-  { glyph: '⟐ V',   color: '#ff8a1f', glow: 'rgba(255, 138, 31, 0.55)' },
-  { glyph: '⟐ VI',  color: '#b87aff', glow: 'rgba(184, 122, 255, 0.55)' },
-  { glyph: '⟐ VII', color: '#3dffb2', glow: 'rgba(61, 255, 178, 0.55)' },
-  { glyph: '⟐ VIII',color: '#ff5277', glow: 'rgba(255, 82, 119, 0.55)' }
+// === SUBWAY LINE PALETTE (COLORED AREAS = DISTRICTS, NO LETTERED LABELS) ===
+const METRO_LINE_DEFS = {
+  cyan:   { id: 'cyan',   name: 'Cyan Line',     color: '#00e5ff', fill: 'rgba(0, 229, 255, 0.11)',   glow: 'rgba(0, 229, 255, 0.42)' },
+  pink:   { id: 'pink',   name: 'Magenta Line',  color: '#ff3ca6', fill: 'rgba(255, 60, 166, 0.11)',  glow: 'rgba(255, 60, 166, 0.42)' },
+  lime:   { id: 'lime',   name: 'Lime Line',     color: '#b8ff1a', fill: 'rgba(184, 255, 26, 0.10)',  glow: 'rgba(184, 255, 26, 0.42)' },
+  violet: { id: 'violet', name: 'Violet Line',   color: '#b87aff', fill: 'rgba(184, 122, 255, 0.11)', glow: 'rgba(184, 122, 255, 0.42)' },
+  coral:  { id: 'coral',  name: 'Coral Line',    color: '#ff6438', fill: 'rgba(255, 100, 56, 0.11)',  glow: 'rgba(255, 100, 56, 0.42)' },
+  amber:  { id: 'amber',  name: 'Crown Express', color: '#ffb800', fill: 'rgba(255, 184, 0, 0.12)',   glow: 'rgba(255, 184, 0, 0.48)' }
+};
+
+const METRO_BRANCH_LINES = ['cyan', 'pink', 'lime', 'violet', 'coral'];
+
+// === OCTILINEAR COMPASS & MID-EDGE ROUTING HELPERS ===
+// 8 crisp subway directions (multiples of 45 degrees)
+const OCT_DIRS = [
+  { x: 1, y: 0 },
+  { x: Math.SQRT1_2, y: Math.SQRT1_2 },
+  { x: 0, y: 1 },
+  { x: -Math.SQRT1_2, y: Math.SQRT1_2 },
+  { x: -1, y: 0 },
+  { x: -Math.SQRT1_2, y: -Math.SQRT1_2 },
+  { x: 0, y: -1 },
+  { x: Math.SQRT1_2, y: -Math.SQRT1_2 }
 ];
+
+function snapOctDir(angle) {
+  const idx = Math.round(angle / (Math.PI / 4));
+  return ((idx % 8) + 8) % 8;
+}
+
+function octAngle(dir) {
+  return (((dir % 8) + 8) % 8) * (Math.PI / 4);
+}
+
+// Compute crisp mid-edge 45°/90° bends (chamfers, L-elbows, S-curves) between any two points
+function computeMetroBends(ax, ay, bx, by, mode = 'chamfer', flip = 1) {
+  const dx = bx - ax;
+  const dy = by - ay;
+  const adx = Math.abs(dx);
+  const ady = Math.abs(dy);
+  const sx = dx >= 0 ? 1 : -1;
+  const sy = dy >= 0 ? 1 : -1;
+  const f = flip < 0 ? -1 : 1;
+
+  if (mode === 'straight') return [];
+
+  // Already axis-aligned or pure 45° diagonal
+  const aligned = adx < 6 || ady < 6 || Math.abs(adx - ady) < 6;
+  if (aligned) {
+    // Allow intentional subtle S-curve jog along a straight corridor when requested
+    if (mode === 's_jog') {
+      const dist = Math.hypot(dx, dy);
+      if (dist < 105) return [];
+      const ux = dx / dist, uy = dy / dist;
+      const px = -uy * f, py = ux * f;
+      const jog = Math.min(28, dist * 0.22);
+      return [
+        { x: ax + ux * (dist * 0.28) + px * jog, y: ay + uy * (dist * 0.28) + py * jog },
+        { x: ax + ux * (dist * 0.72) + px * jog, y: ay + uy * (dist * 0.72) + py * jog }
+      ];
+    }
+    if (mode === 'u_hug') {
+      const dist = Math.hypot(dx, dy);
+      if (dist < 76) return [];
+      const ux = dx / dist, uy = dy / dist;
+      const px = -uy * f, py = ux * f;
+      const out = Math.min(34, dist * 0.30);
+      return [
+        { x: ax + ux * (dist * 0.22) + px * out, y: ay + uy * (dist * 0.22) + py * out },
+        { x: ax + ux * (dist * 0.78) + px * out, y: ay + uy * (dist * 0.78) + py * out }
+      ];
+    }
+    return [];
+  }
+
+  // 90-degree L-elbow (single crisp corner mid-edge)
+  if (mode === 'elbow_90') {
+    return f > 0 ? [{ x: bx, y: ay }] : [{ x: ax, y: by }];
+  }
+
+  // Symmetric S-curve: straight -> 45° diagonal -> straight!
+  if (mode === 's_curve') {
+    if (adx > ady) {
+      const straightRun = (adx - ady) * 0.5;
+      if (straightRun < 12) return [{ x: ax + sx * (adx - ady), y: ay }];
+      return [
+        { x: ax + sx * straightRun, y: ay },
+        { x: bx - sx * straightRun, y: by }
+      ];
+    } else {
+      const straightRun = (ady - adx) * 0.5;
+      if (straightRun < 12) return [{ x: ax, y: ay + sy * (ady - adx) }];
+      return [
+        { x: ax, y: ay + sy * straightRun },
+        { x: bx, y: by - sy * straightRun }
+      ];
+    }
+  }
+
+  // Default: classic Beck 45° chamfer elbow (straight then 45°, or 45° then straight)
+  if (adx > ady) {
+    const straightRun = adx - ady;
+    return f > 0
+      ? [{ x: ax + sx * straightRun, y: ay }]
+      : [{ x: ax + sx * ady, y: by }];
+  } else {
+    const straightRun = ady - adx;
+    return f > 0
+      ? [{ x: ax, y: ay + sy * straightRun }]
+      : [{ x: bx, y: ay + sy * adx }];
+  }
+}
 
 // === EXTENSIBLE MAP PIECE REGISTRY ===
 const MapPieceRegistry = (() => {
   const pieces = new Map();
   const macros = new Map();
   const nodeTypes = new Map();
-  const edgeStyles = new Map();
 
   function registerPiece(def) {
     if (!def || !def.id || typeof def.build !== 'function') {
@@ -68,7 +171,7 @@ const MapPieceRegistry = (() => {
       minSector: 1,
       maxSector: Infinity,
       weight: 1,
-      subtitle: 'Non-Euclidean Transit Web',
+      subtitle: 'Metro Transit Grid',
       ...def
     });
     return def;
@@ -81,22 +184,19 @@ const MapPieceRegistry = (() => {
       color: '#67d8ff',
       icon: '●',
       shape: 'circle',
-      radius: 21,
+      radius: 19,
       legend: false,
       ...def
     });
     return def;
   }
 
-  function registerEdgeStyle(def) {
-    if (!def || !def.id) throw new Error('MapPieceRegistry.registerEdgeStyle requires { id }');
-    edgeStyles.set(def.id, {
-      width: 3.2,
-      dash: null,
-      curved: false,
-      isFold: false,
-      ...def
-    });
+  function registerLine(def) {
+    if (!def || !def.id) throw new Error('MapPieceRegistry.registerLine requires { id }');
+    METRO_LINE_DEFS[def.id] = def;
+    if (def.id !== 'amber' && !METRO_BRANCH_LINES.includes(def.id)) {
+      METRO_BRANCH_LINES.push(def.id);
+    }
     return def;
   }
 
@@ -137,8 +237,8 @@ const MapPieceRegistry = (() => {
     return [...nodeTypes.values()];
   }
 
-  function getEdgeStyle(id) {
-    return edgeStyles.get(id) || edgeStyles.get('normal');
+  function getLine(id) {
+    return METRO_LINE_DEFS[id] || METRO_LINE_DEFS.cyan;
   }
 
   function getPiece(id) {
@@ -149,754 +249,538 @@ const MapPieceRegistry = (() => {
     registerPiece,
     registerMacro,
     registerNodeType,
-    registerEdgeStyle,
+    registerLine,
     registerTreasure,
     getPieces,
     getPiece,
     getMacros,
     getNodeType,
     getAllNodeTypes,
-    getEdgeStyle
+    getLine
   };
 })();
 if (typeof globalThis !== 'undefined') globalThis.MapPieceRegistry = MapPieceRegistry;
 
-// === DEFAULT NODE TYPES (EXTENSIBLE FOR FUTURE SHOPS, SHRINES, EVENTS, ETC.) ===
+// === DEFAULT NODE TYPES ===
 MapPieceRegistry.registerNodeType({
-  id: 'origin', label: 'Origin', color: '#00e5ff', icon: '◎', shape: 'reticle', radius: 24, legend: false
+  id: 'origin',   label: 'Origin',   color: '#00e5ff', icon: '◎', shape: 'reticle', radius: 23, legend: false
 });
 MapPieceRegistry.registerNodeType({
-  id: 'standard', label: 'Standard', color: '#67d8ff', icon: '●', shape: 'circle', radius: 20, legend: true
+  id: 'standard', label: 'Standard', color: '#67d8ff', icon: '●', shape: 'circle',  radius: 19, legend: true
 });
 MapPieceRegistry.registerNodeType({
-  id: 'surge', label: 'Surge', color: '#b8ff1a', icon: '⚡', shape: 'diamond', radius: 21, legend: true
+  id: 'surge',    label: 'Surge',    color: '#b8ff1a', icon: '⚡', shape: 'diamond', radius: 20, legend: true
 });
 MapPieceRegistry.registerNodeType({
-  id: 'anomaly', label: 'Twist', color: '#c078ff', icon: '✦', shape: 'hex', radius: 21, legend: true
+  id: 'anomaly',  label: 'Twist',    color: '#c078ff', icon: '✦', shape: 'hex',     radius: 20, legend: true
 });
 MapPieceRegistry.registerNodeType({
-  id: 'curse', label: 'Curse', color: '#ff245b', icon: '☠', shape: 'hazard', radius: 21, legend: true
+  id: 'curse',    label: 'Curse',    color: '#ff245b', icon: '☠', shape: 'hazard',  radius: 20, legend: true
 });
 MapPieceRegistry.registerNodeType({
-  id: 'boss', label: 'Boss', color: '#ffd400', icon: '♛', shape: 'crown', radius: 28, legend: true
+  id: 'boss',     label: 'Boss',     color: '#ffd400', icon: '♛', shape: 'crown',   radius: 27, legend: true
 });
-
-// === DEFAULT EDGE STYLES ===
-MapPieceRegistry.registerEdgeStyle({ id: 'normal',   width: 3.2, curved: false, isFold: false });
-MapPieceRegistry.registerEdgeStyle({ id: 'arc',      width: 3.2, curved: true,  isFold: false });
-MapPieceRegistry.registerEdgeStyle({ id: 'overpass', width: 3.4, curved: false, isFold: false });
-MapPieceRegistry.registerEdgeStyle({ id: 'fold',     width: 2.8, curved: true,  isFold: true  });
 
 // =========================================================================
-// BUILT-IN MODULAR MAP PIECES (18 ORIGINAL COMPOSABLE PIECES)
-// Every piece receives (ctx, anchor, angle, opts):
-//   ctx.placeRel(anchor, angle, fwd, perp, kindHint, ring, extra)
-//   ctx.addNodeAt(x, y, kindHint, ring, extra)
-//   ctx.connect(aId, bId, { style, curve })
-//   ctx.addLoop(nodeIds, treasureOverride, labelHint)
-//   ctx.addDistrict(loopIds, name)
+// BUILT-IN MODULAR SUBWAY x POE PIECES (15 CLEAN PLANAR PIECES)
+// Every piece uses octilinear local coordinates & mid-edge bends:
+//   ctx.placeOct(anchor, dir, fwd, perp, kindHint, ring, extra)
+//   ctx.connect(aId, bId, { lines, mode, flip, bends })
+//   ctx.addLoop(nodeIds, lineId, treasureOverride)
+//   opts.line   -> primary colored transit line ID
+//   opts.coLine -> optional secondary line for parallel multi-track trunks!
+//   opts.dir    -> 0..7 snapped octilinear compass heading
 //   opts.mirror -> +1 or -1 lateral flip for natural asymmetry
-//   opts.scale  -> spacing multiplier (default 1.0)
-//   opts.ring   -> current topological ring depth
-// Must return: { exits: [{ node, angle, tierBump }], loops: [...], foldSockets: [...] }
+//   opts.scale  -> compact spacing multiplier (default 1.0)
 // =========================================================================
 
-// 1. TRIANGLE POCKET (Cost 2 · Sector 1+) — Crisp 3-node loop vault
+// 1. METRO LOOP POCKET (Cost 2 · Sector 1+) — Tight 3-station subway loop with outer chamfer hug
 MapPieceRegistry.registerPiece({
-  id: 'triangle_pocket',
-  name: 'Delta Vault',
+  id: 'metro_loop_pocket',
+  name: 'Loop Pocket',
   category: 'cluster',
   minSector: 1,
   nodeCost: 2,
-  weight: 1.0,
+  weight: 1.15,
   tags: ['loop', 'compact'],
-  build(ctx, anchor, angle, opts) {
+  build(ctx, anchor, dir, opts) {
     const s = opts.scale || 1, m = opts.mirror || 1, r = opts.ring || 1;
-    const nL = ctx.placeRel(anchor, angle, 108 * s,  66 * s * m, 'any', r + 1);
-    const nR = ctx.placeRel(anchor, angle, 108 * s, -66 * s * m, 'any', r + 1);
-    ctx.connect(anchor.id, nL.id);
-    ctx.connect(anchor.id, nR.id);
-    ctx.connect(nL.id, nR.id, { style: 'arc', curve: 0.22 * m });
-    const lp = ctx.addLoop([anchor.id, nL.id, nR.id]);
+    const line = opts.line || 'cyan';
+    const nL = ctx.placeOct(anchor, dir, 96 * s,  56 * s * m, 'any', r + 1);
+    const nR = ctx.placeOct(anchor, dir, 96 * s, -56 * s * m, 'any', r + 1);
+    ctx.connect(anchor.id, nL.id, { lines: [line], mode: 'chamfer', flip: m });
+    ctx.connect(anchor.id, nR.id, { lines: [line], mode: 'chamfer', flip: -m });
+    ctx.connect(nL.id, nR.id, { lines: [line], mode: 'u_hug', flip: -m });
+    const lp = ctx.addLoop([anchor.id, nL.id, nR.id], line);
     return {
       loops: [lp],
       exits: [
-        { node: nL, angle: angle + 0.42 * m, tierBump: 1 },
-        { node: nR, angle: angle - 0.42 * m, tierBump: 1 }
-      ],
-      foldSockets: [nL, nR]
+        { node: nL, dir: (dir + m + 8) % 8, line, tierBump: 1 },
+        { node: nR, dir: (dir - m + 8) % 8, line, tierBump: 1 }
+      ]
     };
   }
 });
 
-// 2. DIAMOND PRISM (Cost 3 · Sector 1+) — Clean 4-node diamond chamber
+// 2. CHAMFER DIAMOND BAY (Cost 3 · Sector 1+) — Classic PoE-style 4-station subway diamond
 MapPieceRegistry.registerPiece({
-  id: 'diamond_prism',
-  name: 'Prism Chamber',
+  id: 'chamfer_diamond',
+  name: 'Chamfer Bay',
   category: 'cluster',
   minSector: 1,
   nodeCost: 3,
-  weight: 1.15,
+  weight: 1.3,
   tags: ['loop', 'classic'],
-  build(ctx, anchor, angle, opts) {
+  build(ctx, anchor, dir, opts) {
     const s = opts.scale || 1, m = opts.mirror || 1, r = opts.ring || 1;
-    const nL = ctx.placeRel(anchor, angle, 102 * s,  74 * s * m, 'surge', r + 1);
-    const nR = ctx.placeRel(anchor, angle, 102 * s, -74 * s * m, 'anomaly', r + 1);
-    const tip = ctx.placeRel(anchor, angle, 202 * s, 0, 'any', r + 2);
-    ctx.connect(anchor.id, nL.id);
-    ctx.connect(anchor.id, nR.id);
-    ctx.connect(nL.id, tip.id);
-    ctx.connect(nR.id, tip.id);
-    const lp = ctx.addLoop([anchor.id, nL.id, nR.id, tip.id]);
+    const line = opts.line || 'cyan';
+    const nL  = ctx.placeOct(anchor, dir,  88 * s,  68 * s * m, 'surge', r + 1);
+    const nR  = ctx.placeOct(anchor, dir,  88 * s, -68 * s * m, 'anomaly', r + 1);
+    const tip = ctx.placeOct(anchor, dir, 176 * s,   0,         'any', r + 2);
+    ctx.connect(anchor.id, nL.id, { lines: [line], mode: 'chamfer', flip: m });
+    ctx.connect(anchor.id, nR.id, { lines: [line], mode: 'chamfer', flip: -m });
+    ctx.connect(nL.id, tip.id, { lines: [line], mode: 'chamfer', flip: -m });
+    ctx.connect(nR.id, tip.id, { lines: [line], mode: 'chamfer', flip: m });
+    const lp = ctx.addLoop([anchor.id, nL.id, tip.id, nR.id], line);
     return {
       loops: [lp],
       exits: [
-        { node: tip, angle, tierBump: 1 },
-        { node: nL, angle: angle + 1.05 * m, tierBump: 1 }
-      ],
-      foldSockets: [tip]
+        { node: tip, dir, line, tierBump: 1 },
+        { node: nL,  dir: (dir + 2 * m + 8) % 8, line, tierBump: 1 },
+        { node: nR,  dir: (dir - 2 * m + 8) % 8, line, tierBump: 1 }
+      ]
     };
   }
 });
 
-// 3. CRESCENT VAULT (Cost 4 · Sector 1+) — Sweeping hyperbolic crescent with chord bridge
+// 3. S-CURVE VAULT (Cost 3 · Sector 1+) — Asymmetric shifted subway pocket with clean S-curve bends!
 MapPieceRegistry.registerPiece({
-  id: 'crescent_vault',
-  name: 'Crescent Arc',
+  id: 's_curve_vault',
+  name: 'S-Curve Vault',
   category: 'cluster',
   minSector: 1,
-  nodeCost: 4,
-  weight: 1.2,
-  tags: ['loop', 'curved', 'non_euclidean'],
-  build(ctx, anchor, angle, opts) {
-    const s = opts.scale || 1, m = opts.mirror || 1, r = opts.ring || 1;
-    const mid = ctx.placeRel(anchor, angle, 98 * s, 18 * s * m, 'standard', r + 1);
-    const hornA = ctx.placeRel(mid, angle, 74 * s,  88 * s * m, 'anomaly', r + 2);
-    const hornB = ctx.placeRel(mid, angle, 92 * s, -78 * s * m, 'surge', r + 2);
-    const crest = ctx.placeRel(mid, angle, 168 * s, 14 * s * m, 'any', r + 3);
-    ctx.connect(anchor.id, mid.id, { style: 'arc', curve: 0.16 * m });
-    ctx.connect(mid.id, hornA.id, { style: 'arc', curve: -0.22 * m });
-    ctx.connect(mid.id, hornB.id, { style: 'arc', curve: 0.24 * m });
-    ctx.connect(hornA.id, crest.id, { style: 'arc', curve: -0.2 * m });
-    ctx.connect(hornB.id, crest.id, { style: 'arc', curve: 0.28 * m });
-    const lp = ctx.addLoop([mid.id, hornA.id, crest.id, hornB.id]);
-    return {
-      loops: [lp],
-      exits: [
-        { node: crest, angle: angle + 0.12 * m, tierBump: 1 },
-        { node: hornA, angle: angle + 1.1 * m, tierBump: 1 },
-        { node: hornB, angle: angle - 1.05 * m, tierBump: 1 }
-      ],
-      foldSockets: [hornA, crest]
-    };
-  }
-});
-
-// 4. BRAIDED RIBBON (Cost 4 · Sector 1+) — Möbius X-Crossover! Two tracks cross over/under!
-MapPieceRegistry.registerPiece({
-  id: 'braided_ribbon',
-  name: 'Mobius Braid',
-  category: 'cluster',
-  minSector: 1,
-  nodeCost: 4,
+  nodeCost: 3,
   weight: 1.35,
-  tags: ['loop', 'non_euclidean', 'overpass'],
-  build(ctx, anchor, angle, opts) {
+  tags: ['loop', 's_curve', 'asymmetric'],
+  build(ctx, anchor, dir, opts) {
     const s = opts.scale || 1, m = opts.mirror || 1, r = opts.ring || 1;
-    const nearL = ctx.placeRel(anchor, angle, 92 * s,  70 * s * m, 'standard', r + 1);
-    const nearR = ctx.placeRel(anchor, angle, 92 * s, -70 * s * m, 'anomaly', r + 1);
-    const farL  = ctx.placeRel(anchor, angle, 206 * s,  66 * s * m, 'surge', r + 2);
-    const farR  = ctx.placeRel(anchor, angle, 206 * s, -66 * s * m, 'curse', r + 2);
-    ctx.connect(anchor.id, nearL.id);
-    ctx.connect(anchor.id, nearR.id);
-    // Intentional non-planar X-crossing (overpass/underpass!)
-    ctx.connect(nearL.id, farR.id, { style: 'overpass' });
-    ctx.connect(nearR.id, farL.id, { style: 'overpass' });
-    ctx.connect(farL.id, farR.id, { style: 'arc', curve: 0.26 * m });
-    const lp = ctx.addLoop([anchor.id, nearL.id, farR.id, farL.id, nearR.id]);
+    const line = opts.line || 'pink';
+    const side  = ctx.placeOct(anchor, dir,  46 * s,  94 * s * m, 'standard', r + 1);
+    const mid   = ctx.placeOct(anchor, dir, 128 * s, -22 * s * m, 'anomaly', r + 1);
+    const crest = ctx.placeOct(anchor, dir, 158 * s,  78 * s * m, 'surge', r + 2);
+    ctx.connect(anchor.id, side.id,  { lines: [line], mode: 'chamfer', flip: m });
+    ctx.connect(anchor.id, mid.id,   { lines: [line], mode: 's_curve', flip: -m });
+    ctx.connect(side.id,   crest.id, { lines: [line], mode: 's_curve', flip: m });
+    ctx.connect(mid.id,    crest.id, { lines: [line], mode: 'chamfer', flip: -m });
+    const lp = ctx.addLoop([anchor.id, side.id, crest.id, mid.id], line);
     return {
       loops: [lp],
       exits: [
-        { node: farL, angle: angle + 0.35 * m, tierBump: 1 },
-        { node: farR, angle: angle - 0.35 * m, tierBump: 1 }
-      ],
-      foldSockets: [farL, farR]
+        { node: crest, dir, line, tierBump: 1 },
+        { node: mid,   dir: (dir - m + 8) % 8, line, tierBump: 1 },
+        { node: side,  dir: (dir + 2 * m + 8) % 8, line, tierBump: 1 }
+      ]
     };
   }
 });
 
-// 5. PENTAGON WHEEL (Cost 4 · Sector 1+) — 5-node celestial polygon ring
+// 4. PARALLEL SPLIT TRUNK (Cost 4 · Sector 1+) — Two colored lines share a trunk & Capsule Hub, then peel apart!
 MapPieceRegistry.registerPiece({
-  id: 'pentagon_wheel',
-  name: 'Pentagon Ring',
+  id: 'parallel_split_fork',
+  name: 'Parallel Split',
   category: 'cluster',
   minSector: 1,
   nodeCost: 4,
-  weight: 1.15,
-  tags: ['loop', 'ring'],
-  build(ctx, anchor, angle, opts) {
-    const s = opts.scale || 1, m = opts.mirror || 1, r = opts.ring || 1;
-    const nL1 = ctx.placeRel(anchor, angle,  86 * s,  82 * s * m, 'standard', r + 1);
-    const nR1 = ctx.placeRel(anchor, angle,  86 * s, -82 * s * m, 'anomaly', r + 1);
-    const nL2 = ctx.placeRel(anchor, angle, 188 * s,  56 * s * m, 'surge', r + 2);
-    const nR2 = ctx.placeRel(anchor, angle, 188 * s, -56 * s * m, 'any', r + 2);
-    ctx.connect(anchor.id, nL1.id, { style: 'arc', curve: -0.14 * m });
-    ctx.connect(anchor.id, nR1.id, { style: 'arc', curve: 0.14 * m });
-    ctx.connect(nL1.id, nL2.id, { style: 'arc', curve: -0.14 * m });
-    ctx.connect(nR1.id, nR2.id, { style: 'arc', curve: 0.14 * m });
-    ctx.connect(nL2.id, nR2.id, { style: 'arc', curve: -0.18 * m });
-    const lp = ctx.addLoop([anchor.id, nL1.id, nL2.id, nR2.id, nR1.id]);
-    return {
-      loops: [lp],
-      exits: [
-        { node: nL2, angle: angle + 0.38 * m, tierBump: 1 },
-        { node: nR2, angle: angle - 0.38 * m, tierBump: 1 }
-      ],
-      foldSockets: [nL2, nR2]
-    };
-  }
-});
-
-// 6. PENROSE TRIAD (Cost 5 · Sector 2+) — Impossible Penrose Triangle silhouette!
-MapPieceRegistry.registerPiece({
-  id: 'penrose_triad',
-  name: 'Penrose Triad',
-  category: 'cluster',
-  minSector: 2,
-  nodeCost: 5,
-  weight: 1.4,
-  tags: ['loop', 'non_euclidean', 'overpass', 'escher'],
-  build(ctx, anchor, angle, opts) {
-    const s = opts.scale || 1, m = opts.mirror || 1, r = opts.ring || 1;
-    // Inner triangle + shifted outer stepped bars forming an impossible prism illusion
-    const c1  = ctx.placeRel(anchor, angle, 118 * s,  82 * s * m, 'anomaly', r + 1);
-    const c2  = ctx.placeRel(anchor, angle, 118 * s, -82 * s * m, 'surge', r + 1);
-    const top = ctx.placeRel(anchor, angle, 224 * s,   0,         'curse', r + 2, { isHub: true });
-    const s1  = ctx.placeRel(anchor, angle, 178 * s,  98 * s * m, 'standard', r + 2);
-    const s2  = ctx.placeRel(anchor, angle, 178 * s, -98 * s * m, 'any', r + 2);
-
-    ctx.connect(anchor.id, c1.id);
-    ctx.connect(anchor.id, c2.id);
-    ctx.connect(c1.id, top.id);
-    ctx.connect(c2.id, top.id);
-    // Shifted Penrose outer illusion bars that cross the inner struts!
-    ctx.connect(c1.id, s1.id);
-    ctx.connect(s1.id, c2.id, { style: 'overpass' });
-    ctx.connect(c2.id, s2.id);
-    ctx.connect(s2.id, top.id);
-
-    const lp = ctx.addLoop([anchor.id, c1.id, top.id, c2.id]);
-    return {
-      loops: [lp],
-      exits: [
-        { node: top, angle, tierBump: 1 },
-        { node: s1, angle: angle + 0.72 * m, tierBump: 1 },
-        { node: s2, angle: angle - 0.72 * m, tierBump: 1 }
-      ],
-      foldSockets: [s1, s2, top]
-    };
-  }
-});
-
-// 7. HOURGLASS PARADOX (Cost 5 · Sector 2+) — Twin inverted loops + cross-waist overpass!
-MapPieceRegistry.registerPiece({
-  id: 'hourglass_paradox',
-  name: 'Hourglass Paradox',
-  category: 'cluster',
-  minSector: 2,
-  nodeCost: 5,
-  weight: 1.35,
-  tags: ['loop', 'district', 'non_euclidean', 'overpass'],
-  build(ctx, anchor, angle, opts) {
-    const s = opts.scale || 1, m = opts.mirror || 1, r = opts.ring || 1;
-    const aL = ctx.placeRel(anchor, angle,  88 * s,  68 * s * m, 'standard', r + 1);
-    const aR = ctx.placeRel(anchor, angle,  88 * s, -68 * s * m, 'anomaly', r + 1);
-    const waist = ctx.placeRel(anchor, angle, 172 * s, 0, 'any', r + 2, { isHub: true });
-    const bL = ctx.placeRel(anchor, angle, 266 * s,  76 * s * m, 'surge', r + 3);
-    const bR = ctx.placeRel(anchor, angle, 266 * s, -76 * s * m, 'curse', r + 3);
-
-    ctx.connect(anchor.id, aL.id);
-    ctx.connect(anchor.id, aR.id);
-    ctx.connect(aL.id, waist.id);
-    ctx.connect(aR.id, waist.id);
-    ctx.connect(waist.id, bL.id);
-    ctx.connect(waist.id, bR.id);
-    ctx.connect(bL.id, bR.id, { style: 'arc', curve: 0.22 * m });
-    // Paradox overpass leap straight from inner flank across the waist to opposite outer flank!
-    ctx.connect(aL.id, bR.id, { style: 'overpass' });
-
-    const lp1 = ctx.addLoop([anchor.id, aL.id, waist.id, aR.id]);
-    const lp2 = ctx.addLoop([waist.id, bL.id, bR.id]);
-    ctx.addDistrict([lp1.id, lp2.id], 'Hourglass Paradox District');
-    return {
-      loops: [lp1, lp2],
-      exits: [
-        { node: bL, angle: angle + 0.36 * m, tierBump: 1 },
-        { node: bR, angle: angle - 0.36 * m, tierBump: 1 }
-      ],
-      foldSockets: [bL, bR]
-    };
-  }
-});
-
-// 8. CLOCKWORK GEAR WHEEL (Cost 6 · Sector 2+) — High-level skill-tree orbital cluster wheel!
-MapPieceRegistry.registerPiece({
-  id: 'clockwork_gear',
-  name: 'Astrolabe Wheel',
-  category: 'cluster',
-  minSector: 2,
-  nodeCost: 6,
   weight: 1.5,
-  tags: ['loop', 'wheel', 'skill_tree'],
-  build(ctx, anchor, angle, opts) {
+  tags: ['parallel', 'loop', 'interchange'],
+  build(ctx, anchor, dir, opts) {
     const s = opts.scale || 1, m = opts.mirror || 1, r = opts.ring || 1;
-    // Circular wheel of 6 total nodes (anchor + 5 rim nodes) + 1 central keystone hub!
-    const wheelR = 114 * s;
-    const cx = anchor.x + Math.cos(angle) * wheelR;
-    const cy = anchor.y + Math.sin(angle) * wheelR;
-    const hub = ctx.addNodeAt(cx, cy, 'surge', r + 2, { isHub: true });
-    const rim = [anchor];
-    const startAng = angle + Math.PI; // Anchor sits at the back edge of the wheel
-    for (let i = 1; i < 6; i++) {
-      const a = startAng + (i * Math.PI * 2) / 6 * m;
-      const rx = cx + Math.cos(a) * wheelR;
-      const ry = cy + Math.sin(a) * wheelR;
-      const hint = i === 3 ? 'curse' : (i % 2 === 0 ? 'anomaly' : 'standard');
-      rim.push(ctx.addNodeAt(rx, ry, hint, r + (i === 3 ? 3 : 2)));
-    }
-    // Curved orbital wheel rim
-    for (let i = 0; i < 6; i++) {
-      ctx.connect(rim[i].id, rim[(i + 1) % 6].id, { style: 'arc', curve: 0.16 * m });
-    }
-    // Asymmetric clockwork spokes into the central hub (not every spoke, creating tactical routing!)
-    ctx.connect(rim[0].id, hub.id);
-    ctx.connect(rim[2].id, hub.id);
-    ctx.connect(rim[4].id, hub.id);
+    const lineA = opts.line || 'cyan';
+    const lineB = opts.coLine || ctx.pickSiblingLine(lineA);
+    const hub = ctx.placeOct(anchor, dir, 96 * s, 0, 'standard', r + 1, { isHub: true });
+    const wingA = ctx.placeOct(hub, dir, 86 * s,  74 * s * m, 'surge', r + 2);
+    const wingB = ctx.placeOct(hub, dir, 86 * s, -74 * s * m, 'anomaly', r + 2);
+    const tieA  = ctx.placeOct(anchor, dir, 66 * s, 96 * s * m, 'any', r + 1);
 
-    const lpA = ctx.addLoop([rim[0].id, rim[1].id, rim[2].id, hub.id]);
-    const lpB = ctx.addLoop([rim[2].id, rim[3].id, rim[4].id, hub.id]);
-    ctx.addDistrict([lpA.id, lpB.id], 'Clockwork Wheel District');
+    // Parallel dual-track corridor into Capsule Interchange Hub!
+    ctx.connect(anchor.id, hub.id, { lines: [lineA, lineB], mode: 'straight' });
+    // Line A peels off into its own crisp loop
+    ctx.connect(hub.id,    wingA.id, { lines: [lineA], mode: 'chamfer', flip: m });
+    ctx.connect(anchor.id, tieA.id,  { lines: [lineA], mode: 'elbow_90', flip: m });
+    ctx.connect(tieA.id,   wingA.id, { lines: [lineA], mode: 's_curve', flip: m });
+    // Line B peels cleanly to the opposite side to seed a neighboring colored area!
+    ctx.connect(hub.id,    wingB.id, { lines: [lineB], mode: 'chamfer', flip: -m });
 
+    const lp = ctx.addLoop([anchor.id, hub.id, wingA.id, tieA.id], lineA);
+    return {
+      loops: [lp],
+      exits: [
+        { node: wingA, dir: (dir + m + 8) % 8, line: lineA, tierBump: 1 },
+        { node: wingB, dir: (dir - m + 8) % 8, line: lineB, tierBump: 1 },
+        { node: hub,   dir, line: lineB, tierBump: 1 }
+      ]
+    };
+  }
+});
+
+// 5. METRO CONCOURSE BOX (Cost 4 · Sector 1+) — Compact 5-node stepped transit loop with crisp 90°/45° corners
+MapPieceRegistry.registerPiece({
+  id: 'metro_concourse_box',
+  name: 'Concourse Box',
+  category: 'cluster',
+  minSector: 1,
+  nodeCost: 4,
+  weight: 1.25,
+  tags: ['loop', 'compact'],
+  build(ctx, anchor, dir, opts) {
+    const s = opts.scale || 1, m = opts.mirror || 1, r = opts.ring || 1;
+    const line = opts.line || 'lime';
+    const a1 = ctx.placeOct(anchor, dir,  72 * s,  76 * s * m, 'standard', r + 1);
+    const b1 = ctx.placeOct(anchor, dir,  72 * s, -76 * s * m, 'anomaly', r + 1);
+    const a2 = ctx.placeOct(anchor, dir, 166 * s,  54 * s * m, 'surge', r + 2);
+    const b2 = ctx.placeOct(anchor, dir, 166 * s, -54 * s * m, 'any', r + 2);
+    ctx.connect(anchor.id, a1.id, { lines: [line], mode: 'chamfer', flip: m });
+    ctx.connect(anchor.id, b1.id, { lines: [line], mode: 'chamfer', flip: -m });
+    ctx.connect(a1.id, a2.id, { lines: [line], mode: 's_curve', flip: m });
+    ctx.connect(b1.id, b2.id, { lines: [line], mode: 's_curve', flip: -m });
+    ctx.connect(a2.id, b2.id, { lines: [line], mode: 'straight' });
+    const lp = ctx.addLoop([anchor.id, a1.id, a2.id, b2.id, b1.id], line);
+    return {
+      loops: [lp],
+      exits: [
+        { node: a2, dir: (dir + m + 8) % 8, line, tierBump: 1 },
+        { node: b2, dir: (dir - m + 8) % 8, line, tierBump: 1 }
+      ]
+    };
+  }
+});
+
+// 6. PARALLEL S-BYPASS LOOP (Cost 4 · Sector 2+) — Dual-track corridor with a crisp S-curve bend into twin flanking stops
+MapPieceRegistry.registerPiece({
+  id: 'parallel_s_bypass',
+  name: 'Express Bypass',
+  category: 'cluster',
+  minSector: 2,
+  nodeCost: 4,
+  weight: 1.45,
+  tags: ['parallel', 'loop', 's_curve'],
+  build(ctx, anchor, dir, opts) {
+    const s = opts.scale || 1, m = opts.mirror || 1, r = opts.ring || 1;
+    const lineA = opts.line || 'cyan';
+    const lineB = opts.coLine || ctx.pickSiblingLine(lineA);
+    const mid   = ctx.placeOct(anchor, dir,  98 * s,  24 * s * m, 'standard', r + 1, { isHub: true });
+    const end   = ctx.placeOct(anchor, dir, 192 * s,  24 * s * m, 'surge', r + 2, { isHub: true });
+    const flankA = ctx.placeOct(anchor, dir, 108 * s, 114 * s * m, 'anomaly', r + 2);
+    const flankB = ctx.placeOct(anchor, dir, 122 * s, -72 * s * m, 'curse', r + 2);
+
+    // Parallel S-curve trunk from anchor -> mid -> end
+    ctx.connect(anchor.id, mid.id, { lines: [lineA, lineB], mode: 's_curve', flip: m });
+    ctx.connect(mid.id,    end.id, { lines: [lineA, lineB], mode: 'straight' });
+    // Flanking bypass arcs (lineA upper loop, lineB lower loop)
+    ctx.connect(anchor.id, flankA.id, { lines: [lineA], mode: 'chamfer', flip: m });
+    ctx.connect(flankA.id, end.id,    { lines: [lineA], mode: 'chamfer', flip: m });
+    ctx.connect(mid.id,    flankB.id, { lines: [lineB], mode: 'chamfer', flip: -m });
+    ctx.connect(flankB.id, end.id,    { lines: [lineB], mode: 'chamfer', flip: -m });
+
+    const lpA = ctx.addLoop([anchor.id, flankA.id, end.id, mid.id], lineA);
+    const lpB = ctx.addLoop([mid.id, end.id, flankB.id], lineB);
     return {
       loops: [lpA, lpB],
       exits: [
-        { node: rim[3], angle, tierBump: 1 },
-        { node: rim[2], angle: angle + 0.95 * m, tierBump: 1 },
-        { node: rim[4], angle: angle - 0.95 * m, tierBump: 1 }
-      ],
-      foldSockets: [hub, rim[3]]
+        { node: end,    dir, line: lineA, tierBump: 1 },
+        { node: flankA, dir: (dir + 2 * m + 8) % 8, line: lineA, tierBump: 1 },
+        { node: flankB, dir: (dir - 2 * m + 8) % 8, line: lineB, tierBump: 1 }
+      ]
     };
   }
 });
 
-// 9. TESSERACT FRAME (Cost 6 · Sector 3+) — 4D Hypercube shadow projected onto 2D!
+// 7. POE METRO WHEEL (Cost 5 · Sector 2+) — Compact hexagonal PoE notable wheel with central spoke hub!
 MapPieceRegistry.registerPiece({
-  id: 'tesseract_frame',
-  name: 'Tesseract Frame',
+  id: 'poe_metro_wheel',
+  name: 'Notable Wheel',
   category: 'cluster',
-  minSector: 3,
-  nodeCost: 6,
-  weight: 1.45,
-  tags: ['loop', 'district', 'non_euclidean', 'overpass', 'hypercube'],
-  build(ctx, anchor, angle, opts) {
-    const s = opts.scale || 1, m = opts.mirror || 1, r = opts.ring || 1;
-    // Outer square frame (anchor = near corner) + suspended rotated inner core!
-    const outL = ctx.placeRel(anchor, angle, 128 * s,  118 * s * m, 'standard', r + 1);
-    const outR = ctx.placeRel(anchor, angle, 128 * s, -118 * s * m, 'anomaly', r + 1);
-    const outF = ctx.placeRel(anchor, angle, 256 * s,    0,         'surge', r + 3, { isHub: true });
-    // Inner tilted cube vertices suspended inside the outer frame
-    const inN  = ctx.placeRel(anchor, angle,  92 * s,   26 * s * m, 'any', r + 2);
-    const inS  = ctx.placeRel(anchor, angle, 166 * s,  -26 * s * m, 'curse', r + 2);
-    const inE  = ctx.placeRel(anchor, angle, 152 * s,   58 * s * m, 'anomaly', r + 2);
-
-    // Outer frame
-    ctx.connect(anchor.id, outL.id);
-    ctx.connect(anchor.id, outR.id);
-    ctx.connect(outL.id, outF.id);
-    ctx.connect(outR.id, outF.id);
-    // Inner core loop
-    ctx.connect(inN.id, inE.id);
-    ctx.connect(inE.id, inS.id);
-    ctx.connect(inS.id, inN.id);
-    // 4D Projection struts (some cross non-planarly!)
-    ctx.connect(anchor.id, inN.id);
-    ctx.connect(outR.id, inS.id);
-    ctx.connect(outL.id, inS.id, { style: 'overpass' });
-    ctx.connect(inE.id, outF.id, { style: 'overpass' });
-
-    const lpInner = ctx.addLoop([inN.id, inE.id, inS.id]);
-    const lpOuter = ctx.addLoop([anchor.id, outL.id, outF.id, outR.id]);
-    ctx.addDistrict([lpInner.id, lpOuter.id], 'Tesseract Projection District');
-    return {
-      loops: [lpInner, lpOuter],
-      exits: [
-        { node: outF, angle, tierBump: 1 },
-        { node: outL, angle: angle + 1.15 * m, tierBump: 1 },
-        { node: outR, angle: angle - 1.15 * m, tierBump: 1 }
-      ],
-      foldSockets: [inE, outF]
-    };
-  }
-});
-
-// 10. ESCHER STAIRCASE (Cost 6 · Sector 3+) — Ascending zig-zag that impossibly loops back!
-MapPieceRegistry.registerPiece({
-  id: 'escher_staircase',
-  name: 'Penrose Stairs',
-  category: 'cluster',
-  minSector: 3,
-  nodeCost: 6,
-  weight: 1.4,
-  tags: ['loop', 'non_euclidean', 'overpass', 'escher'],
-  build(ctx, anchor, angle, opts) {
-    const s = opts.scale || 1, m = opts.mirror || 1, r = opts.ring || 1;
-    const p1 = ctx.placeRel(anchor, angle,  78 * s,  82 * s * m, 'standard', r + 1);
-    const p2 = ctx.placeRel(anchor, angle, 162 * s,  94 * s * m, 'anomaly', r + 2);
-    const p3 = ctx.placeRel(anchor, angle, 232 * s,  28 * s * m, 'surge', r + 3);
-    const p4 = ctx.placeRel(anchor, angle, 198 * s, -68 * s * m, 'curse', r + 3);
-    const p5 = ctx.placeRel(anchor, angle, 114 * s, -88 * s * m, 'any', r + 2);
-    const p6 = ctx.placeRel(anchor, angle, 138 * s,   4 * s * m, 'surge', r + 2);
-
-    // Outer continuous staircase ring
-    ctx.connect(anchor.id, p1.id);
-    ctx.connect(p1.id, p2.id);
-    ctx.connect(p2.id, p3.id);
-    ctx.connect(p3.id, p4.id);
-    ctx.connect(p4.id, p5.id);
-    ctx.connect(p5.id, anchor.id, { style: 'arc', curve: -0.24 * m });
-    // Impossible central overpass landing stepping across the stairwell!
-    ctx.connect(p1.id, p6.id, { style: 'overpass' });
-    ctx.connect(p6.id, p4.id, { style: 'overpass' });
-    ctx.connect(p2.id, p5.id, { style: 'overpass' });
-
-    const lp1 = ctx.addLoop([anchor.id, p1.id, p6.id, p4.id, p5.id]);
-    const lp2 = ctx.addLoop([p1.id, p2.id, p3.id, p4.id, p6.id]);
-    ctx.addDistrict([lp1.id, lp2.id], 'Infinite Stairwell District');
-    return {
-      loops: [lp1, lp2],
-      exits: [
-        { node: p3, angle: angle + 0.14 * m, tierBump: 1 },
-        { node: p2, angle: angle + 0.85 * m, tierBump: 1 },
-        { node: p4, angle: angle - 0.85 * m, tierBump: 1 }
-      ],
-      foldSockets: [p6, p3]
-    };
-  }
-});
-
-// 11. DOUBLE-HELIX SPINE (Cost 6 · Sector 3+) — Twin twisted crossing sine strands!
-MapPieceRegistry.registerPiece({
-  id: 'helix_spine',
-  name: 'Helix Conduit',
-  category: 'cluster',
-  minSector: 3,
-  nodeCost: 6,
-  weight: 1.35,
-  tags: ['loop', 'district', 'non_euclidean', 'overpass'],
-  build(ctx, anchor, angle, opts) {
-    const s = opts.scale || 1, m = opts.mirror || 1, r = opts.ring || 1;
-    const a1 = ctx.placeRel(anchor, angle,  88 * s,  66 * s * m, 'standard', r + 1);
-    const b1 = ctx.placeRel(anchor, angle,  88 * s, -66 * s * m, 'anomaly', r + 1);
-    const a2 = ctx.placeRel(anchor, angle, 184 * s,  68 * s * m, 'surge', r + 2);
-    const b2 = ctx.placeRel(anchor, angle, 184 * s, -68 * s * m, 'any', r + 2);
-    const a3 = ctx.placeRel(anchor, angle, 276 * s,  56 * s * m, 'curse', r + 3);
-    const b3 = ctx.placeRel(anchor, angle, 276 * s, -56 * s * m, 'anomaly', r + 3);
-
-    ctx.connect(anchor.id, a1.id);
-    ctx.connect(anchor.id, b1.id);
-    // Double X-helix crossovers!
-    ctx.connect(a1.id, b2.id, { style: 'overpass' });
-    ctx.connect(b1.id, a2.id, { style: 'overpass' });
-    ctx.connect(a2.id, b3.id, { style: 'overpass' });
-    ctx.connect(b2.id, a3.id, { style: 'overpass' });
-    ctx.connect(a1.id, a2.id, { style: 'arc', curve: -0.2 * m });
-    ctx.connect(b2.id, b3.id, { style: 'arc', curve: 0.2 * m });
-    ctx.connect(a3.id, b3.id);
-
-    const lp1 = ctx.addLoop([anchor.id, a1.id, a2.id, b1.id]);
-    const lp2 = ctx.addLoop([a2.id, b3.id, a3.id, b2.id]);
-    ctx.addDistrict([lp1.id, lp2.id], 'Helix Braiding District');
-    return {
-      loops: [lp1, lp2],
-      exits: [
-        { node: a3, angle: angle + 0.25 * m, tierBump: 1 },
-        { node: b3, angle: angle - 0.25 * m, tierBump: 1 }
-      ],
-      foldSockets: [a3, b3]
-    };
-  }
-});
-
-// 12. MIRROR ECHO SHARD (Cost 6 · Sector 4+) — Phase-shifted doppelgänger wings!
-MapPieceRegistry.registerPiece({
-  id: 'mirror_echo',
-  name: 'Doppelganger Fork',
-  category: 'cluster',
-  minSector: 4,
-  nodeCost: 6,
-  weight: 1.35,
-  tags: ['loop', 'district', 'non_euclidean', 'overpass'],
-  build(ctx, anchor, angle, opts) {
-    const s = opts.scale || 1, m = opts.mirror || 1, r = opts.ring || 1;
-    const gL = ctx.placeRel(anchor, angle, 98 * s,  78 * s * m, 'standard', r + 1);
-    const gR = ctx.placeRel(anchor, angle, 98 * s, -78 * s * m, 'anomaly', r + 1);
-    const l1 = ctx.placeRel(gL, angle + 0.45 * m, 98 * s,  48 * s * m, 'surge', r + 2);
-    const l2 = ctx.placeRel(gL, angle + 0.45 * m, 98 * s, -48 * s * m, 'any', r + 2);
-    const r1 = ctx.placeRel(gR, angle - 0.45 * m, 98 * s, -48 * s * m, 'curse', r + 2);
-    const r2 = ctx.placeRel(gR, angle - 0.45 * m, 98 * s,  48 * s * m, 'surge', r + 2);
-
-    ctx.connect(anchor.id, gL.id);
-    ctx.connect(anchor.id, gR.id);
-    ctx.connect(gL.id, l1.id); ctx.connect(gL.id, l2.id); ctx.connect(l1.id, l2.id);
-    ctx.connect(gR.id, r1.id); ctx.connect(gR.id, r2.id); ctx.connect(r1.id, r2.id);
-    // Phase-inverted cross-bridge connecting inner mirror tips!
-    ctx.connect(l2.id, r2.id, { style: 'overpass' });
-
-    const lpL = ctx.addLoop([gL.id, l1.id, l2.id]);
-    const lpR = ctx.addLoop([gR.id, r1.id, r2.id]);
-    ctx.addDistrict([lpL.id, lpR.id], 'Doppelganger Echo District');
-    return {
-      loops: [lpL, lpR],
-      exits: [
-        { node: l1, angle: angle + 0.65 * m, tierBump: 1 },
-        { node: r1, angle: angle - 0.65 * m, tierBump: 1 }
-      ],
-      foldSockets: [l1, r1]
-    };
-  }
-});
-
-// 13. FLOATING VOID ISLAND: CRYSTAL DIAMOND (Cost 4 · Sector 2+ · Satellite!)
-// Completely detached from physical roads — ONLY reachable via Spatial Fold!
-MapPieceRegistry.registerPiece({
-  id: 'void_island_star',
-  name: 'Void Shard Island',
-  category: 'satellite',
   minSector: 2,
-  nodeCost: 4,
-  weight: 1.2,
-  tags: ['satellite', 'loop', 'non_euclidean', 'fold_only'],
-  build(ctx, centerPos, angle, opts) {
-    const s = opts.scale || 1, r = opts.ring || 3;
-    const rad = 96 * s;
-    const verts = [];
-    const hints = ['anomaly', 'surge', 'curse', 'standard'];
-    for (let i = 0; i < 4; i++) {
-      const a = angle + (i * Math.PI) / 2;
-      verts.push(ctx.addNodeAt(
-        centerPos.x + Math.cos(a) * rad,
-        centerPos.y + Math.sin(a) * rad,
-        hints[i], r + (i === 2 ? 1 : 0), { isIsland: true }
-      ));
-    }
-    for (let i = 0; i < 4; i++) {
-      ctx.connect(verts[i].id, verts[(i + 1) % 4].id, { style: 'arc', curve: 0.14 });
-    }
-    const lp = ctx.addLoop(verts.map(v => v.id));
+  nodeCost: 5,
+  weight: 1.5,
+  tags: ['loop', 'wheel', 'poe'],
+  build(ctx, anchor, dir, opts) {
+    const s = opts.scale || 1, m = opts.mirror || 1, r = opts.ring || 1;
+    const line = opts.line || 'violet';
+    const n1 = ctx.placeOct(anchor, dir,  68 * s,  82 * s * m, 'standard', r + 1);
+    const n2 = ctx.placeOct(anchor, dir, 156 * s,  82 * s * m, 'anomaly', r + 2);
+    const n3 = ctx.placeOct(anchor, dir, 212 * s,   0,         'curse', r + 3, { isHub: true });
+    const n4 = ctx.placeOct(anchor, dir, 156 * s, -82 * s * m, 'surge', r + 2);
+    const n5 = ctx.placeOct(anchor, dir,  68 * s, -82 * s * m, 'any', r + 1);
+
+    ctx.connect(anchor.id, n1.id, { lines: [line], mode: 'chamfer', flip: m });
+    ctx.connect(n1.id,     n2.id, { lines: [line], mode: 'straight' });
+    ctx.connect(n2.id,     n3.id, { lines: [line], mode: 'chamfer', flip: -m });
+    ctx.connect(n3.id,     n4.id, { lines: [line], mode: 'chamfer', flip: m });
+    ctx.connect(n4.id,     n5.id, { lines: [line], mode: 'straight' });
+    ctx.connect(n5.id, anchor.id, { lines: [line], mode: 'chamfer', flip: -m });
+
+    const lp = ctx.addLoop([anchor.id, n1.id, n2.id, n3.id, n4.id, n5.id], line);
     return {
       loops: [lp],
-      exits: [],
-      foldSockets: [verts[0], verts[2]],
-      entryNode: verts[0]
+      exits: [
+        { node: n3, dir, line, tierBump: 1 },
+        { node: n2, dir: (dir + m + 8) % 8, line, tierBump: 1 },
+        { node: n4, dir: (dir - m + 8) % 8, line, tierBump: 1 }
+      ]
     };
   }
 });
 
-// 14. FLOATING VOID ISLAND: PARADOX RING (Cost 5 · Sector 3+ · Satellite!)
+// 8. TWIN BAY DISTRICT (Cost 5 · Sector 2+) — Side-by-side double loop bay sharing a central subway divider!
 MapPieceRegistry.registerPiece({
-  id: 'void_island_ring',
-  name: 'Paradox Halo Island',
-  category: 'satellite',
+  id: 'twin_bay_district',
+  name: 'Twin Loop Bay',
+  category: 'cluster',
+  minSector: 2,
+  nodeCost: 5,
+  weight: 1.45,
+  tags: ['loop', 'district', 'poe'],
+  build(ctx, anchor, dir, opts) {
+    const s = opts.scale || 1, m = opts.mirror || 1, r = opts.ring || 1;
+    const line = opts.line || 'cyan';
+    const mid  = ctx.placeOct(anchor, dir, 102 * s,   0,         'standard', r + 1, { isHub: true });
+    const far  = ctx.placeOct(anchor, dir, 200 * s,   0,         'surge', r + 2);
+    const l1   = ctx.placeOct(anchor, dir,  98 * s,  86 * s * m, 'anomaly', r + 2);
+    const r1   = ctx.placeOct(anchor, dir,  98 * s, -86 * s * m, 'curse', r + 2);
+    const l2   = ctx.placeOct(anchor, dir, 196 * s,  86 * s * m, 'any', r + 3);
+
+    ctx.connect(anchor.id, mid.id, { lines: [line], mode: 'straight' });
+    ctx.connect(mid.id,    far.id, { lines: [line], mode: 'straight' });
+    ctx.connect(anchor.id, l1.id,  { lines: [line], mode: 'chamfer', flip: m });
+    ctx.connect(l1.id,     l2.id,  { lines: [line], mode: 'straight' });
+    ctx.connect(l2.id,     far.id, { lines: [line], mode: 'straight' });
+    ctx.connect(mid.id,    l1.id,  { lines: [line], mode: 'straight' });
+    ctx.connect(anchor.id, r1.id,  { lines: [line], mode: 'chamfer', flip: -m });
+    ctx.connect(r1.id,     far.id, { lines: [line], mode: 'chamfer', flip: -m });
+
+    const lp1 = ctx.addLoop([anchor.id, l1.id, mid.id], line);
+    const lp2 = ctx.addLoop([mid.id, l1.id, l2.id, far.id], line);
+    const lp3 = ctx.addLoop([anchor.id, mid.id, far.id, r1.id], line);
+    return {
+      loops: [lp1, lp2, lp3],
+      exits: [
+        { node: far, dir, line, tierBump: 1 },
+        { node: l2,  dir: (dir + m + 8) % 8, line, tierBump: 1 },
+        { node: r1,  dir: (dir - 2 * m + 8) % 8, line, tierBump: 1 }
+      ]
+    };
+  }
+});
+
+// 9. CLOVER INTERCHANGE (Cost 5 · Sector 3+) — PoE cluster hub splitting into two distinct colored metro lines!
+MapPieceRegistry.registerPiece({
+  id: 'clover_interchange',
+  name: 'Clover Interchange',
+  category: 'cluster',
   minSector: 3,
   nodeCost: 5,
-  weight: 1.25,
-  tags: ['satellite', 'loop', 'non_euclidean', 'overpass', 'fold_only'],
-  build(ctx, centerPos, angle, opts) {
-    const s = opts.scale || 1, r = opts.ring || 4;
-    const rad = 112 * s;
-    const verts = [];
-    const hints = ['anomaly', 'standard', 'surge', 'curse', 'surge'];
-    for (let i = 0; i < 5; i++) {
-      const a = angle + (i * Math.PI * 2) / 5;
-      verts.push(ctx.addNodeAt(
-        centerPos.x + Math.cos(a) * rad,
-        centerPos.y + Math.sin(a) * rad,
-        hints[i], r + 1, { isIsland: true }
-      ));
-    }
-    for (let i = 0; i < 5; i++) {
-      ctx.connect(verts[i].id, verts[(i + 1) % 5].id, { style: 'arc', curve: 0.15 });
-    }
-    // Star chord overpass cutting across the floating ring!
-    ctx.connect(verts[0].id, verts[2].id, { style: 'overpass' });
-    const lp = ctx.addLoop(verts.map(v => v.id));
+  weight: 1.4,
+  tags: ['parallel', 'loop', 'interchange', 'poe'],
+  build(ctx, anchor, dir, opts) {
+    const s = opts.scale || 1, m = opts.mirror || 1, r = opts.ring || 1;
+    const lineA = opts.line || 'pink';
+    const lineB = opts.coLine || ctx.pickSiblingLine(lineA);
+    const hub = ctx.placeOct(anchor, dir, 94 * s, 0, 'surge', r + 1, { isHub: true });
+    const a1  = ctx.placeOct(hub, dir,  72 * s,  82 * s * m, 'standard', r + 2);
+    const a2  = ctx.placeOct(hub, dir, 152 * s,  38 * s * m, 'anomaly', r + 3);
+    const b1  = ctx.placeOct(hub, dir,  72 * s, -82 * s * m, 'curse', r + 2);
+    const b2  = ctx.placeOct(hub, dir, 152 * s, -38 * s * m, 'surge', r + 3);
+
+    // Parallel dual trunk into clover hub
+    ctx.connect(anchor.id, hub.id, { lines: [lineA, lineB], mode: 'straight' });
+    // Upper petal (Line A)
+    ctx.connect(hub.id, a1.id, { lines: [lineA], mode: 'chamfer', flip: m });
+    ctx.connect(a1.id,  a2.id, { lines: [lineA], mode: 'chamfer', flip: m });
+    ctx.connect(hub.id, a2.id, { lines: [lineA], mode: 's_curve', flip: -m });
+    // Lower petal (Line B)
+    ctx.connect(hub.id, b1.id, { lines: [lineB], mode: 'chamfer', flip: -m });
+    ctx.connect(b1.id,  b2.id, { lines: [lineB], mode: 'chamfer', flip: -m });
+    ctx.connect(hub.id, b2.id, { lines: [lineB], mode: 's_curve', flip: m });
+
+    const lpA = ctx.addLoop([hub.id, a1.id, a2.id], lineA);
+    const lpB = ctx.addLoop([hub.id, b1.id, b2.id], lineB);
     return {
-      loops: [lp],
-      exits: [],
-      foldSockets: [verts[0], verts[3]],
-      entryNode: verts[0]
+      loops: [lpA, lpB],
+      exits: [
+        { node: a2, dir: (dir + m + 8) % 8, line: lineA, tierBump: 1 },
+        { node: b2, dir: (dir - m + 8) % 8, line: lineB, tierBump: 1 },
+        { node: a1, dir: (dir + 2 * m + 8) % 8, line: lineA, tierBump: 1 },
+        { node: b1, dir: (dir - 2 * m + 8) % 8, line: lineB, tierBump: 1 }
+      ]
     };
   }
 });
 
-// 15 & 16. BUDGET CAP PIECES (Cost 1 & Cost 2) — Guarantees clean exact linear node counts!
+// 10. STEPPED ARCADE (Cost 4 · Sector 2+) — Asymmetric stair-stepped subway loop (classic Tokyo Metro feel)
 MapPieceRegistry.registerPiece({
-  id: 'spur_outpost',
-  name: 'Rim Outpost',
+  id: 'stepped_arcade',
+  name: 'Stepped Arcade',
+  category: 'cluster',
+  minSector: 2,
+  nodeCost: 4,
+  weight: 1.3,
+  tags: ['loop', 'asymmetric', 's_curve'],
+  build(ctx, anchor, dir, opts) {
+    const s = opts.scale || 1, m = opts.mirror || 1, r = opts.ring || 1;
+    const line = opts.line || 'coral';
+    const n1 = ctx.placeOct(anchor, dir,  88 * s,  18 * s * m, 'standard', r + 1);
+    const n2 = ctx.placeOct(anchor, dir, 174 * s,  54 * s * m, 'surge', r + 2);
+    const n3 = ctx.placeOct(anchor, dir, 134 * s, 128 * s * m, 'anomaly', r + 2);
+    const n4 = ctx.placeOct(anchor, dir,  42 * s, 102 * s * m, 'any', r + 1);
+
+    ctx.connect(anchor.id, n1.id, { lines: [line], mode: 's_curve', flip: m });
+    ctx.connect(n1.id,     n2.id, { lines: [line], mode: 'chamfer', flip: -m });
+    ctx.connect(n2.id,     n3.id, { lines: [line], mode: 'chamfer', flip: m });
+    ctx.connect(n3.id,     n4.id, { lines: [line], mode: 's_curve', flip: m });
+    ctx.connect(n4.id, anchor.id, { lines: [line], mode: 'chamfer', flip: -m });
+
+    const lp = ctx.addLoop([anchor.id, n1.id, n2.id, n3.id, n4.id], line);
+    return {
+      loops: [lp],
+      exits: [
+        { node: n2, dir, line, tierBump: 1 },
+        { node: n3, dir: (dir + m + 8) % 8, line, tierBump: 1 }
+      ]
+    };
+  }
+});
+
+// 11 & 12. BUDGET CAP PIECES (Cost 1 & Cost 2) — Exact linear scaling without long loose spurs!
+MapPieceRegistry.registerPiece({
+  id: 'station_spur',
+  name: 'Local Stop',
   category: 'cap',
   minSector: 1,
   nodeCost: 1,
   weight: 1.0,
   tags: ['cap'],
-  build(ctx, anchor, angle, opts) {
-    const s = opts.scale || 1, r = opts.ring || 2;
-    const n = ctx.placeRel(anchor, angle, 102 * s, 0, 'any', r + 1);
-    ctx.connect(anchor.id, n.id);
-    return { loops: [], exits: [{ node: n, angle, tierBump: 1 }], foldSockets: [n] };
+  build(ctx, anchor, dir, opts) {
+    const s = opts.scale || 1, m = opts.mirror || 1, r = opts.ring || 2;
+    const line = opts.line || 'cyan';
+    const n = ctx.placeOct(anchor, dir, 92 * s, 20 * s * m, 'any', r + 1);
+    ctx.connect(anchor.id, n.id, { lines: [line], mode: 'chamfer', flip: m });
+    return { loops: [], exits: [{ node: n, dir, line, tierBump: 1 }] };
   }
 });
 
 MapPieceRegistry.registerPiece({
-  id: 'twin_antennae',
-  name: 'Twin Tendril',
+  id: 'elbow_duo',
+  name: 'Corner Branch',
   category: 'cap',
   minSector: 1,
   nodeCost: 2,
   weight: 1.0,
   tags: ['cap'],
-  build(ctx, anchor, angle, opts) {
+  build(ctx, anchor, dir, opts) {
     const s = opts.scale || 1, m = opts.mirror || 1, r = opts.ring || 2;
-    const n1 = ctx.placeRel(anchor, angle, 98 * s, 44 * s * m, 'any', r + 1);
-    const n2 = ctx.placeRel(n1, angle, 98 * s, -36 * s * m, 'surge', r + 2);
-    ctx.connect(anchor.id, n1.id, { style: 'arc', curve: 0.16 * m });
-    ctx.connect(n1.id, n2.id, { style: 'arc', curve: -0.16 * m });
-    return { loops: [], exits: [{ node: n2, angle, tierBump: 1 }], foldSockets: [n2] };
+    const line = opts.line || 'cyan';
+    const n1 = ctx.placeOct(anchor, dir,  88 * s,  28 * s * m, 'any', r + 1);
+    const n2 = ctx.placeOct(anchor, dir, 152 * s, -36 * s * m, 'surge', r + 2);
+    ctx.connect(anchor.id, n1.id, { lines: [line], mode: 'chamfer', flip: m });
+    ctx.connect(n1.id,     n2.id, { lines: [line], mode: 'chamfer', flip: -m });
+    return { loops: [], exits: [{ node: n2, dir, line, tierBump: 1 }] };
   }
 });
 
 // =========================================================================
-// BOSS SANCTUM MODULES (category: 'boss') — Scales in Grandeur by Sector!
+// BOSS TERMINUS MODULES (category: 'boss') — Dedicated Crown Express (Amber)!
 // =========================================================================
 
-// 17. BOSS SPLIT GATE (Cost 4 · Sector 1+)
+// 13. BOSS GRAND TERMINAL (Cost 4 · Sector 1+) — Crisp chamfered diamond approach into Crown Boss
 MapPieceRegistry.registerPiece({
-  id: 'boss_split_gate',
-  name: 'Split-Choice Sanctum',
+  id: 'boss_grand_terminal',
+  name: 'Grand Terminal',
   category: 'boss',
   minSector: 1,
   nodeCost: 4,
-  weight: 1.0,
+  weight: 1.2,
   tags: ['boss'],
-  build(ctx, anchor, angle, opts) {
+  build(ctx, anchor, dir, opts) {
     const s = opts.scale || 1, m = opts.mirror || 1, r = opts.ring || 2;
-    const laneA = ctx.placeRel(anchor, angle, 110 * s,  70 * s * m, 'curse', r + 1);
-    const laneB = ctx.placeRel(anchor, angle, 110 * s, -70 * s * m, 'surge', r + 1);
-    const gate  = ctx.placeRel(anchor, angle, 214 * s,   0,         'anomaly', r + 2);
-    const boss  = ctx.placeBossRel(gate, angle, 122 * s, 0, r + 3);
-    ctx.connect(anchor.id, laneA.id);
-    ctx.connect(anchor.id, laneB.id);
-    ctx.connect(laneA.id, gate.id);
-    ctx.connect(laneB.id, gate.id);
-    ctx.connect(gate.id, boss.id);
-    const lp = ctx.addLoop([anchor.id, laneA.id, gate.id, laneB.id], TREASURE_DEFS.sanctuary);
-    return { loops: [lp], exits: [], foldSockets: [gate], bossNode: boss };
+    const line = 'amber';
+    const laneA = ctx.placeOct(anchor, dir,  90 * s,  68 * s * m, 'curse', r + 1);
+    const laneB = ctx.placeOct(anchor, dir,  90 * s, -68 * s * m, 'surge', r + 1);
+    const gate  = ctx.placeOct(anchor, dir, 178 * s,   0,         'anomaly', r + 2, { isHub: true });
+    const boss  = ctx.placeBossOct(gate, dir, 102 * s, 0, r + 3);
+
+    ctx.connect(anchor.id, laneA.id, { lines: [line], mode: 'chamfer', flip: m });
+    ctx.connect(anchor.id, laneB.id, { lines: [line], mode: 'chamfer', flip: -m });
+    ctx.connect(laneA.id,  gate.id,  { lines: [line], mode: 'chamfer', flip: -m });
+    ctx.connect(laneB.id,  gate.id,  { lines: [line], mode: 'chamfer', flip: m });
+    ctx.connect(gate.id,   boss.id,  { lines: [line], mode: 'straight' });
+
+    const lp = ctx.addLoop([anchor.id, laneA.id, gate.id, laneB.id], line, TREASURE_DEFS.sanctuary);
+    return { loops: [lp], exits: [], bossNode: boss };
   }
 });
 
-// 18. BOSS SANCTUARY FLANK (Cost 5 · Sector 1+)
+// 14. BOSS SPLIT CONCOURSE (Cost 5 · Sector 1+) — S-curve sanctuary pocket + express Boss spur
 MapPieceRegistry.registerPiece({
-  id: 'boss_sanctuary_flank',
-  name: 'Sanctuary Flank',
+  id: 'boss_split_concourse',
+  name: 'Sanctuary Concourse',
   category: 'boss',
   minSector: 1,
   nodeCost: 5,
-  weight: 1.0,
+  weight: 1.15,
   tags: ['boss'],
-  build(ctx, anchor, angle, opts) {
+  build(ctx, anchor, dir, opts) {
     const s = opts.scale || 1, m = opts.mirror || 1, r = opts.ring || 2;
-    const step1 = ctx.placeRel(anchor, angle, 108 * s, -16 * s * m, 'anomaly', r + 1);
-    const step2 = ctx.placeRel(step1,  angle, 112 * s,  18 * s * m, 'surge', r + 2);
-    const sideA = ctx.placeRel(step1,  angle + 1.05 * m, 102 * s,  44 * s * m, 'standard', r + 2);
-    const sideB = ctx.placeRel(step1,  angle + 1.05 * m, 102 * s, -44 * s * m, 'any', r + 2);
-    const boss  = ctx.placeBossRel(step2, angle, 124 * s, 0, r + 3);
-    ctx.connect(anchor.id, step1.id);
-    ctx.connect(step1.id, step2.id);
-    ctx.connect(step1.id, sideA.id);
-    ctx.connect(step1.id, sideB.id);
-    ctx.connect(sideA.id, sideB.id);
-    ctx.connect(step2.id, boss.id);
-    const lp = ctx.addLoop([step1.id, sideA.id, sideB.id], TREASURE_DEFS.sanctuary);
-    return { loops: [lp], exits: [], foldSockets: [sideA, step2], bossNode: boss };
+    const line = 'amber';
+    const step1 = ctx.placeOct(anchor, dir,  92 * s, -12 * s * m, 'anomaly', r + 1, { isHub: true });
+    const step2 = ctx.placeOct(anchor, dir, 182 * s,  12 * s * m, 'surge', r + 2);
+    const sideA = ctx.placeOct(anchor, dir,  84 * s,  88 * s * m, 'standard', r + 2);
+    const sideB = ctx.placeOct(anchor, dir, 174 * s,  94 * s * m, 'curse', r + 2);
+    const boss  = ctx.placeBossOct(step2, dir, 104 * s, 0, r + 3);
+
+    ctx.connect(anchor.id, step1.id, { lines: [line], mode: 's_curve', flip: -m });
+    ctx.connect(step1.id,  step2.id, { lines: [line], mode: 's_curve', flip: m });
+    ctx.connect(step1.id,  sideA.id, { lines: [line], mode: 'chamfer', flip: m });
+    ctx.connect(sideA.id,  sideB.id, { lines: [line], mode: 'straight' });
+    ctx.connect(sideB.id,  step2.id, { lines: [line], mode: 'chamfer', flip: -m });
+    ctx.connect(step2.id,  boss.id,  { lines: [line], mode: 'straight' });
+
+    const lp = ctx.addLoop([step1.id, sideA.id, sideB.id, step2.id], line, TREASURE_DEFS.sanctuary);
+    return { loops: [lp], exits: [], bossNode: boss };
   }
 });
 
-// 19. BOSS LABYRINTH CROWN (Cost 6 · Sector 2+) — Curved twin-arc crown cradling Boss!
+// 15. BOSS CROWN LOOP (Cost 6 · Sector 2+) — Grand dual-bay Crown Terminal with twin approach loops!
 MapPieceRegistry.registerPiece({
-  id: 'boss_labyrinth_crown',
-  name: 'Labyrinth Crown',
+  id: 'boss_crown_loop',
+  name: 'Crown Concourse',
   category: 'boss',
   minSector: 2,
   nodeCost: 6,
   weight: 1.4,
-  tags: ['boss', 'non_euclidean', 'overpass'],
-  build(ctx, anchor, angle, opts) {
+  tags: ['boss', 'district'],
+  build(ctx, anchor, dir, opts) {
     const s = opts.scale || 1, m = opts.mirror || 1, r = opts.ring || 3;
-    const gL = ctx.placeRel(anchor, angle, 96 * s,  82 * s * m, 'surge', r + 1);
-    const gR = ctx.placeRel(anchor, angle, 96 * s, -82 * s * m, 'curse', r + 1);
-    const cL = ctx.placeRel(anchor, angle, 210 * s,  94 * s * m, 'anomaly', r + 2);
-    const cR = ctx.placeRel(anchor, angle, 210 * s, -94 * s * m, 'standard', r + 2);
-    const apex = ctx.placeRel(anchor, angle, 294 * s, 0, 'surge', r + 3);
-    // Boss suspended INSIDE the curved crown!
-    const boss = ctx.placeBossRel(anchor, angle, 174 * s, 0, r + 4);
+    const line = 'amber';
+    const mid   = ctx.placeOct(anchor, dir,  96 * s,   0,         'standard', r + 1, { isHub: true });
+    const gL    = ctx.placeOct(anchor, dir,  92 * s,  82 * s * m, 'surge', r + 2);
+    const gR    = ctx.placeOct(anchor, dir,  92 * s, -82 * s * m, 'curse', r + 2);
+    const fL    = ctx.placeOct(anchor, dir, 184 * s,  68 * s * m, 'anomaly', r + 2);
+    const fR    = ctx.placeOct(anchor, dir, 184 * s, -68 * s * m, 'any', r + 2);
+    const boss  = ctx.placeBossOct(anchor, dir, 268 * s, 0, r + 4);
 
-    ctx.connect(anchor.id, gL.id, { style: 'arc', curve: -0.15 * m });
-    ctx.connect(anchor.id, gR.id, { style: 'arc', curve: 0.15 * m });
-    ctx.connect(gL.id, cL.id, { style: 'arc', curve: -0.16 * m });
-    ctx.connect(gR.id, cR.id, { style: 'arc', curve: 0.16 * m });
-    ctx.connect(cL.id, apex.id, { style: 'arc', curve: -0.18 * m });
-    ctx.connect(cR.id, apex.id, { style: 'arc', curve: 0.18 * m });
-    // Overpass shortcut from right flank directly to left crown, plus inward Boss gates
-    ctx.connect(gR.id, cL.id, { style: 'overpass' });
-    ctx.connect(apex.id, boss.id);
-    ctx.connect(cL.id, boss.id);
+    ctx.connect(anchor.id, mid.id,  { lines: [line], mode: 'straight' });
+    ctx.connect(anchor.id, gL.id,   { lines: [line], mode: 'chamfer', flip: m });
+    ctx.connect(anchor.id, gR.id,   { lines: [line], mode: 'chamfer', flip: -m });
+    ctx.connect(mid.id,    fL.id,   { lines: [line], mode: 'chamfer', flip: m });
+    ctx.connect(mid.id,    fR.id,   { lines: [line], mode: 'chamfer', flip: -m });
+    ctx.connect(gL.id,     fL.id,   { lines: [line], mode: 's_curve', flip: m });
+    ctx.connect(gR.id,     fR.id,   { lines: [line], mode: 's_curve', flip: -m });
+    ctx.connect(fL.id,     boss.id, { lines: [line], mode: 'chamfer', flip: -m });
+    ctx.connect(fR.id,     boss.id, { lines: [line], mode: 'chamfer', flip: m });
 
-    const lp = ctx.addLoop([anchor.id, gL.id, cL.id, apex.id, cR.id, gR.id], TREASURE_DEFS.sanctuary);
-    return { loops: [lp], exits: [], foldSockets: [apex, cR], bossNode: boss };
-  }
-});
-
-// 20. BOSS TESSERACT VAULT (Cost 7 · Sector 3+) — Nested impossible fortress guarding the Boss!
-MapPieceRegistry.registerPiece({
-  id: 'boss_tesseract_vault',
-  name: 'Tesseract Citadel',
-  category: 'boss',
-  minSector: 3,
-  nodeCost: 7,
-  weight: 1.6,
-  tags: ['boss', 'non_euclidean', 'overpass', 'hypercube'],
-  build(ctx, anchor, angle, opts) {
-    const s = opts.scale || 1, m = opts.mirror || 1, r = opts.ring || 3;
-    const oL = ctx.placeRel(anchor, angle, 108 * s,  104 * s * m, 'anomaly', r + 1);
-    const oR = ctx.placeRel(anchor, angle, 108 * s, -104 * s * m, 'surge', r + 1);
-    const fL = ctx.placeRel(anchor, angle, 248 * s,  104 * s * m, 'curse', r + 2);
-    const fR = ctx.placeRel(anchor, angle, 248 * s, -104 * s * m, 'standard', r + 2);
-    const keyL = ctx.placeRel(anchor, angle, 178 * s,  44 * s * m, 'surge', r + 2);
-    const keyR = ctx.placeRel(anchor, angle, 178 * s, -44 * s * m, 'anomaly', r + 2);
-    const boss = ctx.placeBossRel(anchor, angle, 316 * s, 0, r + 4);
-
-    ctx.connect(anchor.id, oL.id); ctx.connect(anchor.id, oR.id);
-    ctx.connect(oL.id, fL.id);     ctx.connect(oR.id, fR.id);
-    ctx.connect(oL.id, keyR.id, { style: 'overpass' });
-    ctx.connect(oR.id, keyL.id, { style: 'overpass' });
-    ctx.connect(keyL.id, fL.id);
-    ctx.connect(keyR.id, fR.id);
-    ctx.connect(keyL.id, keyR.id);
-    ctx.connect(fL.id, boss.id);
-    ctx.connect(fR.id, boss.id);
-
-    const lp1 = ctx.addLoop([anchor.id, oL.id, keyR.id, oR.id], TREASURE_DEFS.sanctuary);
-    const lp2 = ctx.addLoop([keyL.id, fL.id, fR.id, keyR.id]);
-    ctx.addDistrict([lp1.id, lp2.id], 'Citadel Approach District');
-    return { loops: [lp1, lp2], exits: [], foldSockets: [fL, fR], bossNode: boss };
+    const lp1 = ctx.addLoop([anchor.id, gL.id, fL.id, mid.id], line, TREASURE_DEFS.sanctuary);
+    const lp2 = ctx.addLoop([anchor.id, mid.id, fR.id, gR.id], line);
+    return { loops: [lp1, lp2], exits: [], bossNode: boss };
   }
 });

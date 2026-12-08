@@ -41,7 +41,6 @@ function computeNodeTarget(sector, depthIdx, mult = 1.0) {
 }
 
 // === STELLARIS-STYLE FOG OF WAR (1-HOP UNLOCKED, 2-HOP SCOUTED, >2 HIDDEN) ===
-// Spatial Fold edges count as genuine 1-hop adjacencies through folded space!
 function computeNodeVisibility(map) {
   const vis = new Map();
   if (map._revealAllDebug) {
@@ -89,7 +88,7 @@ function computeNodeVisibility(map) {
   return vis;
 }
 
-// === CAMERA NAVIGATION HELPERS (ORIGIN, FIT WEB, ZOOM, FOLD JUMP) ===
+// === CAMERA NAVIGATION HELPERS (ORIGIN, FIT WEB, ZOOM) ===
 function panMapTo(wx, wy, targetZoom = null) {
   const minZ = typeof getMapMinZoom === 'function' ? getMapMinZoom() : 0.35;
   const z = targetZoom === null ? mapCam.zoom : Math.max(minZ, Math.min(1.85, targetZoom));
@@ -134,18 +133,6 @@ window.zoomMapBy = (factor) => {
   mapCam.x *= ratio;
   mapCam.y *= ratio;
   mapCam.zoom = nextZ;
-};
-
-window.jumpToFoldPartner = (partnerId) => {
-  if (!state.map) return;
-  const target = state.map.nodes[partnerId];
-  if (!target) return;
-  const vis = computeNodeVisibility(state.map);
-  if (vis.get(partnerId)?.state === 'hidden') return;
-  selectedMapLoopId = null;
-  selectedMapNodeId = partnerId;
-  panMapTo(target.x, target.y, Math.max(0.72, mapCam.zoom));
-  updateNodeBriefing(true);
 };
 
 // === TREASURE & REWARD APPLICATION ===
@@ -490,7 +477,8 @@ function updateMapHUD() {
     const cleared = state.map.nodes.filter(n => n.conquered).length;
     const total = state.map.nodes.length;
     const scaleMult = state.map.scaleMultiplier || state.sector;
-    const foldCount = (state.map.folds || []).length;
+    const distDone = (state.map.districts || []).filter(d => d.claimed).length;
+    const distTotal = (state.map.districts || []).length;
     const curseHtml = state.curses.map(c =>
       `<span class="map-chip curse" title="${c.desc}">☠ ${c.short}</span>`
     ).join('');
@@ -502,12 +490,12 @@ function updateMapHUD() {
     const baseChipHtml = bp !== 3
       ? `<span class="map-chip" style="border-color:#00e5ff;color:#6ae2ff;">BASE: ${bp}-${bp}</span>`
       : '';
-    const foldChipHtml = foldCount > 0
-      ? `<span class="map-chip fold-chip" title="Non-Euclidean Spatial Folds warp directly across distant parts of this sector.">⟐ FOLDS: ${foldCount}</span>`
+    const distChipHtml = distTotal > 0
+      ? `<span class="map-chip line-chip" title="Clear all Loop Vaults on a colored Transit Line to claim its District Jackpot (+$18 & Cleanse 1 Curse)!">★ DISTRICTS: ${distDone}/${distTotal}</span>`
       : '';
     statsEl.innerHTML = `
       <span class="map-chip">NODES: ${cleared}/${total} (${scaleMult}×)</span>
-      ${foldChipHtml}
+      ${distChipHtml}
       <span class="map-chip">BAG: ${state.masterBag.length}</span>
       <span class="map-chip">HAND: ${getEffectiveHandSize()} · DISCARD: ${getEffectiveDiscards()}</span>
       ${baseChipHtml}
@@ -583,15 +571,28 @@ function updateNodeBriefing(animatePop = false) {
     const lp = state.map.loops.find(l => l.id === selectedMapLoopId);
     if (!lp) { closeNodeBubble(true); return; }
     const doneCount = lp.nodeIds.filter(id => state.map.nodes[id].conquered).length;
+    const lineDef = MapPieceRegistry.getLine(lp.lineId);
+    const parentDist = (state.map.districts || []).find(d => d.loopIds.includes(lp.id));
+    let distHtml = '';
+    if (parentDist) {
+      const distDone = parentDist.loopIds.filter(lid => state.map.loops.find(l => l.id === lid)?.claimed).length;
+      distHtml = `
+        <div class="nb-line-box" style="border-left-color:${parentDist.color || lineDef.color};">
+          <div class="nb-line-title" style="color:${parentDist.color || lineDef.color};">★ ${parentDist.name} (${distDone}/${parentDist.loopIds.length} LOOPS)</div>
+          <div class="nb-line-desc">${parentDist.claimed ? 'District Jackpot claimed ✓' : `Finish every loop on this line for ${parentDist.rewardText}`}</div>
+        </div>
+      `;
+    }
     card.innerHTML = `
       <div class="nb-header">
-        <span class="nb-type-pill boss">LOOP TREASURE</span>
-        <span style="font-size:10.5px;font-weight:900;color:${lp.claimed ? '#c6ff00' : '#ffd400'};">${lp.claimed ? 'CLAIMED ✓' : `${doneCount}/${lp.nodeIds.length} NODES`}</span>
+        <span class="nb-type-pill boss">LOOP VAULT</span>
+        <span style="font-size:10.5px;font-weight:900;color:${lp.claimed ? '#c6ff00' : '#ffd400'};">${lp.claimed ? 'CLAIMED ✓' : `${doneCount}/${lp.nodeIds.length} STOPS`}</span>
       </div>
       <div class="nb-name">${lp.treasure.icon} ${lp.treasure.name}</div>
       <div class="nb-rule boss">${lp.treasure.desc}</div>
+      ${distHtml}
       <div style="font-size:11px;font-weight:800;color:var(--muted);">
-        ${lp.claimed ? 'Reward already collected.' : `Clear all ${lp.nodeIds.length} nodes around this loop to claim.`}
+        ${lp.claimed ? 'Reward already collected.' : `Clear all ${lp.nodeIds.length} stations around this ${lineDef.name} loop to claim.`}
       </div>
     `;
     if (bubbleCloseTimer) { clearTimeout(bubbleCloseTimer); bubbleCloseTimer = null; }
@@ -624,26 +625,17 @@ function updateNodeBriefing(animatePop = false) {
   else if (node.boss) ruleHtml = `<div class="nb-rule boss">♛ ${node.boss.desc}</div>`;
   else if (node.type === 'surge') ruleHtml = `<div class="nb-rule">⚡ ${Math.round(node.targetMult * 100)}% target score · bigger payout.</div>`;
 
-  // Spatial Fold info & jump button for Non-Euclidean Rift nodes!
-  let foldHtml = '';
-  if (node.foldLinks && node.foldLinks.length > 0) {
-    foldHtml = node.foldLinks.map(fl => {
-      const partner = state.map.nodes[fl.partnerId];
-      const pVis = vis.get(fl.partnerId)?.state || 'hidden';
-      const destLabel = pVis === 'hidden'
-        ? 'Uncharted Folded Space (clear to rip open!)'
-        : `${partner.name}${partner.isIsland ? ' · Void Island' : ''}`;
-      return `
-        <div class="nb-fold-box" style="border-left-color:${fl.color};">
-          <div class="nb-fold-title" style="color:${fl.color};">${fl.glyph} SPATIAL FOLD RIFT</div>
-          <div class="nb-fold-dest">${destLabel}</div>
-          ${pVis !== 'hidden'
-            ? `<button type="button" class="nb-fold-btn" onclick="jumpToFoldPartner(${fl.partnerId})">⟐ PAN TO LINKED NODE</button>`
-            : ''
-          }
-        </div>
-      `;
-    }).join('');
+  // Colored Transit Line badges on Station Briefing
+  let linesHtml = '';
+  if (node.lines && node.lines.length > 0) {
+    linesHtml = `
+      <div class="nb-line-pills">
+        ${node.lines.map(lid => {
+          const ld = MapPieceRegistry.getLine(lid);
+          return `<span class="nb-line-pill" style="border-color:${ld.color};color:${ld.color};"><i class="nb-line-swatch" style="background:${ld.color};"></i>${ld.name}</span>`;
+        }).join('')}
+      </div>
+    `;
   }
 
   const btnHtml = st === 'unlocked'
@@ -653,21 +645,21 @@ function updateNodeBriefing(animatePop = false) {
     : `<button disabled style="width:100%;">SCOUTED · CONQUER ADJACENT NODE FIRST</button>`;
 
   const tags = [];
-  if (node.isIsland) tags.push('VOID ISLAND');
-  else if (node.isHub && node.type !== 'origin' && node.type !== 'boss') tags.push('NEXUS HUB');
+  if (node.isTransfer) tags.push('TRANSFER HUB');
+  else if (node.isHub && node.type !== 'origin' && node.type !== 'boss') tags.push('JUNCTION');
 
   card.innerHTML = `
     <div class="nb-header">
       <span class="nb-type-pill ${node.type}">${node.type}</span>
-      <span style="font-size:10.5px;font-weight:900;color:var(--muted);text-transform:uppercase;">${tags.length ? `${tags[0]} · ` : ''}${st}</span>
+      <span class="nb-status-tag">${tags.length ? `${tags[0]} · ` : ''}${st}</span>
     </div>
     <div class="nb-name">${node.name}</div>
+    ${linesHtml}
     <div class="nb-stats">
       <div class="nb-stat"><span>TARGET SCORE</span><strong>${target.toLocaleString()}</strong></div>
       <div class="nb-stat pay"><span>PAYOUT</span><strong>+$${node.payout}</strong></div>
     </div>
     ${ruleHtml}
-    ${foldHtml}
     ${btnHtml}
   `;
 
