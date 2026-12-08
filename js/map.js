@@ -32,10 +32,10 @@ function getEffectiveRerollBase() {
   return (state.rerollBaseCost || 4) + pen;
 }
 
-// Compute dynamic node target score scaling with Sector + conquered depth + ring distance
-function computeNodeTarget(sector, depthIdx, mult = 1.0) {
-  const baseScale = Math.pow(2.45, sector - 1);
-  const stepScale = Math.pow(1.26, depthIdx);
+// Compute dynamic node target score scaling with Sector + per-sector cleared depth
+function computeNodeTarget(sector, sectorDepthIdx, mult = 1.0) {
+  const baseScale = Math.pow(3.1, sector - 1);
+  const stepScale = Math.pow(1.12, sectorDepthIdx);
   const raw = 900 * baseScale * stepScale * mult;
   return Math.round(raw / 50) * 50;
 }
@@ -206,6 +206,7 @@ function resolveNodeVictory() {
   if (!node) return;
   node.conquered = true;
   state.nodesCleared = (state.nodesCleared || 0) + 1;
+  state.sectorNodesCleared = (state.sectorNodesCleared || 0) + 1;
 
   // Payout breakdown
   const clearPay = node.payout || 4;
@@ -420,6 +421,7 @@ window.openPayoutScreen = (skipTally = false) => {
 
 window.enterNextSector = () => {
   state.sector++;
+  state.sectorNodesCleared = 0;
   state.map = generateSectorMap(state.sector);
   rollSectorStampCard();
   selectedMapNodeId = null;
@@ -623,7 +625,7 @@ function updateNodeBriefing(animatePop = false) {
     return;
   }
   const st = vis.get(node.id).state;
-  const target = computeNodeTarget(state.sector, state.nodesCleared || 0, node.targetMult);
+  const target = computeNodeTarget(state.sector, state.sectorNodesCleared || 0, node.targetMult);
   let ruleHtml = '';
   if (node.curse) ruleHtml = `<div class="nb-rule curse">☠ On clear: ${node.curse.desc}</div>`;
   else if (node.anomaly) ruleHtml = `<div class="nb-rule anomaly">✦ ${node.anomaly.desc}</div>`;

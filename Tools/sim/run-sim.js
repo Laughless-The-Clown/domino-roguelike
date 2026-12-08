@@ -140,6 +140,7 @@ function simulateOneRun(engine, telemetry, opts) {
 
       // Advance to next sector
       st.sector++;
+      st.sectorNodesCleared = 0;
       st.map = engine.sim.generateSectorMap(st.sector);
       engine.sim.rollSectorStampCard();
       engine.sim.startNodeEncounter(st.map.nodes[0]);
