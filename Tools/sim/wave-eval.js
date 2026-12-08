@@ -303,7 +303,10 @@ function evaluateExpectedWave(sim) {
         if (node.cells[1].pip === 8) liveMult += 300;
         triggerEventCoinsEV('ARM_END', node, ring);
         if (node.enhancement === 'bounce' && parent.get(id) >= 0) {
-          scoreTileEV(st.boardNodes[parent.get(id)], null);
+          const prev = st.boardNodes[parent.get(id)];
+          const prevParent = parent.get(prev.id) >= 0 ? st.boardNodes[parent.get(prev.id)] : null;
+          scoreTileEV(prev, prevParent);
+          triggerTileCoinsEV(prev, nodeRings.get(prev.id));
         }
       }
     }

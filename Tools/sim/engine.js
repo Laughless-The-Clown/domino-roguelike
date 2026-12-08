@@ -731,13 +731,15 @@ function createHeadlessEngine(opts = {}) {
           triggerCoinsForEventSync('ARM_END', node, ring, coinsUsedThisTurn);
           if (node.enhancement === 'bounce' && parent.get(id) >= 0) {
             const prev = st.boardNodes[parent.get(id)];
+            const prevParent = parent.get(prev.id) >= 0 ? st.boardNodes[parent.get(prev.id)] : null;
             const p0 = st.livePips, m0 = st.liveMult;
-            scoreTileSync(prev, coinsUsedThisTurn);
+            scoreTileSync(prev, coinsUsedThisTurn, prevParent);
             tAcc.enhPips += Math.max(0, st.livePips - p0);
             if (st.liveMult > m0) {
               if (prev.enhancement === 'crystal') tAcc.enhXMult *= (st.liveMult / Math.max(1, m0));
               else tAcc.enhMult += (st.liveMult - m0);
             }
+            triggerCoinsForTileSync(prev, prev.ring, coinsUsedThisTurn);
           }
         }
       }

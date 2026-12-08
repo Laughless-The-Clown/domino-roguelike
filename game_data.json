@@ -659,7 +659,7 @@
       "name": "Bounce",
       "cost": 5,
       "reflectsAtArmEnd": true,
-      "description": "At an Arm End, reflects the wave back 1 Step to re-score the parent tile."
+      "description": "At an Arm End, reflects the wave back 1 Step to re-score the parent tile and retrigger its Coins."
     },
     {
       "id": "charged",
