@@ -274,12 +274,14 @@ const MobilePlatform = (() => {
     if (!board) return;
 
     const touchState = {
-      mode: 'none', // 'none' | 'pan' | 'pinch'
+      mode: 'none', // 'none' | 'pan' | 'pinch' | 'bend'
       startX: 0,
       startY: 0,
       lastX: 0,
       lastY: 0,
       moved: false,
+      bendSocketIdx: -1,
+      bendWasAlreadySelected: false,
       pinchDist: 0,
       pinchWorldX: 0,
       pinchWorldY: 0,
@@ -290,6 +292,7 @@ const MobilePlatform = (() => {
       if (!state || state.discardMode || animState.running) return -1;
       const selTile = state.hand ? state.hand.find(t => t.uid === state.selectedHandUid) : null;
       if (!selTile || !state.openSockets) return -1;
+      if (state.placementsLeft <= 0 && selTile.enhancement !== 'phantom') return -1;
       let bestIdx = -1;
       let bestDist = Math.max(46, 40 * camera.zoom);
       state.openSockets.forEach((s, idx) => {
@@ -302,6 +305,57 @@ const MobilePlatform = (() => {
         }
       });
       return bestIdx;
+    };
+
+    const applyBendFromVector = (socketIdx, vx, vy) => {
+      const dist = Math.hypot(vx, vy);
+      if (dist < 18) return false;
+      const selTile = state.hand ? state.hand.find(t => t.uid === state.selectedHandUid) : null;
+      const socket = state.openSockets ? state.openSockets[socketIdx] : null;
+      if (!selTile || !socket) return false;
+      const legal = getLegalPlacements(selTile, socket);
+      if (legal.length <= 1) return false;
+
+      const ux = vx / dist;
+      const uy = vy / dist;
+      const curIdx = rotateOffset % legal.length;
+      const cur = legal[curIdx];
+
+      const pickBest = (candidates) => {
+        let bestI = -1;
+        let bestDot = 0.25;
+        for (const i of candidates) {
+          const p = legal[i];
+          const dv = DIRS[p.dir];
+          if (!dv) continue;
+          const dot = ux * dv.dx + uy * dv.dy;
+          if (dot > bestDot) {
+            bestDot = dot;
+            bestI = i;
+          }
+        }
+        return bestI;
+      };
+
+      const sameOri = [];
+      const allIdx = [];
+      for (let i = 0; i < legal.length; i++) {
+        allIdx.push(i);
+        if (cur && legal[i].c1.pip === cur.c1.pip && legal[i].c1.mathMode === cur.c1.mathMode) {
+          sameOri.push(i);
+        }
+      }
+
+      let bestI = pickBest(sameOri);
+      if (bestI < 0) bestI = pickBest(allIdx);
+      if (bestI >= 0 && bestI !== curIdx) {
+        rotateOffset = bestI;
+        if (typeof AudioFX !== 'undefined') AudioFX.clack(1);
+        drawBoard();
+        syncTouchPlaceBar();
+        return true;
+      }
+      return false;
     };
 
     const startPinch = (t1, t2) => {
@@ -324,12 +378,39 @@ const MobilePlatform = (() => {
 
       if (e.touches.length === 1) {
         const t = e.touches[0];
-        touchState.mode = 'pan';
+        const rect = board.getBoundingClientRect();
+        const sx = t.clientX - rect.left;
+        const sy = t.clientY - rect.top;
         touchState.startX = t.clientX;
         touchState.startY = t.clientY;
         touchState.lastX = t.clientX;
         touchState.lastY = t.clientY;
         touchState.moved = false;
+
+        const hitIdx = findBestSocket(sx, sy);
+        const selTile = hitIdx >= 0 && state.hand
+          ? state.hand.find(tile => tile.uid === state.selectedHandUid)
+          : null;
+        const legal = selTile && state.openSockets[hitIdx]
+          ? getLegalPlacements(selTile, state.openSockets[hitIdx])
+          : [];
+
+        if (hitIdx >= 0 && legal.length > 1) {
+          touchState.mode = 'bend';
+          touchState.bendSocketIdx = hitIdx;
+          touchState.bendWasAlreadySelected = (hitIdx === hoveredSocketIdx);
+          if (!touchState.bendWasAlreadySelected) {
+            hoveredSocketIdx = hitIdx;
+            rotateOffset = 0;
+            if (typeof AudioFX !== 'undefined') AudioFX.clack(1);
+            drawBoard();
+            syncTouchPlaceBar();
+          }
+        } else {
+          touchState.mode = 'pan';
+          touchState.bendSocketIdx = -1;
+          touchState.bendWasAlreadySelected = false;
+        }
       } else if (e.touches.length >= 2) {
         startPinch(e.touches[0], e.touches[1]);
       }
@@ -348,6 +429,19 @@ const MobilePlatform = (() => {
         camera.x = mx - touchState.pinchWorldX * UNIT * nextZoom;
         camera.y = my - touchState.pinchWorldY * UNIT * nextZoom;
         drawBoard();
+        return;
+      }
+
+      if (touchState.mode === 'bend' && e.touches.length === 1) {
+        const t = e.touches[0];
+        const vx = t.clientX - touchState.startX;
+        const vy = t.clientY - touchState.startY;
+        if (Math.hypot(vx, vy) > 12) {
+          touchState.moved = true;
+        }
+        applyBendFromVector(touchState.bendSocketIdx, vx, vy);
+        touchState.lastX = t.clientX;
+        touchState.lastY = t.clientY;
         return;
       }
 
@@ -381,6 +475,19 @@ const MobilePlatform = (() => {
       }
 
       if (e.touches.length === 0) {
+        if (touchState.mode === 'bend') {
+          const shouldConfirm = !touchState.moved && touchState.bendWasAlreadySelected;
+          const targetIdx = touchState.bendSocketIdx;
+          touchState.mode = 'none';
+          touchState.bendSocketIdx = -1;
+          touchState.bendWasAlreadySelected = false;
+          if (shouldConfirm && targetIdx >= 0 && targetIdx === hoveredSocketIdx) {
+            placeTileOnSocket(targetIdx);
+            syncTouchPlaceBar();
+          }
+          return;
+        }
+
         const wasTap = touchState.mode === 'pan' && !touchState.moved && e.changedTouches.length > 0;
         touchState.mode = 'none';
         if (!wasTap) return;
@@ -410,6 +517,8 @@ const MobilePlatform = (() => {
 
     board.addEventListener('touchcancel', () => {
       touchState.mode = 'none';
+      touchState.bendSocketIdx = -1;
+      touchState.bendWasAlreadySelected = false;
     });
 
     // Touch placement bar button handlers
@@ -455,9 +564,7 @@ const MobilePlatform = (() => {
       pinchDist: 0,
       pinchWorldX: 0,
       pinchWorldY: 0,
-      pinchStartZoom: 1,
-      lastTapTime: 0,
-      lastTapNodeId: null
+      pinchStartZoom: 1
     };
 
     const findNodeTouch = (sx, sy) => {
@@ -577,14 +684,10 @@ const MobilePlatform = (() => {
         const hit = findNodeTouch(sx, sy);
 
         if (hit) {
-          const now = performance.now();
-          if (mt.lastTapNodeId === hit.id && now - mt.lastTapTime < 360) {
-            mt.lastTapNodeId = null;
+          if (selectedMapNodeId === hit.id) {
             window.launchMapNode(hit.id);
             return;
           }
-          mt.lastTapNodeId = hit.id;
-          mt.lastTapTime = now;
           selectedMapLoopId = null;
           selectedMapNodeId = hit.id;
           updateNodeBriefing(true);
