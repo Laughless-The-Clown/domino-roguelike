@@ -348,6 +348,10 @@ async function triggerCoinsForTile(node, ring, usedSet) {
 
     if (trig.type === 'PIP_MATCH' && Array.isArray(trig.pips)) {
       match = trig.pips.includes(node.pipA) || trig.pips.includes(node.pipB);
+    } else if (trig.type === 'PIP_OR_PIP_TYPE') {
+      const pipHit = Array.isArray(trig.pips) && (trig.pips.includes(node.pipA) || trig.pips.includes(node.pipB));
+      const typeHit = !!trig.pipType && node.pipType === trig.pipType;
+      match = pipHit || typeHit;
     } else if (trig.type === 'PIP_PARITY' && Array.isArray(trig.pips)) {
       match = trig.pips.includes(node.pipA) || trig.pips.includes(node.pipB);
     } else if (trig.type === 'RING_MIN') {
@@ -459,15 +463,38 @@ function applyCoinSideEffect(effect, coin, node, opts = {}) {
     state.liveMult += coin.storedMult;
   }
 
-  // Unicorn Coin: Temporarily paint the triggering board tile's pips Rainbow for this node only (if it has no pip type)
+  // Unicorn's Magic Penny: Temporarily paint triggering tile (or random adjacent non-Rainbow tile) Rainbow for this node only
   if (effect.paintPipType && node) {
-    if (!node.pipType || node.pipType === 'none') {
-      node.pipType = effect.paintPipType;
-      const cx = (node.cells[0].x + node.cells[1].x) / 2;
-      const cy = (node.cells[0].y + node.cells[1].y) / 2;
+    const targetType = effect.paintPipType;
+    let paintedNode = null;
+    let spread = false;
+    if (effect.spreadAdjacent) {
+      if (node.pipType !== targetType && (effect.overwritePipType || !node.pipType || node.pipType === 'none')) {
+        paintedNode = node;
+      } else {
+        const candidates = (node.neighbors || [])
+          .map(nbId => state.boardNodes[nbId])
+          .filter(nb => nb && nb.pipType !== targetType && (effect.overwritePipType || !nb.pipType || nb.pipType === 'none'));
+        if (candidates.length > 0) {
+          paintedNode = candidates[Math.floor(Math.random() * candidates.length)];
+          spread = true;
+        }
+      }
+    } else if (!node.pipType || node.pipType === 'none') {
+      paintedNode = node;
+    }
+
+    if (paintedNode) {
+      paintedNode.pipType = targetType;
+      const cx = (paintedNode.cells[0].x + paintedNode.cells[1].x) / 2;
+      const cy = (paintedNode.cells[0].y + paintedNode.cells[1].y) / 2;
       spawnVectorBurst(cx, cy, '#ff2ea6', 16, true);
-      spawnPopup(node, '🦄 RAINBOW PIPS!', '#ff2ea6');
-      addLog(`Unicorn Coin painted ${node.pipA}-${node.pipB}'s pips Rainbow for this node!`);
+      spawnPopup(paintedNode, spread ? '🦄 RAINBOW SPREAD!' : '🦄 RAINBOW PIPS!', '#ff2ea6');
+      addLog(
+        spread
+          ? `${coin.name} spread Rainbow pips to ${paintedNode.pipA}-${paintedNode.pipB} for this node!`
+          : `${coin.name} painted ${paintedNode.pipA}-${paintedNode.pipB}'s pips Rainbow for this node!`
+      );
     } else {
       state.livePips += 15;
       spawnPopup(node, '🦄 +15 PIPS', '#00e5ff');

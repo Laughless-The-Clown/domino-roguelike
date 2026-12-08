@@ -88,6 +88,15 @@ function estimateCoinTriggersPerWave(coin, st, bagStats) {
       const approxUnique = Math.min(bagStats.total, pips.length > 1 ? count * 0.88 : count);
       return Math.max(0.7, avgBoardTiles * frac(approxUnique) * 1.15);
     }
+    case 'PIP_OR_PIP_TYPE': {
+      const pips = trig.pips || [];
+      let count = 0;
+      for (const p of pips) count += (bagStats.pipTileCount[p] || 0);
+      const typeCount = trig.pipType === 'rainbow' ? bagStats.rainbowCount : 0;
+      // Includes self-spreading board Rainbows once Unicorn's Magic Penny starts painting!
+      const spreadBoost = coin.tails?.spreadAdjacent ? 1.8 : 0;
+      return Math.max(1.2, avgBoardTiles * frac(Math.min(bagStats.total, count + typeCount)) * 1.15 + spreadBoost);
+    }
     case 'PIP_PARITY': {
       const pips = trig.pips || [];
       // Roughly 75% of tiles in a Double-6 deck have an odd or non-zero even pip
@@ -319,9 +328,10 @@ function scoreTileForDraft(tile, st, opts = {}) {
   // Coin synergy
   for (const c of (st.coins || [])) {
     const trig = c.triggerDef || {};
-    if ((trig.type === 'PIP_MATCH' || trig.type === 'PIP_PARITY') && Array.isArray(trig.pips)) {
+    if ((trig.type === 'PIP_MATCH' || trig.type === 'PIP_PARITY' || trig.type === 'PIP_OR_PIP_TYPE') && Array.isArray(trig.pips)) {
       if (trig.pips.includes(a) || trig.pips.includes(b)) val += (c.rarity === 'Rare' ? 11 : 6);
     }
+    if (trig.type === 'PIP_OR_PIP_TYPE' && trig.pipType && tile.pipType === trig.pipType) val += 11;
     if (trig.type === 'DOUBLE' && ((a === b && a >= 0) || a === 9 || b === 9)) val += 12;
     if (trig.type === 'ENHANCED_TILE' && (enhScore > 0 || pipScore > 0)) val += 11;
     if (trig.type === 'TILE_PIP_SUM_MIN' && ((a > 0 ? a : 0) + (b > 0 ? b : 0)) >= (trig.minSum || 10)) val += 12;

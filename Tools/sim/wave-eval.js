@@ -74,7 +74,16 @@ function evaluateExpectedWave(sim) {
       liveMult += coinStored[coinIdx] * weight;
     }
     if (effect.paintPipType && node) {
-      if (!node.pipType || node.pipType === 'none') {
+      const targetType = effect.paintPipType;
+      if (effect.spreadAdjacent) {
+        const canPaintSelf = node.pipType !== targetType && (effect.overwritePipType || !node.pipType || node.pipType === 'none');
+        const canSpread = !canPaintSelf && (node.neighbors || []).some(nbId => {
+          const nb = st.boardNodes[nbId];
+          return nb && nb.pipType !== targetType && (effect.overwritePipType || !nb.pipType || nb.pipType === 'none');
+        });
+        if (canPaintSelf || canSpread) unicornPaints += weight;
+        else livePips += 15 * weight;
+      } else if (!node.pipType || node.pipType === 'none') {
         unicornPaints += weight;
       } else {
         livePips += 15 * weight;
@@ -174,6 +183,10 @@ function evaluateExpectedWave(sim) {
       let match = false;
       if (trig.type === 'PIP_MATCH' && Array.isArray(trig.pips)) {
         match = trig.pips.includes(node.pipA) || trig.pips.includes(node.pipB);
+      } else if (trig.type === 'PIP_OR_PIP_TYPE') {
+        const pipHit = Array.isArray(trig.pips) && (trig.pips.includes(node.pipA) || trig.pips.includes(node.pipB));
+        const typeHit = !!trig.pipType && node.pipType === trig.pipType;
+        match = pipHit || typeHit;
       } else if (trig.type === 'PIP_PARITY' && Array.isArray(trig.pips)) {
         match = trig.pips.includes(node.pipA) || trig.pips.includes(node.pipB);
       } else if (trig.type === 'RING_MIN') {

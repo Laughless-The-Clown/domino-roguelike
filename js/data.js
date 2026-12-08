@@ -99,6 +99,13 @@ function formatCoinTrigger(trig) {
   if (!trig || !trig.type) return 'Special';
   switch (trig.type) {
     case 'PIP_MATCH': return trig.pips.length === 1 && trig.pips[0] === 0 ? 'Blank (0)' : `${trig.pips.join(' or ')} pip`;
+    case 'PIP_OR_PIP_TYPE': {
+      const pipPart = Array.isArray(trig.pips) && trig.pips.length > 0
+        ? (trig.pips.length === 1 && trig.pips[0] === 0 ? 'Blank (0)' : `${trig.pips.join('/')} pip`)
+        : '';
+      const typePart = trig.pipType ? `${trig.pipType.charAt(0).toUpperCase()}${trig.pipType.slice(1)}` : '';
+      return pipPart && typePart ? `${pipPart} or ${typePart}` : (pipPart || typePart || 'Special');
+    }
     case 'ARM_END': return 'Arm End';
     case 'RING_MIN': return `Step ${trig.minRing}+`;
     case 'RING_RANGE': return `Step ${trig.minRing}–${trig.maxRing}`;

@@ -423,8 +423,25 @@ function createHeadlessEngine(opts = {}) {
       }
 
       if (effect.paintPipType && node) {
-        if (!node.pipType || node.pipType === 'none') {
-          node.pipType = effect.paintPipType;
+        const targetType = effect.paintPipType;
+        let paintedNode = null;
+        if (effect.spreadAdjacent) {
+          if (node.pipType !== targetType && (effect.overwritePipType || !node.pipType || node.pipType === 'none')) {
+            paintedNode = node;
+          } else {
+            const candidates = (node.neighbors || [])
+              .map(nbId => st.boardNodes[nbId])
+              .filter(nb => nb && nb.pipType !== targetType && (effect.overwritePipType || !nb.pipType || nb.pipType === 'none'));
+            if (candidates.length > 0) {
+              paintedNode = candidates[Math.floor(mathProxy.random() * candidates.length)];
+            }
+          }
+        } else if (!node.pipType || node.pipType === 'none') {
+          paintedNode = node;
+        }
+
+        if (paintedNode) {
+          paintedNode.pipType = targetType;
         } else {
           st.livePips += 15;
           if (acc) acc.pips += 15;
@@ -580,6 +597,10 @@ function createHeadlessEngine(opts = {}) {
 
         if (trig.type === 'PIP_MATCH' && Array.isArray(trig.pips)) {
           match = trig.pips.includes(node.pipA) || trig.pips.includes(node.pipB);
+        } else if (trig.type === 'PIP_OR_PIP_TYPE') {
+          const pipHit = Array.isArray(trig.pips) && (trig.pips.includes(node.pipA) || trig.pips.includes(node.pipB));
+          const typeHit = !!trig.pipType && node.pipType === trig.pipType;
+          match = pipHit || typeHit;
         } else if (trig.type === 'PIP_PARITY' && Array.isArray(trig.pips)) {
           match = trig.pips.includes(node.pipA) || trig.pips.includes(node.pipB);
         } else if (trig.type === 'RING_MIN') {

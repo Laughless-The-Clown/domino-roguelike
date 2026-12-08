@@ -13,7 +13,7 @@ function analyzeLoadout(st, isCoinDisabled, strategy = 'default') {
   for (const c of activeCoins) {
     const trig = c.triggerDef || {};
     const multBonus = (c.heads?.xMult || c.tails?.xMult || c.heads?.xMultPerUnit) ? 2.2 : 1.0;
-    if ((trig.type === 'PIP_MATCH' || trig.type === 'PIP_PARITY') && Array.isArray(trig.pips)) {
+    if ((trig.type === 'PIP_MATCH' || trig.type === 'PIP_PARITY' || trig.type === 'PIP_OR_PIP_TYPE') && Array.isArray(trig.pips)) {
       for (const p of trig.pips) {
         if (p >= 0 && p <= 9) pipWeight[p] += multBonus;
       }

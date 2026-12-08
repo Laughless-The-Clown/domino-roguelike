@@ -562,22 +562,25 @@
     },
     {
       "id": "unicorn_coin",
-      "name": "Unicorn Coin",
+      "name": "Unicorn's Magic Penny",
       "rarity": "Uncommon",
       "cost": 6,
       "trigger": {
-        "type": "PIP_MATCH",
+        "type": "PIP_OR_PIP_TYPE",
         "pips": [
           1
-        ]
+        ],
+        "pipType": "rainbow"
       },
       "heads": {
-        "label": "+3 Multi",
-        "addMult": 300
+        "label": "x1.1 Multi",
+        "xMult": 110
       },
       "tails": {
-        "label": "Paint tile's pips Rainbow this node (if none)",
-        "paintPipType": "rainbow"
+        "label": "Paint tile or adjacent Rainbow (this node)",
+        "paintPipType": "rainbow",
+        "spreadAdjacent": true,
+        "overwritePipType": true
       }
     }
   ],
