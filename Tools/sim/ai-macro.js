@@ -778,7 +778,7 @@ function chooseNextMapNode(engine, mode = 'smart') {
     return unlocked[Math.floor(engine.random() * unlocked.length)];
   }
 
-  // Build adjacency list & BFS distances to Boss node
+  // Build adjacency list for true Fog-of-War scouting (only unlocked + scouted nodes are visible)
   const adj = new Map();
   for (const n of map.nodes) adj.set(n.id, []);
   for (const [a, b] of map.edges) {
@@ -787,40 +787,34 @@ function chooseNextMapNode(engine, mode = 'smart') {
       adj.get(b).push(a);
     }
   }
-  const bossNode = map.nodes.find(n => n.type === 'boss');
-  const distToBoss = new Map();
-  if (bossNode) {
-    distToBoss.set(bossNode.id, 0);
-    const q = [bossNode.id];
-    while (q.length > 0) {
-      const cur = q.shift();
-      const d = distToBoss.get(cur);
-      for (const nb of (adj.get(cur) || [])) {
-        if (!distToBoss.has(nb)) {
-          distToBoss.set(nb, d + 1);
-          q.push(nb);
-        }
-      }
-    }
-  }
-
+  const visibleBoss = map.nodes.find(n => n.type === 'boss' && vis.get(n.id)?.state !== 'hidden');
   const conqueredInSector = map.nodes.filter(n => n.conquered).length;
-  // Don't over-farm nodes in a sector (because nodesCleared scales targets by 1.26^n!)
-  // Ideal: clear a clean path to Boss while grabbing 1-2 opportunistic Loop Vaults along the way!
-  const readyForBoss = st.coins.length >= Math.min(st.maxCoinSlots, 2 + st.sector) || conqueredInSector >= 3;
+  const readyForBoss = st.coins.length >= Math.min(st.maxCoinSlots, 2 + st.sector) || conqueredInSector >= 4;
 
   let bestNode = unlocked[0];
   let bestScore = -Infinity;
 
   for (const n of unlocked) {
     let sc = 0;
-    const dBoss = distToBoss.has(n.id) ? distToBoss.get(n.id) : 10;
 
-    if (n.type === 'boss') {
-      sc += readyForBoss ? 80 : 10;
+    if (visibleBoss) {
+      // Once Boss is unlocked or scouted, head toward it if ready
+      if (n.id === visibleBoss.id) {
+        sc += readyForBoss ? 120 : 20;
+      } else if ((adj.get(n.id) || []).includes(visibleBoss.id)) {
+        sc += readyForBoss ? 65 : 15;
+      }
     } else {
-      // Strong pull toward the Boss path so we don't inflate 1.26^nodesCleared unnecessarily
-      sc += Math.max(0, 22 - dBoss * 3.8);
+      // True Fog-of-War exploration: favor nodes that reveal hidden territory & follow Red Boss Line
+      let reveals = 0;
+      for (const nb of (adj.get(n.id) || [])) {
+        if (vis.get(nb)?.state === 'hidden') reveals += 2;
+        for (const nb2 of (adj.get(nb) || [])) {
+          if (vis.get(nb2)?.state === 'hidden') reveals += 1;
+        }
+      }
+      sc += reveals * 3;
+      if ((n.lines || []).includes('red')) sc += 18;
     }
 
     // Check if conquering this node completes (or progresses) a Loop-Pocket Treasure!

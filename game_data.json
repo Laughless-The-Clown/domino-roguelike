@@ -224,8 +224,8 @@
     {
       "id": "cornerstone_cent",
       "name": "Cornerstone Cent",
-      "rarity": "Common",
-      "cost": 4,
+      "rarity": "Uncommon",
+      "cost": 6,
       "trigger": {
         "type": "BENT_TILE"
       },
@@ -241,8 +241,8 @@
     {
       "id": "foundry_bit",
       "name": "Foundry Bit",
-      "rarity": "Common",
-      "cost": 4,
+      "rarity": "Uncommon",
+      "cost": 6,
       "trigger": {
         "type": "RING_RANGE",
         "minRing": 1,
@@ -335,8 +335,8 @@
     {
       "id": "echo_sovereign",
       "name": "Echo Sovereign",
-      "rarity": "Uncommon",
-      "cost": 6,
+      "rarity": "Common",
+      "cost": 5,
       "trigger": {
         "type": "LONGEST_ARM_END",
         "oncePerTurn": true
@@ -376,8 +376,8 @@
     {
       "id": "tails_up_mark",
       "name": "Tails-Up Mark",
-      "rarity": "Uncommon",
-      "cost": 6,
+      "rarity": "Rare",
+      "cost": 8,
       "trigger": {
         "type": "OTHER_COIN_TAILS"
       },
@@ -394,8 +394,8 @@
     {
       "id": "sprawlers_compass",
       "name": "Sprawler's Compass",
-      "rarity": "Uncommon",
-      "cost": 6,
+      "rarity": "Common",
+      "cost": 5,
       "trigger": {
         "type": "MIN_ARM_ENDS",
         "minArmEnds": 4,
@@ -414,8 +414,8 @@
     {
       "id": "alchemists_seal",
       "name": "Alchemist's Seal",
-      "rarity": "Uncommon",
-      "cost": 6,
+      "rarity": "Rare",
+      "cost": 8,
       "trigger": {
         "type": "ENHANCED_TILE"
       },
@@ -431,8 +431,8 @@
     {
       "id": "ledger_token",
       "name": "Ledger Token",
-      "rarity": "Uncommon",
-      "cost": 6,
+      "rarity": "Common",
+      "cost": 5,
       "trigger": {
         "type": "ON_WAVE_FIRE",
         "oncePerTurn": true

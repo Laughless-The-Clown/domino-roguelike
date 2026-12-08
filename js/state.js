@@ -225,7 +225,7 @@ function startNodeEncounter(node) {
   state.tarnishedCoinId = (state.activeBoss?.id === 'tarnish' || state.activeAnomaly?.id === 'dead_slot')
     ? pickTarnishedCoinId()
     : null;
-  state.targetScore = computeNodeTarget(state.sector, state.sectorNodesCleared || 0, node.targetMult || 1.0);
+  state.targetScore = computeNodeTarget(state.sector, state.sectorNodesCleared || 0, node.targetMult || 1.0, node.type === 'boss');
   state.turn = 1;
   state.maxTurns = node.anomaly?.id === 'short_fuse' ? 2 : 3;
   const baseMaxPlace = state.activeBoss?.id === 'anchor' ? 3 : 5;

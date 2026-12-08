@@ -32,11 +32,14 @@ function getEffectiveRerollBase() {
   return (state.rerollBaseCost || 4) + pen;
 }
 
-// Compute dynamic node target score scaling with Sector + per-sector cleared depth
-function computeNodeTarget(sector, sectorDepthIdx, mult = 1.0) {
+// Compute dynamic node target score scaling with Sector + linear per-sector cleared ramp
+// Regular nodes ramp steadily (+8%/node cleared); Bosses start higher (2.80x) with a gentler ramp (+3%/node)
+function computeNodeTarget(sector, sectorDepthIdx, mult = 1.0, isBoss = false) {
   const baseScale = Math.pow(3.1, sector - 1);
-  const stepScale = Math.pow(1.12, sectorDepthIdx);
-  const raw = 900 * baseScale * stepScale * mult;
+  const bossFlag = isBoss || Math.abs(mult - 1.72) < 0.001;
+  const stepScale = bossFlag ? (1 + 0.03 * sectorDepthIdx) : (1 + 0.08 * sectorDepthIdx);
+  const effectiveMult = bossFlag ? 2.80 : mult;
+  const raw = 900 * baseScale * stepScale * effectiveMult;
   return Math.round(raw / 50) * 50;
 }
 
@@ -625,7 +628,7 @@ function updateNodeBriefing(animatePop = false) {
     return;
   }
   const st = vis.get(node.id).state;
-  const target = computeNodeTarget(state.sector, state.sectorNodesCleared || 0, node.targetMult);
+  const target = computeNodeTarget(state.sector, state.sectorNodesCleared || 0, node.targetMult, node.type === 'boss');
   let ruleHtml = '';
   if (node.curse) ruleHtml = `<div class="nb-rule curse">☠ On clear: ${node.curse.desc}</div>`;
   else if (node.anomaly) ruleHtml = `<div class="nb-rule anomaly">✦ ${node.anomaly.desc}</div>`;
