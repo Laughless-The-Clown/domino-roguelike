@@ -15,7 +15,8 @@
   - `js/state.js` — Model A 2x integer grid, `isBent` tracking, placement, bag/hand state
   - `js/scoring.js` — Ring-by-Ring BFS wave, all 24 Coins, 8 Modifiers, `Tails-Up Mark` loop guard
   - `js/shop.js` — No-Duplicate Coin filtering, `Double Mint` cap, Frutiger Boutique Shop
-  - `js/hud.js`, `js/canvas.js`, `js/audio.js`, `js/mobile.js`, `js/main.js` — 3D Coins, HUD, 60fps Frutiger Canvas + Collage, Web Audio, Modular Touch/Fullscreen/Viewport Engine, Bootstrap
+  - `js/map-pieces.js`, `js/map-macros.js`, `js/map-generator.js`, `js/map-renderer.js`, `js/map.js` — Modular Non-Euclidean Sector Web engine (`MapPieceRegistry`, 20 composable pieces, 6 macro topologies, exact linear `16 × S` scaling, Spatial Folds, Void Islands, Escher overpasses, hyperbolic parallax renderer & interactive radar minimap)
+  - `js/hud.js`, `js/canvas.js`, `js/audio.js`, `js/mobile.js`, `js/main.js` — 3D Coins, HUD, 60fps Frutiger Canvas + Collage, Web Audio, Modular Touch/Fullscreen/Viewport Engine, Bootstrap (+ `?mapPreview=<sector>&reveal=1` preview mode)
   - `game_data.json` — Canonical data schema (24 Coins, 8 Modifiers, 6 Enhancements, 8 Bosses, 5 Decks, 6 Vouchers, Shop Rules)
   - `docs/GDD.md` — Master Game Design Document (v1.1, Model A locked)
   - `BOARD.md` — Shared Gemini ↔ Antigravity handoff board
@@ -31,6 +32,7 @@
 | Wire `index.html` to `game_data.json` + Split Monolith for `gemini-mirror` | Antigravity | `[DONE]` | Split into 11 modular CSS/JS files (all ≤ 31 KB), bound runtime to `game_data.json`, wired all 24 Coins + 8 Modifiers + No-Duplicate Shop + `Double Mint`, verified live with 0 console errors |
 | Per-Sector Stamp Card & 50/50 Shop Gambles | Antigravity | `[DONE]` | [Antigravity \| 2026-12-06] Replaced Balatro-style Vouchers with a 6-stamp per-sector Stamp Card (`js/gamble.js`), 10 node-refreshing 50/50 shop gambles ($6–$10 money sink incl. Double or Nothing 10/50/100%, Wild Pip Roulette w/ Back Out replacing `wild_pip` kit, Clone or Shatter, Anchor Shift base tile, etc.), and Stamp Vault (+1 free stamp) Loop Treasures |
 | Mobile Touch Controls, Dynamic Phone UI & Fullscreen Mode | Antigravity | `[DONE]` | [Antigravity \| 2026-12-06] Isolated single-codebase mobile layer (`js/mobile.js` + `css/mobile.css`): 1-finger pan, 2-finger pinch-zoom, tap-to-preview socket with floating Bend/Place/Cancel bar, tap-to-inspect coins with shop Left/Right reorder & Sell, responsive portrait & landscape phone layouts (desktop untouched), safe-area/`100dvh` support, mobile Web Audio unlock, and Fullscreen Mode option in Settings |
+| Modular Non-Euclidean Sector Node Maps (Linear Scaling) | Antigravity | `[DONE]` | [Antigravity \| 2026-12-07] Redesigned Sector Web into 5 modular files (`map-pieces.js`, `map-macros.js`, `map-generator.js`, `map-renderer.js`, `map.js`, all ≤ 36 KB) powered by `MapPieceRegistry` (20 plug-in pieces + 6 escalating Macro-Topologies), strict linear node scaling (`16 × Sector`: S1=16, S2=32, S3=48, S4=64…), Spatial Fold wormhole rifts with quick-jump camera pan, detached Floating Void Islands, Escher overpass bridges, hyperbolic parallax backdrop, interactive corner Radar Minimap, camera nav controls, and `?mapPreview=<sector>&reveal=1` preview hook; verified 0 invariant failures across 300+ maps & 0 browser console errors |
 | Starter Decks | Unassigned | `[OPEN]` | Next gameplay milestone |
 
 ---

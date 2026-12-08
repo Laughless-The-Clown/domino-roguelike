@@ -141,12 +141,20 @@
 
   <div id="node-briefing"></div>
 
+  <div id="map-nav-controls">
+    <button type="button" onclick="centerMapOrigin()" title="Center on Origin">◎ Origin</button>
+    <button type="button" onclick="fitMapToDiscovered()" title="Fit Discovered Web">⤢ Fit</button>
+    <button type="button" onclick="zoomMapBy(1.2)" title="Zoom In">+</button>
+    <button type="button" onclick="zoomMapBy(0.83)" title="Zoom Out">−</button>
+  </div>
+
   <div id="map-legend">
     <span><i class="leg-dot" style="background:#67d8ff;"></i>Standard</span>
     <span><i class="leg-dot" style="background:#b8ff1a;"></i>Surge</span>
     <span><i class="leg-dot" style="background:#c078ff;"></i>Twist</span>
     <span><i class="leg-dot" style="background:#ff245b;"></i>Curse</span>
-    <span><i class="leg-dot" style="background:#ffd400;"></i>Boss / Loop Vault</span>
+    <span><i class="leg-dot" style="background:#ffd400;"></i>Boss / Vault</span>
+    <span><i class="leg-fold">⟐</i>Fold Rift</span>
   </div>
 </div>
 
@@ -257,6 +265,10 @@
 <script src="js/scoring.js"></script>
 <script src="js/gamble.js"></script>
 <script src="js/shop.js"></script>
+<script src="js/map-pieces.js"></script>
+<script src="js/map-macros.js"></script>
+<script src="js/map-generator.js"></script>
+<script src="js/map-renderer.js"></script>
 <script src="js/map.js"></script>
 <script src="js/hud.js"></script>
 <script src="js/collection.js"></script>

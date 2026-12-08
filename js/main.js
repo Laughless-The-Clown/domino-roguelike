@@ -204,6 +204,22 @@ function clearLog() { document.getElementById('log').innerHTML = ''; }
     if (typeof MobilePlatform !== 'undefined') MobilePlatform.init();
     resizeCanvas();
     animLoop();
+
+    // Optional URL Map Preview mode (e.g. ?mapPreview=4&reveal=1&macro=hyperbolic_mandala)
+    const params = new URLSearchParams(window.location.search);
+    const previewSector = parseInt(params.get('mapPreview'), 10);
+    if (previewSector >= 1) {
+      const ts = document.getElementById('title-screen');
+      if (ts) ts.classList.remove('open');
+      startNewRun();
+      state.sector = previewSector;
+      const forceMacro = params.get('macro') || null;
+      state.map = generateSectorMap(previewSector, forceMacro ? { forceMacro } : {});
+      state.map.nodes[0].conquered = true;
+      if (params.get('reveal') === '1') state.map._revealAllDebug = true;
+      openMapScreen();
+      setTimeout(() => { if (typeof fitMapToDiscovered === 'function') fitMapToDiscovered(); }, 60);
+    }
   } catch (err) {
     console.error('Bootstrap failed:', err);
     alert('Failed to load game_data.json: ' + err.message);

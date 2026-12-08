@@ -704,6 +704,20 @@ body.is-touch .coin-sell-chip {
     transform: none;
     box-shadow: 4px 4px 0 #000000;
   }
+  #map-nav-controls {
+    left: 10px;
+    bottom: calc(52px + env(safe-area-inset-bottom, 0px));
+    padding: 5px 7px;
+    gap: 5px;
+    transform: none;
+    box-shadow: 4px 4px 0 #000000;
+  }
+  #map-nav-controls button {
+    padding: 6px 9px;
+    font-size: 10.5px;
+    min-height: 32px;
+  }
+  #map-screen:has(#node-briefing.pop-open) #map-nav-controls,
   #map-screen:has(#node-briefing.pop-open) #map-legend {
     opacity: 0;
     pointer-events: none;

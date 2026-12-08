@@ -510,6 +510,7 @@ const MobilePlatform = (() => {
 
       if (e.touches.length === 1) {
         const t = e.touches[0];
+        mapCam.tween = null;
         mt.mode = 'pan';
         mt.startX = t.clientX;
         mt.startY = t.clientY;
@@ -529,7 +530,9 @@ const MobilePlatform = (() => {
         const mx = (t1.clientX + t2.clientX) / 2 - rect.left;
         const my = (t1.clientY + t2.clientY) / 2 - rect.top;
         const dist = Math.max(10, Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY));
-        const nextZoom = Math.max(0.45, Math.min(1.8, mt.pinchStartZoom * (dist / mt.pinchDist)));
+        const minZ = typeof getMapMinZoom === 'function' ? getMapMinZoom() : 0.45;
+        const nextZoom = Math.max(minZ, Math.min(1.85, mt.pinchStartZoom * (dist / mt.pinchDist)));
+        mapCam.tween = null;
         mapCam.zoom = nextZoom;
         mapCam.x = mx - mc.width / 2 - mt.pinchWorldX * nextZoom;
         mapCam.y = my - mc.height / 2 - mt.pinchWorldY * nextZoom;
