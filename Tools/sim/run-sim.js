@@ -12,6 +12,8 @@ function parseArgs(argv) {
     runs: 300,
     maxSector: 8,
     mode: 'smart',
+    strategy: 'default',
+    rainbowStart: 0,
     seed: 42,
     sweepCoins: 0,
     forceCoin: null,
@@ -24,6 +26,8 @@ function parseArgs(argv) {
     if (a === '--runs' && argv[i + 1]) args.runs = Math.max(1, parseInt(argv[++i], 10) || 300);
     else if (a === '--max-sector' && argv[i + 1]) args.maxSector = Math.max(1, parseInt(argv[++i], 10) || 8);
     else if (a === '--mode' && argv[i + 1]) args.mode = argv[++i];
+    else if (a === '--strategy' && argv[i + 1]) args.strategy = argv[++i];
+    else if (a === '--rainbow-start' && argv[i + 1]) args.rainbowStart = Math.max(0, parseInt(argv[++i], 10) || 0);
     else if (a === '--seed' && argv[i + 1]) args.seed = parseInt(argv[++i], 10);
     else if (a === '--sweep-coins' && argv[i + 1]) args.sweepCoins = Math.max(0, parseInt(argv[++i], 10) || 0);
     else if (a === '--force-coin' && argv[i + 1]) args.forceCoin = argv[++i];
@@ -41,6 +45,8 @@ Options:
   --runs <N>            Full runs to simulate (default: 300)
   --max-sector <S>      Target sector boss to win a run (default: 8)
   --mode <M>            AI mode: smart | explore | random (default: smart)
+  --strategy <S>        Build focus: default | rainbow (default: default)
+  --rainbow-start <N>   Pre-paint N tiles Rainbow at run start (starting with 3-3 & 3-x)
   --sweep-coins <K>     Controlled Coin Spotlight Sweep: K runs starting with EACH coin
   --force-coin <id>     Start every run with 1 copy of coin <id>
   --seed <N>            Deterministic PRNG seed (default: 42)
@@ -79,13 +85,27 @@ function simulateOneRun(engine, telemetry, opts) {
     }
   }
 
+  // Optional starter Rainbow tiles (starting with 3-3 anchor + 3-x connectors!)
+  if (opts.rainbowStart > 0) {
+    const sortedBag = [...st.masterBag].sort((a, b) => {
+      const score = (t) => (t.pipA === 3 && t.pipB === 3 ? 100 : (t.pipA === 3 || t.pipB === 3 ? 50 : 0) + t.pipA + t.pipB);
+      return score(b) - score(a);
+    });
+    for (let k = 0; k < Math.min(opts.rainbowStart, sortedBag.length); k++) {
+      sortedBag[k].pipType = 'rainbow';
+      telemetry.recordUpgradeAcquired('pipType', 'rainbow');
+    }
+    // Re-start node 0 so the base tile & opening hand reflect pre-painted Rainbow tiles!
+    engine.sim.startNodeEncounter(st.map.nodes[0]);
+  }
+
   const coinBias = makeRunCoinBias(engine, opts.mode);
-  const shopOpts = { mode: opts.mode, coinBias, forceCoinId: opts.starterCoinId || null };
+  const shopOpts = { mode: opts.mode, strategy: opts.strategy || 'default', coinBias, forceCoinId: opts.starterCoinId || null };
   const maxNodesGuard = opts.maxSector * 30;
 
   for (let step = 0; step < maxNodesGuard; step++) {
     optimizeCoinOrder(st);
-    const res = playNodeEncounter(engine, telemetry, opts.mode);
+    const res = playNodeEncounter(engine, telemetry, opts.mode, opts.strategy || 'default');
     telemetry.recordNodeComplete(st, res.won);
 
     if (!res.won) {
@@ -100,7 +120,7 @@ function simulateOneRun(engine, telemetry, opts) {
     }
 
     // Resolve any pending Master Forge loop treasure
-    resolvePendingForge(engine, telemetry, opts.mode);
+    resolvePendingForge(engine, telemetry, opts.mode, shopOpts);
 
     // Check if Sector Boss was defeated
     if (st.map.bossCleared) {
@@ -278,6 +298,8 @@ async function main() {
     simulateOneRun(engine, telemetry, {
       maxSector: args.maxSector,
       mode: args.mode,
+      strategy: args.strategy,
+      rainbowStart: args.rainbowStart,
       starterCoinId: args.forceCoin
     });
     if (!args.quiet && ((i + 1) % 50 === 0 || i === args.runs - 1)) {

@@ -175,6 +175,13 @@ function estimateCoinValue(coin, st, opts = {}) {
     total += (4 - (st.sector || 1)) * 10;
   }
 
+  // Strategy-specific coin prioritization (e.g. Rainbow Collection build)
+  if (opts.strategy === 'rainbow') {
+    if (coin.id === 'unicorn_coin') total = Math.max(total * 2.6, 55);
+    else if (coin.id === 'alchemists_seal') total = Math.max(total * 2.2, 65);
+    else if (coin.id === 'copper_penny' || coin.id === 'oddity_half_penny') total *= 1.15; // pairs with 1s
+  }
+
   // Per-run subtle archetype exploration bias (so all 25 coins get explored & built around!)
   if (opts.coinBias && opts.coinBias[coin.id]) {
     total *= opts.coinBias[coin.id];
@@ -234,7 +241,7 @@ function optimizeCoinOrder(st) {
   }
 }
 
-function evaluateBestModTarget(mod, st) {
+function evaluateBestModTarget(mod, st, opts = {}) {
   if (!st.coins || st.coins.length === 0) return null;
   const bagStats = getBagStats(st);
   let best = null;
@@ -269,6 +276,10 @@ function evaluateBestModTarget(mod, st) {
     if ((!c.modifier || c.modifier === 'none') && st.coins.some(x => x.id === 'minters_stamp')) {
       afterVal += 16;
     }
+    // Rainbow strategy strongly wants Tails-favoring mods on Unicorn Coin & Alchemist's Seal!
+    if (opts.strategy === 'rainbow' && (c.id === 'unicorn_coin' || c.id === 'alchemists_seal')) {
+      if (mod.id === 'double_tailed' || mod.id === 'weighted_tails' || mod.id === 'cracked') afterVal += 28;
+    }
     // Don't crack a heavily scaled Forge Medallion
     if (mod.id === 'cracked' && c.id === 'forge_medallion' && (c.storedMult || 0) >= 600) {
       afterVal -= 45;
@@ -283,10 +294,11 @@ function evaluateBestModTarget(mod, st) {
   return best;
 }
 
-function scoreTileForDraft(tile, st) {
+function scoreTileForDraft(tile, st, opts = {}) {
   const bagStats = getBagStats(st);
   const a = tile.pipA;
   const b = tile.enhancement === 'wild_pip' ? -1 : tile.pipB;
+  const isRainbowStrat = opts.strategy === 'rainbow';
   let val = 0;
 
   if (a === -1 || b === -1) val += 18;
@@ -296,8 +308,12 @@ function scoreTileForDraft(tile, st) {
   if (a === 8 || b === 8) val += 9;
   if (a === 9 || b === 9) val += 12;
 
-  const enhScore = { crystal: 24, phantom: 18, charged: 13, bounce: 11, obsidian: 11 }[tile.enhancement] || 0;
-  const pipScore = { iron: 16, clover: 16, rainbow: 12 + bagStats.rainbowCount * 3, gilded: 13, vampire: 11, math: 10 }[tile.pipType] || 0;
+  const enhScore = { crystal: 24, phantom: 18, charged: 13, bounce: isRainbowStrat ? 15 : 11, obsidian: isRainbowStrat ? 4 : 11 }[tile.enhancement] || 0;
+  const pipScore = {
+    iron: 16, clover: 16,
+    rainbow: isRainbowStrat ? (48 + bagStats.rainbowCount * 5) : (12 + bagStats.rainbowCount * 3),
+    gilded: 13, vampire: 11, math: 10
+  }[tile.pipType] || 0;
   val += enhScore + pipScore;
 
   // Coin synergy
@@ -313,14 +329,38 @@ function scoreTileForDraft(tile, st) {
   return val;
 }
 
-function pickBestTileForUpgrade(sample, upg, st) {
+function pickBestTileForUpgrade(sample, upg, st, opts = {}) {
   let best = sample[0];
   let bestScore = -Infinity;
+  const bp = st.baseTilePip ?? 3;
+  // Collect pips already present on existing Rainbow tiles so new Rainbows connect easily!
+  const rainbowPips = new Set();
+  for (const m of (st.masterBag || [])) {
+    if (m.pipType === 'rainbow') {
+      if (m.pipA >= 0) rainbowPips.add(m.pipA);
+      if (m.pipB >= 0) rainbowPips.add(m.pipB);
+    }
+  }
   for (const t of sample) {
     const after = upg.kind === 'pipType'
       ? { ...t, pipType: upg.id }
       : { ...t, enhancement: upg.id };
-    let sc = scoreTileForDraft(after, st);
+    let sc = scoreTileForDraft(after, st, opts);
+    // Painting the Center Anchor Base Tile (e.g. 3-3) Rainbow makes it a 4-way Rainbow hub on EVERY node!
+    if (upg.id === 'rainbow') {
+      if (t.pipA === bp && t.pipB === bp) sc += 90;
+      else if (t.pipA === bp || t.pipB === bp) sc += 22; // connects directly to base hub!
+      if (rainbowPips.has(t.pipA) || rainbowPips.has(t.pipB)) sc += 14;
+      if (t.pipA === t.pipB && t.pipA >= 0) sc += 12; // doubles split 3 ways for Rainbow web!
+    }
+    // In Rainbow strategy, avoid overwriting existing Rainbow pips with a different pipType!
+    if (opts.strategy === 'rainbow' && upg.kind === 'pipType' && upg.id !== 'rainbow' && t.pipType === 'rainbow') {
+      sc -= 120;
+    }
+    // In Rainbow strategy, love stacking Crystal/Phantom onto existing Rainbow tiles!
+    if (opts.strategy === 'rainbow' && upg.kind === 'enhancement' && upg.id !== 'obsidian' && t.pipType === 'rainbow') {
+      sc += 24;
+    }
     // Avoid putting Obsidian on a double or Crystal/Rainbow hub
     if (upg.id === 'obsidian') {
       if (t.pipA === t.pipB) sc -= 14;
@@ -355,23 +395,26 @@ function pickBestTileForUpgrade(sample, upg, st) {
   return best;
 }
 
-function scoreKitValue(kit, st) {
+function scoreKitValue(kit, st, opts = {}) {
   const bagStats = getBagStats(st);
+  const isRainbowStrat = opts.strategy === 'rainbow';
   const base = {
     crystal: 22, phantom: 18, iron: 16, clover: 16,
-    rainbow: 12 + bagStats.rainbowCount * 3.5,
+    rainbow: isRainbowStrat ? 65 : (12 + bagStats.rainbowCount * 3.5),
     gilded: (st.sector || 1) <= 3 ? 16 : 9,
     charged: 12 + (st.coins?.length || 0) * 1.4,
-    vampire: 11, bounce: 10, math: 9,
+    vampire: 11, bounce: isRainbowStrat ? 14 : 10, math: 9,
     obsidian: (st.sector || 1) <= 2 ? 13 : 6
   }[kit.id] || 8;
+  // In Rainbow strategy, skip other pipType kits so we don't dilute or overwrite Rainbow paint!
+  if (isRainbowStrat && kit.kind === 'pipType' && kit.id !== 'rainbow') return 3;
   const alch = (st.coins || []).some(c => c.id === 'alchemists_seal') ? 9 : 0;
   const uni = kit.id === 'rainbow' && (st.coins || []).some(c => c.id === 'unicorn_coin') ? 6 : 0;
   return base + alch + uni;
 }
 
 // Resolve any pending Master Forge upgrades earned from Loop Vaults
-function resolvePendingForge(engine, telemetry, mode) {
+function resolvePendingForge(engine, telemetry, mode, opts = {}) {
   const st = engine.sim.state;
   const forge = st.pendingForge;
   if (!forge || !forge.upgrades || forge.upgrades.length === 0) return;
@@ -384,6 +427,11 @@ function resolvePendingForge(engine, telemetry, mode) {
       continue;
     }
     const sample = engine.sim.shuffle([...eligible]).slice(0, 5);
+    // In Rainbow strategy, never overwrite Rainbow tiles with another pipType
+    if (opts.strategy === 'rainbow' && upg.kind === 'pipType' && upg.id !== 'rainbow') {
+      const nonRain = sample.filter(t => t.pipType !== 'rainbow');
+      if (nonRain.length === 0) { upg.status = 'skipped'; continue; }
+    }
     // In smart mode, skip Obsidian late-game if all sampled tiles are key hubs
     if (mode !== 'random' && upg.id === 'obsidian' && (st.sector || 1) >= 4) {
       const nonHub = sample.filter(t => t.pipA !== t.pipB && t.enhancement === 'none');
@@ -394,7 +442,7 @@ function resolvePendingForge(engine, telemetry, mode) {
     }
     const chosen = mode === 'random'
       ? sample[Math.floor(engine.random() * sample.length)]
-      : pickBestTileForUpgrade(sample, upg, st);
+      : pickBestTileForUpgrade(sample, upg, st, opts);
     const real = st.masterBag.find(m => m.uid === chosen.uid);
     if (real) {
       if (upg.kind === 'pipType') real.pipType = upg.id;
@@ -515,7 +563,7 @@ function runShopPhase(engine, telemetry, opts = {}) {
     // 2. Evaluate Coin Modifier
     const mod = st.shop.mod;
     if (mod && !mod.sold && st.money >= mod.cost && st.coins.length > 0) {
-      const target = evaluateBestModTarget(mod, st);
+      const target = evaluateBestModTarget(mod, st, opts);
       const minGain = st.money - mod.cost >= getBankFloor() ? 7 : 14;
       if (target && target.gain >= minGain) {
         st.money -= mod.cost;
@@ -531,13 +579,14 @@ function runShopPhase(engine, telemetry, opts = {}) {
     const enh = st.shop.enh;
     if (enh && !enh.sold && st.money >= enh.cost) {
       const elig = engine.sim.getEligibleEnhTiles(enh);
-      const kitVal = scoreKitValue(enh, st);
-      const minKitVal = st.money - enh.cost >= getBankFloor() ? 10 : 17;
+      const kitVal = scoreKitValue(enh, st, opts);
+      const isRainbowKitPriority = opts.strategy === 'rainbow' && enh.id === 'rainbow';
+      const minKitVal = isRainbowKitPriority ? 5 : (st.money - enh.cost >= getBankFloor() ? 10 : 17);
       if (elig.length > 0 && kitVal >= minKitVal) {
         st.money -= enh.cost;
         enh.sold = true;
         const sample = engine.sim.shuffle([...elig]).slice(0, 5);
-        const chosen = pickBestTileForUpgrade(sample, enh, st);
+        const chosen = pickBestTileForUpgrade(sample, enh, st, opts);
         const real = st.masterBag.find(m => m.uid === chosen.uid);
         if (real) {
           if (enh.kind === 'pipType') real.pipType = enh.id;
@@ -609,15 +658,16 @@ function runShopPhase(engine, telemetry, opts = {}) {
         boughtAnything = true;
       } else if (bag.kind === 'tile_bag') {
         const alchBonus = st.coins.some(c => c.id === 'alchemists_seal');
-        const wantTileBag = (afterBank >= getBankFloor() + (alchBonus ? 0 : 4)) && st.masterBag.length < 35;
+        const rainPriority = opts.strategy === 'rainbow';
+        const wantTileBag = (rainPriority ? afterBank >= 0 : afterBank >= getBankFloor() + (alchBonus ? 0 : 4)) && st.masterBag.length < 38;
         if (!wantTileBag) continue;
         st.money -= bag.cost;
         bag.sold = true;
         const options = engine.sim.generateGrabBagTiles(bag);
-        options.sort((a, b) => scoreTileForDraft(b, st) - scoreTileForDraft(a, st));
+        options.sort((a, b) => scoreTileForDraft(b, st, opts) - scoreTileForDraft(a, st, opts));
         for (let k = 0; k < Math.min(bag.picks, options.length); k++) {
           const chosen = options[k];
-          if (scoreTileForDraft(chosen, st) >= 16) {
+          if (chosen.pipType === 'rainbow' || scoreTileForDraft(chosen, st, opts) >= 16) {
             st.masterBag.push(chosen);
             if (telemetry) telemetry.recordDraftTileAdded(chosen);
           }
@@ -627,13 +677,14 @@ function runShopPhase(engine, telemetry, opts = {}) {
     }
 
     // 5. Evaluate Chisel ($4) to trim weak plain tiles when bag is bloated & bank is healthy
-    if (!st.shop.chiselUsed && st.money - 4 >= getBankFloor() + 6 && st.masterBag.length > 22) {
+    const chiselThresh = opts.strategy === 'rainbow' ? 18 : 22;
+    if (!st.shop.chiselUsed && st.money - 4 >= getBankFloor() + (opts.strategy === 'rainbow' ? 2 : 6) && st.masterBag.length > chiselThresh) {
       st.money -= 4;
       st.shop.chiselUsed = true;
       const sample = engine.sim.shuffle([...st.masterBag]).slice(0, 5);
-      sample.sort((a, b) => scoreTileForDraft(a, st) - scoreTileForDraft(b, st));
+      sample.sort((a, b) => scoreTileForDraft(a, st, opts) - scoreTileForDraft(b, st, opts));
       const worst = sample[0];
-      if (worst && worst.enhancement === 'none' && worst.pipType === 'none' && scoreTileForDraft(worst, st) < 14) {
+      if (worst && worst.enhancement === 'none' && worst.pipType === 'none' && scoreTileForDraft(worst, st, opts) < 16) {
         st.masterBag = st.masterBag.filter(m => m.uid !== worst.uid);
       }
     }
@@ -681,9 +732,10 @@ function runShopPhase(engine, telemetry, opts = {}) {
     }
 
     // 7. Reroll if we still have open coin slots or surplus cash and haven't hit reroll cap
-    const wantReroll = rerollsDone < maxRerolls
-      && st.money >= st.shop.rerollCost + 6
-      && (st.coins.length < st.maxCoinSlots || st.money - st.shop.rerollCost >= getBankFloor() + 8);
+    const maxRer = opts.strategy === 'rainbow' ? maxRerolls + 1 : maxRerolls;
+    const wantReroll = rerollsDone < maxRer
+      && st.money >= st.shop.rerollCost + 5
+      && (st.coins.length < st.maxCoinSlots || opts.strategy === 'rainbow' || st.money - st.shop.rerollCost >= getBankFloor() + 8);
     if (wantReroll) {
       st.money -= st.shop.rerollCost;
       st.shop.rerollCost++;

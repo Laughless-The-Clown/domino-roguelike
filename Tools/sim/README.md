@@ -17,6 +17,10 @@ node Tools/sim/run-sim.js --runs 300 --mode explore
 # Test a single coin as a guaranteed starter
 node Tools/sim/run-sim.js --runs 100 --force-coin cornerstone_cent
 
+# Test a dedicated Rainbow Tile Collection strategy (optionally pre-painting N tiles Rainbow)
+node Tools/sim/run-sim.js --runs 100 --strategy rainbow
+node Tools/sim/run-sim.js --runs 100 --strategy rainbow --rainbow-start 5
+
 # Baseline comparison against a random player
 node Tools/sim/run-sim.js --runs 100 --mode random
 ```

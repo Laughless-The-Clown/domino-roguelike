@@ -4,9 +4,10 @@
 // Uses exact deterministic Expected-Value BFS scoring + multi-step lookahead
 // so the bot naturally adapts to every Coin, Tile Enhancement, Pip Type, Boss & Anomaly.
 
-function analyzeLoadout(st, isCoinDisabled) {
+function analyzeLoadout(st, isCoinDisabled, strategy = 'default') {
   const activeCoins = (st.coins || []).filter(c => !isCoinDisabled(c));
   const has = (id) => activeCoins.some(c => c.id === id);
+  const rainbowStrategy = strategy === 'rainbow';
 
   const pipWeight = new Array(10).fill(0);
   for (const c of activeCoins) {
@@ -37,6 +38,7 @@ function analyzeLoadout(st, isCoinDisabled) {
     hasForge: has('forge_medallion'),
     wantsAllFives: has('nickel_of_fives'),
     wantsUnicorn: has('unicorn_coin'),
+    wantsRainbow: rainbowStrategy || has('unicorn_coin') || (st.masterBag || []).filter(t => t.pipType === 'rainbow').length >= 3,
     wantsEnhanced: has('alchemists_seal'),
     wantsMoney: has('ledger_token') || st.money < (st.interestCap || 5) * 5,
     pipWeight
@@ -65,8 +67,11 @@ function tileHandSynergyScore(tile, profile, st) {
     score += enhVal + (profile.wantsEnhanced ? 9 : 0);
   }
   if (tile.pipType && tile.pipType !== 'none') {
-    const pipVal = { rainbow: 12, iron: 13, clover: 13, gilded: 10, vampire: 10, math: 9 }[tile.pipType] || 6;
+    const pipVal = { rainbow: profile.wantsRainbow ? 26 : 12, iron: 13, clover: 13, gilded: 10, vampire: 10, math: 9 }[tile.pipType] || 6;
     score += pipVal + (profile.wantsEnhanced ? 9 : 0);
+  }
+  if (profile.wantsRainbow && profile.wantsUnicorn && (pA === 1 || pB === 1)) {
+    score += 10;
   }
   return score;
 }
@@ -297,10 +302,22 @@ function chooseBestPlacement(engine, profile, mode) {
         u += remainingTarget * 0.035;
       }
 
-      // 11. Rainbow adjacency future value (if we have another Rainbow tile in hand or bag)
-      if (tile.pipType === 'rainbow' && wavesLeftAfterThis > 0) {
+      // 11. Rainbow adjacency & chain-building priority (cluster Rainbow & Unicorn-1 tiles together!)
+      if (tile.pipType === 'rainbow') {
         const adjRainbow = node.neighbors.some(nbId => st.boardNodes[nbId]?.pipType === 'rainbow');
-        if (adjRainbow) u += remainingTarget * 0.04;
+        if (adjRainbow) {
+          u += remainingTarget * (profile.wantsRainbow ? 0.14 : 0.04);
+        } else if (profile.wantsRainbow && (placementsAfter > 0 || wavesLeftAfterThis > 0)) {
+          // Check if our remaining hand has another Rainbow tile that can connect to this tile's new socket!
+          const handHasConnectableRainbow = remainingHand.some(rt =>
+            rt.pipType === 'rainbow' && nextSockets.some(s => s.parentId === node.id && engine.sim.getLegalPlacements(rt, s).length > 0)
+          );
+          if (handHasConnectableRainbow) u += remainingTarget * 0.10;
+        }
+      } else if (profile.wantsRainbow && tile.enhancement === 'bounce') {
+        // Bouncing onto a Rainbow parent re-scores the Rainbow chain!
+        const parentIsRainbow = st.boardNodes[st.openSockets[socketIdx]?.parentId]?.pipType === 'rainbow';
+        if (parentIsRainbow) u += remainingTarget * 0.08;
       }
 
       return u;
@@ -327,7 +344,7 @@ function chooseBestPlacement(engine, profile, mode) {
 }
 
 // Play a complete node encounter (Turns 1..maxTurns)
-function playNodeEncounter(engine, telemetry, mode = 'smart') {
+function playNodeEncounter(engine, telemetry, mode = 'smart', strategy = 'default') {
   const st = engine.sim.state;
   const maxTurns = st.maxTurns || 3;
 
@@ -335,7 +352,7 @@ function playNodeEncounter(engine, telemetry, mode = 'smart') {
   if (telemetry) telemetry.recordHandDrawn(st.hand);
 
   for (let safety = 0; safety < maxTurns + 2; safety++) {
-    const profile = analyzeLoadout(st, engine.isCoinDisabled);
+    const profile = analyzeLoadout(st, engine.isCoinDisabled, strategy);
 
     // Pre-placement discard check
     const disc1 = maybeDiscard(engine, profile, telemetry, mode);
