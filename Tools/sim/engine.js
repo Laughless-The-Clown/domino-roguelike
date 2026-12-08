@@ -1,0 +1,872 @@
+'use strict';
+
+const fs = require('fs');
+const path = require('path');
+const vm = require('vm');
+const { evaluateExpectedWave: evaluateExpectedWaveForSim, verifyScoringParity: runParityCheck } = require('./wave-eval');
+
+const ROOT_DIR = path.resolve(__dirname, '..', '..');
+
+function createMulberry32(seed) {
+  let a = (seed >>> 0) || 0x9e3779b9;
+  return function nextRand() {
+    a |= 0;
+    a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+function makeStubElement() {
+  return {
+    classList: { add() {}, remove() {}, toggle() {}, contains() { return false; } },
+    style: {},
+    dataset: {},
+    innerHTML: '',
+    textContent: '',
+    value: '',
+    width: 1280,
+    height: 720,
+    clientWidth: 1280,
+    clientHeight: 720,
+    offsetWidth: 100,
+    offsetHeight: 100,
+    appendChild() {},
+    prepend() {},
+    addEventListener() {},
+    querySelector() { return null; },
+    querySelectorAll() { return []; },
+    getBoundingClientRect() { return { left: 0, top: 0, width: 50, height: 50, bottom: 50, right: 50 }; },
+    getContext() { return null; }
+  };
+}
+
+function createHeadlessEngine(opts = {}) {
+  const gameDataText = fs.readFileSync(path.join(ROOT_DIR, 'game_data.json'), 'utf8');
+  const gameDataRaw = JSON.parse(gameDataText);
+
+  let rng = opts.seed != null ? createMulberry32(opts.seed) : Math.random;
+  const mathProxy = Object.create(Math);
+  mathProxy.random = () => rng();
+
+  const noop = () => {};
+  const stubEl = makeStubElement();
+  const bodyEl = makeStubElement();
+  const docStub = {
+    body: bodyEl,
+    getElementById() { return stubEl; },
+    createElement() { return makeStubElement(); },
+    querySelector() { return null; },
+    querySelectorAll() { return []; }
+  };
+
+  const audioStub = {
+    unlock: noop, clack: noop, ring: noop, comboHit: noop, coin: noop,
+    loop: noop, scoreSlam: noop, bagOpen: noop, cashTick: noop, popUp: noop,
+    coinToss: noop, coinLand: noop, coinSpinTick: noop, stampSlam: noop
+  };
+
+  const sandbox = {
+    console,
+    Math: mathProxy,
+    Map, Set, Array, Object, Number, String, Boolean, JSON, Date, RegExp, Error, Promise,
+    parseInt, parseFloat, isNaN, isFinite,
+    setTimeout: opts.instantTimers ? (fn) => { fn(); return 0; } : setTimeout,
+    clearTimeout: opts.instantTimers ? noop : clearTimeout,
+    requestAnimationFrame: () => 0,
+    cancelAnimationFrame: noop,
+    document: docStub,
+    innerWidth: 1280,
+    innerHeight: 720,
+    localStorage: { getItem: () => null, setItem: noop },
+    performance: { now: () => 0 },
+    fetch: async () => ({ ok: true, status: 200, json: async () => JSON.parse(gameDataText) }),
+    AudioFX: audioStub,
+    GameSettings: { volume: 0, reduceMotion: true, apply: noop },
+    THEME_PALETTES: {
+      blue: { ring1: '#00e5ff', star: '#b8f4ff' },
+      boss: { ring1: '#ff4778', star: '#ffd400' }
+    },
+    pickRandomNodeTheme: () => 'blue',
+    getActiveThemeKey: () => 'blue',
+    syncTheme: noop,
+    showBanner: noop,
+    triggerShake: noop,
+    spawnPopup: noop,
+    spawnTargetRipple: noop,
+    spawnVectorBurst: noop,
+    spawnBeamToElement: noop,
+    spawnEffectStamp: noop,
+    spawnCollageShape: noop,
+    spawnVictoryConfetti: noop,
+    hideCoinTooltip: noop,
+    renderAll: noop,
+    renderCoins: noop,
+    renderHand: noop,
+    updateScoreUI: noop,
+    drawBoard: noop,
+    drawMapCanvas: noop,
+    centerCamera: noop,
+    clearLog: noop,
+    addLog: noop,
+    resetTileCollectionState: noop,
+    createHandTileDOM: () => makeStubElement(),
+    openTileCollection: noop,
+    mapWorldToScreen: () => ({ x: 0, y: 0 }),
+    getMapMinZoom: () => 0.35
+  };
+  sandbox.window = sandbox;
+  sandbox.globalThis = sandbox;
+
+  const ctx = vm.createContext(sandbox);
+
+  const files = [
+    'js/data.js',
+    'js/map-pieces.js',
+    'js/map-macros.js',
+    'js/map-generator.js',
+    'js/state.js',
+    'js/shop.js',
+    'js/gamble.js',
+    'js/map.js'
+  ];
+  if (opts.loadLiveScoring) {
+    files.push('js/scoring.js');
+  }
+
+  for (const rel of files) {
+    const code = fs.readFileSync(path.join(ROOT_DIR, rel), 'utf8');
+    vm.runInContext(code, ctx, { filename: rel });
+  }
+
+  // Expose getters for top-level `let`/`const` bindings inside VM context
+  vm.runInContext(`
+    globalThis.__sim = {
+      get state() { return state; },
+      set state(v) { state = v; },
+      get animState() { return animState; },
+      get rotateOffset() { return rotateOffset; },
+      set rotateOffset(v) { rotateOffset = v; },
+      get nextTileUid() { return nextTileUid; },
+      set nextTileUid(v) { nextTileUid = v; },
+      get GAME_DATA() { return GAME_DATA; },
+      get COIN_POOL() { return COIN_POOL; },
+      get COIN_MODIFIERS() { return COIN_MODIFIERS; },
+      get ENHANCEMENTS() { return ENHANCEMENTS; },
+      get PIP_TYPES() { return PIP_TYPES; },
+      get VOUCHERS() { return VOUCHERS; },
+      get SHOP_GAMBLES() { return SHOP_GAMBLES; },
+      get BOSS_BLINDS() { return BOSS_BLINDS; },
+      get CURSE_DEFS() { return CURSE_DEFS; },
+      get DIRS() { return DIRS; },
+      loadGameData,
+      startNewRun,
+      startNodeEncounter,
+      drawToHand,
+      getLegalPlacements,
+      isTilePlayable,
+      findSideTouchBonds,
+      subCellsOfHalf,
+      isHalfFree,
+      occupyHalf,
+      getTilePips,
+      pipsMatch,
+      pipsMatchWithMath,
+      getExposedArmEndSum,
+      placeTileOnSocket,
+      cloneCoin,
+      getHeadsChanceForModifier,
+      getMaxCoinCopies,
+      countOwnedCoinCopies,
+      pickEligibleCoins,
+      refreshShopStock,
+      rollMainStock,
+      rollGrabBags,
+      generateGrabBagTiles,
+      getEligibleEnhTiles,
+      rollShopGamble,
+      isGambleEligible,
+      buildShowdownSpec,
+      awardStamp,
+      rollSectorStampCard,
+      generateSectorMap,
+      computeNodeTarget,
+      computeNodeVisibility,
+      resolveNodeVictory,
+      getEffectiveHandSize,
+      getEffectiveDiscards,
+      getEffectivePlacements,
+      getEffectiveRerollBase,
+      pickTarnishedCoinId,
+      shuffle,
+      fireWave: typeof fireWave === 'function' ? fireWave : null
+    };
+  `, ctx);
+
+  // Synchronously initialize data tables from game_data.json
+  const readyPromise = ctx.__sim.loadGameData();
+
+  function setSeed(seed) {
+    rng = seed != null ? createMulberry32(seed) : Math.random;
+  }
+
+  function isCoinDisabled(st, coin) {
+    return !!coin && (st.activeBoss?.id === 'tarnish' || st.activeAnomaly?.id === 'dead_slot')
+      && st.tarnishedCoinId === coin.instanceId;
+  }
+
+  // Temporarily apply a legal placement (zero deep-clone) and roll back after fn()
+  function withTempPlacement(tile, socketIdx, oriIdx, fn) {
+    const st = ctx.__sim.state;
+    const DIRS = ctx.__sim.DIRS;
+    const socket = st.openSockets[socketIdx];
+    const legal = ctx.__sim.getLegalPlacements(tile, socket);
+    if (!legal || oriIdx >= legal.length) return null;
+
+    const chosen = legal[oriIdx];
+    const newId = st.boardNodes.length;
+    const countsAsDouble = chosen.isDouble || chosen.c1.pip === 9 || chosen.c2.pip === 9;
+    const isBent = !chosen.isCenteredT && chosen.dir !== socket.dir;
+    const node = {
+      id: newId, uid: tile.uid, pipA: chosen.c1.pip, pipB: chosen.c2.pip,
+      isDouble: countsAsDouble, physicalDouble: chosen.isDouble, isBent,
+      enhancement: tile.enhancement || 'none',
+      pipType: tile.pipType || 'none',
+      cells: [chosen.c1, chosen.c2], neighbors: [socket.parentId], ring: 0
+    };
+
+    const parentNode = st.boardNodes[socket.parentId];
+    parentNode.neighbors.push(newId);
+    const bonds = ctx.__sim.findSideTouchBonds(node.cells, socket.parentId);
+    const addedBonds = [];
+    for (const bId of bonds) {
+      if (!node.neighbors.includes(bId)) {
+        node.neighbors.push(bId);
+        st.boardNodes[bId].neighbors.push(newId);
+        addedBonds.push(bId);
+      }
+    }
+
+    st.boardNodes.push(node);
+    const addedKeys = [];
+    for (const c of [chosen.c1, chosen.c2]) {
+      for (const sc of ctx.__sim.subCellsOfHalf(c.x, c.y)) {
+        const key = `${sc.x},${sc.y}`;
+        st.subGrid.set(key, { nodeId: newId, pip: c.pip });
+        addedKeys.push(key);
+      }
+    }
+
+    const prevSockets = st.openSockets;
+    const nextSockets = prevSockets.filter((s, idx) =>
+      idx !== socketIdx && ctx.__sim.isHalfFree(s.x, s.y)
+    );
+    const addSock = (x, y, dir, reqPip, reqMath = null) => {
+      if (ctx.__sim.isHalfFree(x, y) && !nextSockets.some(s => s.x === x && s.y === y)) {
+        nextSockets.push({ parentId: newId, x, y, dir, reqPip, reqMath });
+      }
+    };
+    if (chosen.isCenteredT) {
+      const fwd = DIRS[chosen.dir];
+      const p1Dir = chosen.perpDir;
+      const p2Dir = (chosen.perpDir + 2) % 4;
+      addSock(socket.x + 2 * fwd.dx, socket.y + 2 * fwd.dy, chosen.dir, chosen.c1.pip, chosen.c1.mathMode);
+      addSock(chosen.c1.x + 2 * DIRS[p1Dir].dx, chosen.c1.y + 2 * DIRS[p1Dir].dy, p1Dir, chosen.c1.pip, chosen.c1.mathMode);
+      addSock(chosen.c2.x + 2 * DIRS[p2Dir].dx, chosen.c2.y + 2 * DIRS[p2Dir].dy, p2Dir, chosen.c2.pip, chosen.c2.mathMode);
+    } else {
+      const fwd = DIRS[chosen.dir];
+      addSock(chosen.c2.x + 2 * fwd.dx, chosen.c2.y + 2 * fwd.dy, chosen.dir, chosen.c2.pip, chosen.c2.mathMode);
+    }
+    st.openSockets = nextSockets;
+    const prevPlacementsThisTurn = st.placementsThisTurn;
+    st.placementsThisTurn = prevPlacementsThisTurn + 1;
+
+    let result;
+    try {
+      result = fn({ node, bonds: addedBonds, isBent, chosen, nextSockets });
+    } finally {
+      st.placementsThisTurn = prevPlacementsThisTurn;
+      st.openSockets = prevSockets;
+      for (const k of addedKeys) st.subGrid.delete(k);
+      st.boardNodes.pop();
+      for (const bId of addedBonds) st.boardNodes[bId].neighbors.pop();
+      parentNode.neighbors.pop();
+    }
+    return result;
+  }
+
+  function evaluateExpectedWave() {
+    return evaluateExpectedWaveForSim(ctx.__sim);
+  }
+
+  // Exact synchronous implementation of js/scoring.js fireWave() with full telemetry hooks!
+  function executeWaveSync(telemetry = null) {
+    const st = ctx.__sim.state;
+    st.discardMode = false;
+    st.selectedDiscardUids = [];
+    st.livePips = 0;
+    st.liveMult = st.activeAnomaly?.id === 'short_fuse' ? 175 : 100;
+    st.waveRainbowChain = 0;
+
+    const visited = new Set([0]);
+    const parent = new Map([[0, -1]]);
+    let frontier = [0];
+    let ring = 0;
+    let maxRing = 0;
+    const seenLoopEdges = new Set();
+    const coinsUsedThisTurn = new Set();
+    const armEndNodes = [];
+
+    // Per-wave telemetry accumulators
+    const coinWave = new Map(); // instanceId -> { coin, flips, heads, tails, both, pips, mult, xMultProd, money, immScore }
+    const tileWave = new Map(); // node.id -> { node, basePips, enhPips, enhMult, enhXMult, pipPips, pipMult, pipXMult, pipMoney, doubleMult, loopCount, isArmEnd, coinTriggers }
+
+    function getCoinAcc(coin) {
+      let acc = coinWave.get(coin.instanceId);
+      if (!acc) {
+        acc = { coin, flips: 0, heads: 0, tails: 0, both: 0, pips: 0, mult: 0, xMultProd: 1, money: 0, immScore: 0 };
+        coinWave.set(coin.instanceId, acc);
+      }
+      return acc;
+    }
+
+    function getTileAcc(node) {
+      let acc = tileWave.get(node.id);
+      if (!acc) {
+        acc = {
+          node, basePips: 0, enhPips: 0, enhMult: 0, enhXMult: 1,
+          pipPips: 0, pipMult: 0, pipXMult: 1, pipMoney: 0,
+          cloverProcs: 0,
+          doubleMult: 0, heavy8Mult: 0, loopCount: 0, isArmEnd: false,
+          coinTriggers: 0, ring: 0
+        };
+        tileWave.set(node.id, acc);
+      }
+      return acc;
+    }
+
+    function applyCoinSideEffectSync(effect, coin, node, opts = {}, acc = null) {
+      if (!effect) return;
+      const units = opts.unitCount || 1;
+      if (effect.addPips) {
+        st.livePips += effect.addPips;
+        if (acc) acc.pips += effect.addPips;
+      }
+      if (effect.addMult) {
+        st.liveMult += effect.addMult;
+        if (acc) acc.mult += effect.addMult;
+      }
+      if (effect.addMoney) {
+        st.money += effect.addMoney;
+        if (acc) acc.money += effect.addMoney;
+      }
+      if (effect.xMult) {
+        const before = st.liveMult;
+        st.liveMult = Math.floor((st.liveMult * effect.xMult) / 100);
+        if (acc && before > 0) acc.xMultProd *= (st.liveMult / before);
+      }
+
+      if (effect.addPipsPerUnit) {
+        const dp = effect.addPipsPerUnit * units;
+        st.livePips += dp;
+        if (acc) acc.pips += dp;
+      }
+      if (effect.addMultPerUnit) {
+        const dm = effect.addMultPerUnit * units;
+        st.liveMult += dm;
+        if (acc) acc.mult += dm;
+      }
+      if (effect.xMultPerUnit) {
+        const before = st.liveMult;
+        for (let u = 0; u < units; u++) {
+          st.liveMult = Math.floor((st.liveMult * effect.xMultPerUnit) / 100);
+        }
+        if (acc && before > 0) acc.xMultProd *= (st.liveMult / before);
+      }
+
+      if (effect.addMultPerFiveBanked) {
+        const fives = Math.floor(st.money / 5);
+        const dm = fives * effect.addMultPerFiveBanked;
+        st.liveMult += dm;
+        if (acc) acc.mult += dm;
+      }
+
+      if (effect.rescoreTile && node) {
+        const p = (node.pipA > 0 ? node.pipA : 0) + (node.pipB > 0 ? node.pipB : 0);
+        st.livePips += p;
+        if (acc) acc.pips += p;
+      }
+
+      if (effect.retriggerTarget === 'TERMINAL' && node) {
+        const p = (node.pipA > 0 ? node.pipA : 0) + (node.pipB > 0 ? node.pipB : 0);
+        const dp = p * (effect.count || 2);
+        st.livePips += dp;
+        if (acc) acc.pips += dp;
+      } else if (effect.retriggerTarget === 'BASE') {
+        const base = st.boardNodes[0];
+        if (base) {
+          const p = (base.pipA > 0 ? base.pipA : 0) + (base.pipB > 0 ? base.pipB : 0);
+          const dp = p * (effect.count || 2);
+          st.livePips += dp;
+          if (acc) acc.pips += dp;
+        }
+      }
+
+      if (effect.doubleGrowthThisTurn && (opts.forgeGrowthTriggers || 0) > 0) {
+        const extra = opts.forgeGrowthTriggers * (coin.triggerDef?.permanentAddMultPerTrigger || 200);
+        coin.storedMult = (coin.storedMult || 0) + extra;
+      }
+      if (effect.applyStoredMult && (coin.storedMult || 0) > 0) {
+        st.liveMult += coin.storedMult;
+        if (acc) acc.mult += coin.storedMult;
+      }
+
+      if (effect.paintPipType && node) {
+        if (!node.pipType || node.pipType === 'none') {
+          node.pipType = effect.paintPipType;
+        } else {
+          st.livePips += 15;
+          if (acc) acc.pips += 15;
+        }
+      }
+    }
+
+    function flipCoinSync(coinIdx, node, usedSet, opts = {}) {
+      const coin = st.coins[coinIdx];
+      if (!coin) return;
+      usedSet.add(coin.instanceId);
+      const forceTails = st.activeBoss?.id === 'counterfeit';
+
+      let triggerH = false, triggerT = false;
+      if (coin.modifier === 'cracked') {
+        triggerH = true; triggerT = true;
+        coin.lastFace = 'B';
+      } else if (coin.modifier === 'magnetic' && coinIdx > 0 && st.coins[coinIdx - 1].lastFace) {
+        const leftFace = st.coins[coinIdx - 1].lastFace;
+        triggerH = leftFace === 'H' || leftFace === 'B';
+        triggerT = leftFace === 'T';
+        coin.lastFace = triggerH ? 'H' : 'T';
+      } else if (coin.modifier === 'polarized' && coinIdx > 0 && st.coins[coinIdx - 1].lastFace) {
+        const leftFace = st.coins[coinIdx - 1].lastFace;
+        triggerH = leftFace === 'T';
+        triggerT = leftFace === 'H' || leftFace === 'B';
+        coin.lastFace = triggerH ? 'H' : 'T';
+      } else {
+        let chance = coin.headsChance;
+        if (coin.modifier !== 'double_headed' && coin.modifier !== 'double_tailed') {
+          if (st.activeAnomaly?.id === 'tails_tide') chance = 0.25;
+          else if (st.activeAnomaly?.id === 'heads_rush') chance = 0.75;
+        }
+        const isHeads = forceTails ? false : (mathProxy.random() < chance);
+        triggerH = isHeads; triggerT = !isHeads;
+        coin.lastFace = isHeads ? 'H' : 'T';
+      }
+
+      let cloverBonusSide = null;
+      if (node?.pipType === 'clover' && !(triggerH && triggerT) && mathProxy.random() < 0.5) {
+        cloverBonusSide = triggerH ? 'tails' : 'heads';
+        triggerH = true;
+        triggerT = true;
+        coin.lastFace = 'B';
+        getTileAcc(node).cloverProcs++;
+      }
+
+      const acc = getCoinAcc(coin);
+      acc.flips++;
+      if (triggerH && triggerT) acc.both++;
+      else if (triggerH) acc.heads++;
+      else acc.tails++;
+
+      if (node) getTileAcc(node).coinTriggers++;
+
+      const preScore = Math.floor((st.livePips * st.liveMult) / 100);
+      if (triggerH) {
+        const p0 = st.livePips, m0 = st.liveMult, mon0 = st.money;
+        applyCoinSideEffectSync(coin.heads, coin, node, opts, acc);
+        if (cloverBonusSide === 'heads' && node) {
+          const tAcc = getTileAcc(node);
+          tAcc.pipPips += Math.max(0, st.livePips - p0);
+          if (st.liveMult > m0) {
+            if (coin.heads?.xMult || coin.heads?.xMultPerUnit) tAcc.pipXMult *= (st.liveMult / Math.max(1, m0));
+            else tAcc.pipMult += (st.liveMult - m0);
+          }
+          tAcc.pipMoney += Math.max(0, st.money - mon0);
+        }
+      }
+      if (triggerT) {
+        const p0 = st.livePips, m0 = st.liveMult, mon0 = st.money;
+        applyCoinSideEffectSync(coin.tails, coin, node, opts, acc);
+        if (cloverBonusSide === 'tails' && node) {
+          const tAcc = getTileAcc(node);
+          tAcc.pipPips += Math.max(0, st.livePips - p0);
+          if (st.liveMult > m0) {
+            if (coin.tails?.xMult || coin.tails?.xMultPerUnit) tAcc.pipXMult *= (st.liveMult / Math.max(1, m0));
+            else tAcc.pipMult += (st.liveMult - m0);
+          }
+          tAcc.pipMoney += Math.max(0, st.money - mon0);
+        }
+      }
+      const postScore = Math.floor((st.livePips * st.liveMult) / 100);
+      acc.immScore += Math.max(0, postScore - preScore);
+
+      if (triggerT && !opts.fromTailsUpChain && coin.id !== 'tails_up_mark') {
+        for (let j = 0; j < st.coins.length; j++) {
+          const other = st.coins[j];
+          if (j === coinIdx || other.triggerDef?.type !== 'OTHER_COIN_TAILS') continue;
+          if (isCoinDisabled(st, other)) continue;
+          flipCoinSync(j, node, usedSet, { fromTailsUpChain: true });
+        }
+      }
+    }
+
+    function scoreTileSync(node, usedSet, parentNode = null) {
+      const tAcc = getTileAcc(node);
+      const p = (node.pipA > 0 ? node.pipA : 0) + (node.pipB > 0 ? node.pipB : 0);
+      st.livePips += p;
+      tAcc.basePips += p;
+
+      if (node.pipType === 'gilded' || node.enhancement === 'gold_inlaid') {
+        st.money += 2;
+        tAcc.pipMoney += 2;
+      } else if (node.pipType === 'rainbow') {
+        const connectedRainbow = node.neighbors.some(nbId => st.boardNodes[nbId]?.pipType === 'rainbow');
+        if (connectedRainbow) {
+          st.waveRainbowChain = (st.waveRainbowChain || 0) + 1;
+          const bonus = 300 * st.waveRainbowChain;
+          st.liveMult += bonus;
+          tAcc.pipMult += bonus;
+        } else {
+          st.liveMult += 100;
+          tAcc.pipMult += 100;
+        }
+      } else if (node.pipType === 'vampire' && parentNode) {
+        const vp = (parentNode.pipA > 0 ? parentNode.pipA : 0) + (parentNode.pipB > 0 ? parentNode.pipB : 0);
+        if (vp > 0) {
+          st.livePips += vp;
+          tAcc.pipPips += vp;
+        }
+      }
+
+      if (node.enhancement === 'obsidian') {
+        st.livePips += 40;
+        st.liveMult += 400;
+        tAcc.enhPips += 40;
+        tAcc.enhMult += 400;
+      } else if (node.enhancement === 'crystal') {
+        const before = st.liveMult;
+        st.liveMult = Math.floor((st.liveMult * 150) / 100);
+        if (before > 0) tAcc.enhXMult *= (st.liveMult / before);
+      } else if (node.enhancement === 'charged' && st.coins.length > 0) {
+        const randIdx = Math.floor(mathProxy.random() * st.coins.length);
+        const p0 = st.livePips, m0 = st.liveMult;
+        flipCoinSync(randIdx, node, usedSet);
+        tAcc.enhPips += Math.max(0, st.livePips - p0);
+        if (st.liveMult > m0) {
+          const c = st.coins[randIdx];
+          if (c?.heads?.xMult || c?.tails?.xMult || c?.heads?.xMultPerUnit) tAcc.enhXMult *= (st.liveMult / Math.max(1, m0));
+          else tAcc.enhMult += (st.liveMult - m0);
+        }
+      }
+    }
+
+    function triggerCoinsForTileSync(node, curRing, usedSet) {
+      const pipSum = (node.pipA > 0 ? node.pipA : 0) + (node.pipB > 0 ? node.pipB : 0);
+      for (let i = 0; i < st.coins.length; i++) {
+        const coin = st.coins[i];
+        if (isCoinDisabled(st, coin)) continue;
+        const trig = coin.triggerDef || {};
+        let match = false;
+
+        if (trig.type === 'PIP_MATCH' && Array.isArray(trig.pips)) {
+          match = trig.pips.includes(node.pipA) || trig.pips.includes(node.pipB);
+        } else if (trig.type === 'PIP_PARITY' && Array.isArray(trig.pips)) {
+          match = trig.pips.includes(node.pipA) || trig.pips.includes(node.pipB);
+        } else if (trig.type === 'RING_MIN') {
+          match = curRing >= (trig.minRing || 3);
+        } else if (trig.type === 'RING_RANGE') {
+          match = curRing >= (trig.minRing || 1) && curRing <= (trig.maxRing || 2);
+        } else if (trig.type === 'DOUBLE') {
+          match = !!node.isDouble;
+        } else if (trig.type === 'BENT_TILE') {
+          match = !!node.isBent;
+        } else if (trig.type === 'ENHANCED_TILE') {
+          match = (!!node.enhancement && node.enhancement !== 'none') || (!!node.pipType && node.pipType !== 'none');
+        } else if (trig.type === 'TILE_PIP_SUM_MIN') {
+          match = pipSum >= (trig.minSum || 10);
+        }
+
+        if (match) flipCoinSync(i, node, usedSet);
+      }
+    }
+
+    function triggerCoinsForEventSync(evt, node, curRing, usedSet, evCtx = {}) {
+      for (let i = 0; i < st.coins.length; i++) {
+        const coin = st.coins[i];
+        if (isCoinDisabled(st, coin)) continue;
+        const trig = coin.triggerDef || {};
+        let match = false;
+        let unitCount = 1;
+        let coinForgeTriggers = 0;
+
+        if (evt === 'ARM_END' && trig.type === 'ARM_END') match = true;
+        else if (evt === 'ALL_FIVES' && trig.type === 'ALL_FIVES') match = true;
+        else if (evt === 'LONGEST_ARM_END' && trig.type === 'LONGEST_ARM_END') match = true;
+        else if ((evt === 'LOOP' || evt === 'TURN_3') && trig.type === 'TURN_3_OR_LOOP') match = true;
+        else if ((evt === 'LOOP' || evt === 'TURN_3') && (trig.type === 'SCALING_LOOP_OR_TURN_3' || trig.type === 'SCALING_LOOP' || trig.type === 'SCALING_ALL_FIVES_OR_LOOP')) {
+          if (typeof coin.storedMult !== 'number' || coin.storedMult === 0) {
+            coin.storedMult = trig.baseStoredMult || 200;
+          }
+          if (evt === 'LOOP') {
+            coinForgeTriggers = 1;
+            coin.storedMult += (trig.permanentAddMultPerTrigger || 200);
+          }
+          match = true;
+        } else if (evt === 'WAVE_END') {
+          if (trig.type === 'FULL_HAND_PLAYED') {
+            match = (st.placementsThisTurn || 0) >= (trig.minPlacements || 5);
+          } else if (trig.type === 'ON_WAVE_FIRE_PER_UNUSED_DISCARD') {
+            unitCount = st.discardsLeft || 0;
+            match = unitCount > 0;
+          } else if (trig.type === 'MIN_ARM_ENDS') {
+            match = (evCtx.armEndCount || 0) >= (trig.minArmEnds || 4);
+          } else if (trig.type === 'ON_WAVE_FIRE') {
+            match = true;
+          } else if (trig.type === 'ON_WAVE_FIRE_PER_MODIFIED_COIN') {
+            unitCount = st.coins.filter(c => c.modifier && c.modifier !== 'none').length;
+            match = unitCount > 0;
+          }
+        }
+
+        if (match) {
+          flipCoinSync(i, node, usedSet, { unitCount, forgeGrowthTriggers: coinForgeTriggers });
+        }
+      }
+    }
+
+    while (frontier.length > 0) {
+      if (st.activeBoss?.id === 'bottleneck' && ring > 3) break;
+      maxRing = ring;
+
+      if (st.activeBoss?.id === 'dampener' && ring > 1) {
+        st.liveMult = Math.max(100, st.liveMult - 100);
+      }
+
+      const nextFrontier = [];
+      for (const id of frontier) {
+        const node = st.boardNodes[id];
+        const pNode = parent.get(id) >= 0 ? st.boardNodes[parent.get(id)] : null;
+        node.ring = ring;
+        const tAcc = getTileAcc(node);
+        tAcc.ring = ring;
+
+        scoreTileSync(node, coinsUsedThisTurn, pNode);
+
+        if (node.isDouble && st.activeBoss?.id !== 'monolith') {
+          const dblAdd = st.activeAnomaly?.id === 'heavy_gravity' ? 400 : 200;
+          st.liveMult += dblAdd;
+          tAcc.doubleMult += dblAdd;
+        }
+
+        triggerCoinsForTileSync(node, ring, coinsUsedThisTurn);
+
+        if (node.enhancement === 'obsidian') {
+          armEndNodes.push(node);
+          tAcc.isArmEnd = true;
+          continue;
+        }
+
+        let children = 0;
+        for (const nb of node.neighbors) {
+          if (nb === parent.get(id)) continue;
+          if (visited.has(nb)) {
+            const edgeKey = id < nb ? `${id}:${nb}` : `${nb}:${id}`;
+            if (!seenLoopEdges.has(edgeKey)) {
+              seenLoopEdges.add(edgeKey);
+              st.liveMult = Math.floor((st.liveMult * 200) / 100);
+              tAcc.loopCount++;
+              triggerCoinsForEventSync('LOOP', node, ring, coinsUsedThisTurn);
+            }
+          } else {
+            visited.add(nb);
+            parent.set(nb, id);
+            nextFrontier.push(nb);
+            children++;
+          }
+        }
+
+        if (children === 0 && id !== 0) {
+          armEndNodes.push(node);
+          tAcc.isArmEnd = true;
+          if (node.pipType === 'iron') {
+            const before = st.liveMult;
+            st.liveMult = Math.floor((st.liveMult * 135) / 100);
+            if (before > 0) tAcc.pipXMult *= (st.liveMult / before);
+          }
+          if (node.cells[1].pip === 8) {
+            st.liveMult += 300;
+            tAcc.heavy8Mult += 300;
+          }
+          triggerCoinsForEventSync('ARM_END', node, ring, coinsUsedThisTurn);
+          if (node.enhancement === 'bounce' && parent.get(id) >= 0) {
+            const prev = st.boardNodes[parent.get(id)];
+            const p0 = st.livePips, m0 = st.liveMult;
+            scoreTileSync(prev, coinsUsedThisTurn);
+            tAcc.enhPips += Math.max(0, st.livePips - p0);
+            if (st.liveMult > m0) {
+              if (prev.enhancement === 'crystal') tAcc.enhXMult *= (st.liveMult / Math.max(1, m0));
+              else tAcc.enhMult += (st.liveMult - m0);
+            }
+          }
+        }
+      }
+
+      frontier = nextFrontier;
+      ring++;
+    }
+
+    const base0 = st.boardNodes[0];
+    if (armEndNodes.length > 0) {
+      const longestEnd = armEndNodes.reduce((a, b) => (b.ring > a.ring ? b : a), armEndNodes[0]);
+      triggerCoinsForEventSync('LONGEST_ARM_END', longestEnd, longestEnd.ring, coinsUsedThisTurn);
+    }
+
+    if (maxRing > 0) {
+      st.liveMult += maxRing * 100;
+    }
+
+    const fivesSum = ctx.__sim.getExposedArmEndSum();
+    const allFivesHit = fivesSum > 0 && fivesSum % 5 === 0;
+    if (allFivesHit) {
+      st.liveMult += 500;
+      triggerCoinsForEventSync('ALL_FIVES', base0, maxRing, coinsUsedThisTurn);
+    }
+
+    triggerCoinsForEventSync('WAVE_END', base0, maxRing, coinsUsedThisTurn, { armEndCount: armEndNodes.length });
+
+    if (st.turn === (st.maxTurns || 3)) {
+      triggerCoinsForEventSync('TURN_3', base0, maxRing, coinsUsedThisTurn);
+    }
+
+    const turnScore = Math.floor((st.livePips * st.liveMult) / 100);
+    st.roundScore += turnScore;
+
+    if (telemetry) {
+      telemetry.recordWave({
+        sector: st.sector,
+        turn: st.turn,
+        turnScore,
+        livePips: st.livePips,
+        liveMult: st.liveMult,
+        targetScore: st.targetScore,
+        maxRing,
+        loopsTriggered: seenLoopEdges.size,
+        allFivesHit,
+        armEndCount: armEndNodes.length,
+        ownedCoins: st.coins,
+        coinWave,
+        tileWave
+      });
+    }
+
+    let outcome = 'next_turn';
+    let shatters = { crystal: 0, cracked: [] };
+
+    const handleShatters = () => {
+      for (const node of st.boardNodes) {
+        if (node.enhancement === 'crystal' && mathProxy.random() < 0.25) {
+          st.masterBag = st.masterBag.filter(t => t.uid !== node.uid);
+          shatters.crystal++;
+        }
+      }
+      st.coins = st.coins.filter(c => {
+        if (c.modifier === 'cracked' && mathProxy.random() < 0.25) {
+          shatters.cracked.push(c.id);
+          return false;
+        }
+        return true;
+      });
+      if (telemetry && (shatters.crystal > 0 || shatters.cracked.length > 0)) {
+        telemetry.recordShatters(shatters);
+      }
+    };
+
+    if (st.roundScore >= st.targetScore) {
+      handleShatters();
+      ctx.__sim.resolveNodeVictory();
+      outcome = 'victory';
+    } else if (st.turn >= (st.maxTurns || 3)) {
+      handleShatters();
+      outcome = 'defeat';
+    } else {
+      st.turn++;
+      if (st.activeBoss?.id === 'tarnish') {
+        st.tarnishedCoinId = ctx.__sim.pickTarnishedCoinId(st.tarnishedCoinId);
+      }
+      st.placementsLeft = st.maxPlacements;
+      st.placementsThisTurn = 0;
+      ctx.__sim.drawToHand(ctx.__sim.getEffectiveHandSize());
+      outcome = 'next_turn';
+    }
+
+    return {
+      turnScore,
+      livePips: st.livePips,
+      liveMult: st.liveMult,
+      maxRing,
+      loopsTriggered: seenLoopEdges.size,
+      allFivesHit,
+      armEndCount: armEndNodes.length,
+      outcome,
+      shatters
+    };
+  }
+
+  // Execute a legal placement on a specific tile + socketIdx + oriIdx
+  function commitPlacement(tileUid, socketIdx, oriIdx) {
+    const st = ctx.__sim.state;
+    st.selectedHandUid = tileUid;
+    ctx.__sim.rotateOffset = oriIdx;
+    ctx.__sim.placeTileOnSocket(socketIdx);
+  }
+
+  // Execute a discard of up to 3 tile UIDs (exact mirror of js/main.js btn-confirm-discard)
+  function commitDiscard(uids) {
+    const st = ctx.__sim.state;
+    if (!uids || uids.length === 0 || st.discardsLeft <= 0) return 0;
+    let removed = 0;
+    for (const uid of uids.slice(0, 3)) {
+      const idx = st.hand.findIndex(t => t.uid === uid);
+      if (idx >= 0) {
+        st.discardPile.push(st.hand.splice(idx, 1)[0]);
+        removed++;
+      }
+    }
+    if (removed > 0) {
+      st.discardsLeft--;
+      ctx.__sim.drawToHand(Math.min(ctx.__sim.getEffectiveHandSize(), st.hand.length + removed));
+    }
+    return removed;
+  }
+
+  return {
+    ready: readyPromise,
+    ctx,
+    sim: ctx.__sim,
+    gameDataRaw,
+    setSeed,
+    random: () => mathProxy.random(),
+    isCoinDisabled: (coin) => isCoinDisabled(ctx.__sim.state, coin),
+    withTempPlacement,
+    evaluateExpectedWave,
+    executeWaveSync,
+    commitPlacement,
+    commitDiscard
+  };
+}
+
+function verifyScoringParity(trials = 40) {
+  return runParityCheck(createHeadlessEngine, trials);
+}
+
+module.exports = { createHeadlessEngine, verifyScoringParity };
