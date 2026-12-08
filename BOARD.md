@@ -21,7 +21,8 @@
   - `docs/GDD.md` — Master Game Design Document (v1.1, Model A locked)
   - `BOARD.md` — Shared Gemini ↔ Antigravity handoff board
   - `Tools/sync-gemini-mirror.ps1` — Refreshes orphan `gemini-mirror` branch + `MIRROR_INDEX.md`
-  - `Tools/sim/` — Headless Node.js balance simulator (`engine.js`, `wave-eval.js`, `ai-board.js`, `ai-macro.js`, `stats.js`, `run-sim.js`, all ≤ 33 KB) with synergy-aware AI, 100% `js/scoring.js` parity check, and controlled Coin Spotlight Sweep CSV/JSON/TXT reporting
+  - `Tools/sim/` — Headless Node.js balance simulator (`engine.js`, `wave-eval.js`, `ai-board.js`, `ai-macro.js`, `stats.js`, `run-sim.js`, all ≤ 36 KB) with synergy-aware AI, 100% `js/scoring.js` parity check, Rainbow strategy mode, and controlled Coin Spotlight Sweep CSV/JSON/TXT reporting
+  - `docs/BALANCE_REPORT_2026-12-08.md` — Full simulator guide, 1,600+ run balance report, Unicorn's Magic Penny A/B results, and next-pass balance tuning checklist
 
 ## Status
 | Area | Owner | Status | Notes |
@@ -35,12 +36,30 @@
 | Mobile Touch Controls, Dynamic Phone UI & Fullscreen Mode | Antigravity | `[DONE]` | [Antigravity \| 2026-12-06] Isolated single-codebase mobile layer (`js/mobile.js` + `css/mobile.css`): 1-finger pan, 2-finger pinch-zoom, tap-to-preview socket with floating Bend/Place/Cancel bar, tap-to-inspect coins with shop Left/Right reorder & Sell, responsive portrait & landscape phone layouts (desktop untouched), safe-area/`100dvh` support, mobile Web Audio unlock, and Fullscreen Mode option in Settings |
 | Modular Non-Euclidean Sector Node Maps (Linear Scaling) | Antigravity | `[DONE]` | [Antigravity \| 2026-12-07] Redesigned Sector Web into 5 modular files (`map-pieces.js`, `map-macros.js`, `map-generator.js`, `map-renderer.js`, `map.js`, all ≤ 36 KB) powered by `MapPieceRegistry` (20 plug-in pieces + 6 escalating Macro-Topologies), strict linear node scaling (`16 × Sector`: S1=16, S2=32, S3=48, S4=64…), Spatial Fold wormhole rifts with quick-jump camera pan, detached Floating Void Islands, Escher overpass bridges, hyperbolic parallax backdrop, interactive corner Radar Minimap, camera nav controls, and `?mapPreview=<sector>&reveal=1` preview hook; verified 0 invariant failures across 300+ maps & 0 browser console errors |
 | Silo Non-Euclidean Maps & Subway × PoE Node Map Redesign | Antigravity | `[DONE]` | [Antigravity \| 2026-12-07] Archived all non-Euclidean pieces, macros, Spatial Folds, Void Islands, overpass bridges & hyperbolic renderer cleanly into dormant `silo/non-euclidean-maps/` (unloaded by live game) and rebuilt the Sector Map engine as a borderless, thicker-stroke "PoE Skill Tree × Subway Map": 15 modular planar pieces with generous runway spacing (`minGap ≥ 98px`, `maxSpan ≤ 234px`), tight 45°/90° corner fillets + minimum-displacement bend guard (zero micro S-curves), 4 asymmetric non-spoke Macro-Topologies (`crosstown_corridor`, `downtown_trunk`, `twin_concourse`, `regional_network`), colored tracks & zone tints reserved strictly for Multi-Loop Districts, crisp white inter-district connectors & offshoots, dedicated Red Boss Line, and 1 cleanly centered Loop Vault per pocket; verified 0 crossings, 0 exact-count misses, 0 micro-bends, and 0 boss-red violations across 250 maps (S1–S5) & 0 browser console errors |
-| Headless Balance Simulator & Synergy AI | Antigravity | `[DONE]` | [Antigravity \| 2026-12-08] Built fast headless Node.js playtest simulator in `Tools/sim/` (6 modular files, all ≤ 33 KB) loading live `game_data.json` + game logic with 40/40 bit-for-bit scoring parity against `js/scoring.js`, synergy-aware board/shop/map AI (95.1% bend rate with Cornerstone Cent vs 20.5% without; 57.9% All-Fives with Nickel of Fives vs 31.9% without), per-coin/tile/enhancement/pip-type/modifier telemetry, and controlled starter-coin spotlight sweep (`--sweep-coins`). Ran 750-run benchmark (250 smart + 500 sweep) flagging major rarity outliers (`Tails-Up Mark`, `Alchemist's Seal`, `Cornerstone Cent`, `Midway Groat`) and `computeNodeTarget` cross-sector scaling wall |
+| Headless Balance Simulator & Synergy AI | Antigravity | `[DONE]` | [Antigravity \| 2026-12-08] Built fast headless Node.js playtest simulator in `Tools/sim/` (6 modular files, all ≤ 36 KB) loading live `game_data.json` + game logic with 40/40 bit-for-bit scoring parity against `js/scoring.js`, synergy-aware board/shop/map AI (95.1% bend rate with Cornerstone Cent vs 20.5% without; 57.9% All-Fives with Nickel of Fives vs 31.9% without), per-coin/tile/enhancement/pip-type/modifier telemetry, controlled starter-coin spotlight sweep (`--sweep-coins`), and `--strategy rainbow` mode. Reworked and shipped `Unicorn's Magic Penny` (`1` pip or Rainbow trigger, Heads `x1.1`, Tails paint/spread Rainbow; commit `95bfba9`). Full findings & handoff documented in `docs/BALANCE_REPORT_2026-12-08.md` |
+| Coin & Sector Scaling Balance Pass | Unassigned | `[OPEN]` | Next balance tuning pass based on `docs/BALANCE_REPORT_2026-12-08.md` (`Tails-Up Mark`, `Alchemist's Seal`, `Cornerstone Cent`, `Midway Groat`, `Ledger Token`, `Sprawler's Compass`, `Bounce`, `computeNodeTarget` cross-sector scaling) |
 | Starter Decks | Unassigned | `[OPEN]` | Next gameplay milestone |
 
 ---
 
 ## Active Handoffs
+
+### [OPEN] Balance Tuning Pass (Coins, Enhancements & Sector Target Scaling)
+- **Signed:** [Antigravity | 2026-12-08]
+- **From:** Antigravity (Headless Simulator Session)
+- **To:** Next Antigravity Session / Gemini Web
+- **Date:** 2026-12-08
+- **Context:** We built a deterministic headless Node.js simulator (`Tools/sim/`) with synergy-aware AI (verified 40/40 bit-for-bit against `js/scoring.js`), ran 1,600+ simulated runs, and shipped the `Unicorn's Magic Penny` rework (`95bfba9`). The data confirmed clear rarity outliers and a Sector 3–4 target scaling wall.
+- **Referenced Files:**
+  - `docs/BALANCE_REPORT_2026-12-08.md` — Full simulator guide, data tables, A/B test results, and prioritized tuning checklist
+  - `Tools/sim/README.md` — CLI quickstart (`node Tools/sim/run-sim.js --verify-parity --runs 200 --sweep-coins 15 --seed 101`)
+  - `game_data.json` — Coin/enhancement/pip-type numbers
+  - `js/map.js` — `computeNodeTarget()` cross-sector scaling formula
+- **Acceptance Criteria:**
+  1. Review proposed tuning changes with Laughless (`Tails-Up Mark`, `Alchemist's Seal`, `Cornerstone Cent`, `Midway Groat`, `Ledger Token`, `Sprawler's Compass`, `Echo Sovereign`, `Bounce`, and `computeNodeTarget()`).
+  2. Apply approved edits to `game_data.json` (and `js/scoring.js` / `Tools/sim/` if adding any new mechanics).
+  3. Re-run `node Tools/sim/run-sim.js --verify-parity --runs 250 --sweep-coins 20 --seed 101` to verify improved rarity-tier separation and target win rate.
+  4. Commit, push to `main`, and run `.\Tools\sync-gemini-mirror.ps1`.
 
 ### [DONE] Wire 24-Coin Expansion, Tails Modifiers, No-Duplicate Shop & `game_data.json` Loader
 - **Signed:** [Gemini | 2026-12-05]
