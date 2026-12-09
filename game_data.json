@@ -983,7 +983,9 @@
       "name": "Rubber",
       "cost": 5,
       "reflectsAtArmEnd": true,
-      "description": "At an Arm End, reflects the wave back 1 Step to re-score the parent tile and retrigger its Coins."
+      "reflectDistance": 2,
+      "skipsNextInChain": true,
+      "description": "Arm End: bounces wave back 2 tiles (re-scoring & retriggering Coins). Mid-chain: bounces over and skips the next tile (even Obsidian!)."
     },
     {
       "id": "charged",

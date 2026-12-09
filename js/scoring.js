@@ -91,37 +91,75 @@ async function fireWave() {
       }
 
       let children = 0;
+      const triggerLoopEdge = async (fromNode, toId) => {
+        const fromId = fromNode.id;
+        const edgeKey = fromId < toId ? `${fromId}:${toId}` : `${toId}:${fromId}`;
+        if (!seenLoopEdges.has(edgeKey)) {
+          seenLoopEdges.add(edgeKey);
+          const loopNum = seenLoopEdges.size;
+          state.liveMult = Math.floor((state.liveMult * 200) / 100);
+          animState.loopFlash = 42;
+          animState.comboCount += 3;
+          AudioFX.loop();
+          const lcx = (fromNode.cells[0].x + fromNode.cells[1].x) / 2;
+          const lcy = (fromNode.cells[0].y + fromNode.cells[1].y) / 2;
+          spawnEffectStamp('loop_riot', lcx, lcy, { color: '#ff2ea6', life: 44 });
+          spawnBeamToElement(fromNode, '#eq-mult', '#ff2ea6', 'lightning');
+          spawnTargetRipple(lcx, lcy, '#ff2ea6', 310, 4);
+          spawnVectorBurst(lcx, lcy, '#ff2ea6', 32, true);
+          const loopGain = Math.max(120, Math.floor((state.livePips * state.liveMult) / 200));
+          spawnCollageShape('bullseye', fromNode, { score: loopGain });
+          spawnCollageShape('nested_star', fromNode, { score: loopGain * 0.9 });
+          triggerShake(18);
+          spawnPopup(fromNode, loopNum > 1 ? `LOOP #${loopNum} ×2!` : 'LOOP ×2!', '#ff2ea6');
+          showBanner(
+            loopNum > 1 ? `★ CLOSED LOOP #${loopNum} ×2 MULTI! ★` : '★ CLOSED LOOP ×2 MULTI! ★',
+            'linear-gradient(90deg, #ff2ea6 0%, #c6ff00 100%)',
+            '#080b12'
+          );
+          addLog(loopNum > 1 ? `Closed Loop #${loopNum} triggered! ×2 Multi` : 'Closed Loop triggered! ×2 Multi');
+          updateScoreUI();
+          await triggerCoinsForEvent('LOOP', fromNode, ring, coinsUsedThisTurn);
+        }
+      };
+
       for (const nb of node.neighbors) {
         if (nb === parent.get(id)) continue;
         if (visited.has(nb)) {
-          const edgeKey = id < nb ? `${id}:${nb}` : `${nb}:${id}`;
-          if (!seenLoopEdges.has(edgeKey)) {
-            seenLoopEdges.add(edgeKey);
-            const loopNum = seenLoopEdges.size;
-            state.liveMult = Math.floor((state.liveMult * 200) / 100);
-            animState.loopFlash = 42;
-            animState.comboCount += 3;
-            AudioFX.loop();
-            const lcx = (node.cells[0].x + node.cells[1].x) / 2;
-            const lcy = (node.cells[0].y + node.cells[1].y) / 2;
-            spawnEffectStamp('loop_riot', lcx, lcy, { color: '#ff2ea6', life: 44 });
-            spawnBeamToElement(node, '#eq-mult', '#ff2ea6', 'lightning');
-            spawnTargetRipple(lcx, lcy, '#ff2ea6', 310, 4);
-            spawnVectorBurst(lcx, lcy, '#ff2ea6', 32, true);
-            const loopGain = Math.max(120, Math.floor((state.livePips * state.liveMult) / 200));
-            spawnCollageShape('bullseye', node, { score: loopGain });
-            spawnCollageShape('nested_star', node, { score: loopGain * 0.9 });
-            triggerShake(18);
-            spawnPopup(node, loopNum > 1 ? `LOOP #${loopNum} ×2!` : 'LOOP ×2!', '#ff2ea6');
-            showBanner(
-              loopNum > 1 ? `★ CLOSED LOOP #${loopNum} ×2 MULTI! ★` : '★ CLOSED LOOP ×2 MULTI! ★',
-              'linear-gradient(90deg, #ff2ea6 0%, #c6ff00 100%)',
-              '#080b12'
-            );
-            addLog(loopNum > 1 ? `Closed Loop #${loopNum} triggered! ×2 Multi` : 'Closed Loop triggered! ×2 Multi');
-            updateScoreUI();
-            await triggerCoinsForEvent('LOOP', node, ring, coinsUsedThisTurn);
+          await triggerLoopEdge(node, nb);
+        } else if (node.enhancement === 'rubber') {
+          // Mid-chain Rubber tile: bounces OVER the next tile (skipping it, even if Obsidian!)
+          visited.add(nb);
+          parent.set(nb, id);
+          children++;
+          const skipped = state.boardNodes[nb];
+          skipped.ring = ring + 1;
+          const scx = (node.cells[0].x + node.cells[1].x) / 2;
+          const scy = (node.cells[0].y + node.cells[1].y) / 2;
+          let hoppedAny = false;
+          for (const grandNb of skipped.neighbors) {
+            if (grandNb === id) continue;
+            if (visited.has(grandNb)) {
+              await triggerLoopEdge(skipped, grandNb);
+              hoppedAny = true;
+            } else {
+              visited.add(grandNb);
+              parent.set(grandNb, nb);
+              nextFrontier.push(grandNb);
+              const gNode = state.boardNodes[grandNb];
+              const gcx = (gNode.cells[0].x + gNode.cells[1].x) / 2;
+              const gcy = (gNode.cells[0].y + gNode.cells[1].y) / 2;
+              spawnEffectStamp('bounce_arc', scx, scy, { tx: gcx, ty: gcy, color: '#ff4d8d', life: 34 });
+              hoppedAny = true;
+            }
           }
+          if (!hoppedAny) {
+            const kcx = (skipped.cells[0].x + skipped.cells[1].x) / 2;
+            const kcy = (skipped.cells[0].y + skipped.cells[1].y) / 2;
+            spawnEffectStamp('bounce_arc', scx, scy, { tx: kcx, ty: kcy, color: '#ff4d8d', life: 28 });
+          }
+          spawnPopup(skipped, skipped.enhancement === 'obsidian' ? 'VAULTED!' : 'SKIPPED!', '#ff85b3');
+          addLog(`Rubber tile bounced over ${skipped.pipA}-${skipped.pipB}${skipped.enhancement === 'obsidian' ? ' (Obsidian bypassed!)' : ''}`);
         } else {
           visited.add(nb);
           parent.set(nb, id);
@@ -156,16 +194,26 @@ async function fireWave() {
         }
         await triggerCoinsForEvent('ARM_END', node, ring, coinsUsedThisTurn);
         if (node.enhancement === 'rubber' && parent.get(id) >= 0) {
-          const prev = state.boardNodes[parent.get(id)];
-          const prevParent = parent.get(prev.id) >= 0 ? state.boardNodes[parent.get(prev.id)] : null;
-          const scx = (node.cells[0].x + node.cells[1].x) / 2;
-          const scy = (node.cells[0].y + node.cells[1].y) / 2;
-          const pcx = (prev.cells[0].x + prev.cells[1].x) / 2;
-          const pcy = (prev.cells[0].y + prev.cells[1].y) / 2;
-          spawnEffectStamp('bounce_arc', scx, scy, { tx: pcx, ty: pcy, color: '#ff4d8d', life: 30 });
-          await scoreTile(prev, coinsUsedThisTurn, prevParent);
-          spawnPopup(prev, 'BOUNCE!', '#ff4d8d');
-          await triggerCoinsForTile(prev, prev.ring, coinsUsedThisTurn, { parentNode: prevParent });
+          // Arm-End Rubber tile: reflects the wave back up to 2 tiles!
+          let currNode = node;
+          for (let step = 1; step <= 2; step++) {
+            const prevId = parent.get(currNode.id);
+            if (prevId === undefined || prevId < 0) break;
+            const prev = state.boardNodes[prevId];
+            const prevParent = parent.get(prev.id) >= 0 ? state.boardNodes[parent.get(prev.id)] : null;
+            const scx = (currNode.cells[0].x + currNode.cells[1].x) / 2;
+            const scy = (currNode.cells[0].y + currNode.cells[1].y) / 2;
+            const pcx = (prev.cells[0].x + prev.cells[1].x) / 2;
+            const pcy = (prev.cells[0].y + prev.cells[1].y) / 2;
+            spawnEffectStamp('bounce_arc', scx, scy, { tx: pcx, ty: pcy, color: '#ff4d8d', life: 30 });
+            await scoreTile(prev, coinsUsedThisTurn, prevParent);
+            spawnPopup(prev, step === 2 ? 'BOUNCE ×2!' : 'BOUNCE!', '#ff4d8d');
+            await triggerCoinsForTile(prev, prev.ring, coinsUsedThisTurn, { parentNode: prevParent });
+            currNode = prev;
+            if (step === 1 && parent.get(currNode.id) >= 0) {
+              await new Promise(r => setTimeout(r, 150 / state.speed));
+            }
+          }
         }
       }
     }
