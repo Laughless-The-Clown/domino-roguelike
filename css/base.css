@@ -948,28 +948,25 @@
     margin-bottom: 16px;
   }
   .title-logo {
-    margin: 0; line-height: 0.94;
+    margin: 0 0 24px; line-height: 0.94;
     display: flex; flex-direction: column; align-items: center; gap: 4px;
     transform: skewX(-8deg);
   }
   .title-word-top {
-    font-size: clamp(46px, 8vw, 68px); font-weight: 900; letter-spacing: 0.03em;
+    font-size: clamp(28px, 6vw, 48px); font-weight: 900; letter-spacing: 0.04em;
+    white-space: nowrap;
     color: #ffffff;
     text-shadow: 5px 5px 0 #000000, -2px -2px 0 #00e5ff;
   }
   .title-word-bot {
-    font-size: clamp(36px, 6.4vw, 52px); font-weight: 900; letter-spacing: 0.06em;
+    font-size: clamp(48px, 9.2vw, 74px); font-weight: 900; letter-spacing: 0.06em;
+    white-space: nowrap;
     color: #c6ff00;
     text-shadow: 5px 5px 0 #000000;
   }
-  .title-tagline {
-    margin: 16px 0 22px; font-size: 14.5px; font-weight: 900; color: #ffffff;
-    text-shadow: 1px 1px 0 #000000;
-    letter-spacing: 0.02em;
-  }
   .title-save-info {
     display: inline-block;
-    margin: -10px auto 16px;
+    margin: -8px auto 16px;
     padding: 6px 14px;
     border-radius: 999px;
     background: rgba(8, 16, 42, 0.78);
