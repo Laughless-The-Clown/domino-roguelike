@@ -399,8 +399,19 @@
       var(--ht-ring-burst) 100% 0% / 150px 150px no-repeat,
       linear-gradient(135deg, #1b5e20 0%, #0d7a5f 60%, #006064 100%);
   }
+  .stamp-card-strip.has-queued {
+    box-shadow: 6px 7px 0 #000000, 11px 12px 0 #00f5d4, 15px 16px 0 #000000;
+  }
   .stamp-strip-top {
     display: flex; justify-content: space-between; align-items: center; gap: 8px;
+  }
+  .stamp-top-pills {
+    display: inline-flex; align-items: center; gap: 6px;
+  }
+  .stamp-queue-pill {
+    font-size: 9.5px; font-weight: 900; padding: 2px 7px; border-radius: 999px;
+    background: #00f5d4; color: #080b12; box-shadow: 2px 2px 0 #000;
+    transform: skewX(-8deg); white-space: nowrap;
   }
   .stamp-kicker {
     font-size: 9.5px; font-weight: 900; letter-spacing: 0.1em; color: #ffe24a;

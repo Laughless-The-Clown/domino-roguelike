@@ -129,6 +129,7 @@ const RunSave = (() => {
     try {
       state = payload.state;
       state.runEnded = false;
+      if (!Array.isArray(state.stampCardQueue)) state.stampCardQueue = [];
 
       // Re-link state.activeNode to the actual node object in state.map.nodes
       if (payload.activeNodeId != null && state.map && Array.isArray(state.map.nodes)) {

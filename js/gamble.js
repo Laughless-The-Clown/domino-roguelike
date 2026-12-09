@@ -59,15 +59,24 @@ function renderStampDotsHTML(card, punchIdx = -1) {
 }
 
 function renderShopStampGamblePanel() {
+  if (typeof promoteQueuedStampCard === 'function') promoteQueuedStampCard();
   const card = state.stampCard;
   const g = state.shop?.gamble;
+  const queued = Array.isArray(state.stampCardQueue) ? state.stampCardQueue : [];
+  const queueBadgeHtml = queued.length > 0
+    ? `<span class="stamp-queue-pill" title="Waiting behind: ${queued.map(q => q.reward?.name).filter(Boolean).join(', ')}">+${queued.length} WAITING</span>`
+    : '';
+  const cardLabel = card?.source === 'vault' ? '★ BONUS STAMP CARD' : `★ S${state.sector} STAMP CARD`;
 
   const stampHeaderHtml = card && card.reward
     ? `
-      <div class="stamp-card-strip ${card.completed ? 'is-complete' : ''}" title="${card.reward.name}: ${card.reward.desc}">
+      <div class="stamp-card-strip ${card.completed ? 'is-complete' : ''} ${queued.length > 0 ? 'has-queued' : ''}" title="${card.reward.name}: ${card.reward.desc}">
         <div class="stamp-strip-top">
-          <span class="stamp-kicker">★ S${state.sector} STAMP CARD</span>
-          <span class="stamp-count-pill">${card.completed ? 'CLAIMED ✓' : `${card.stamps}/${card.needed}`}</span>
+          <span class="stamp-kicker">${cardLabel}</span>
+          <span class="stamp-top-pills">
+            ${queueBadgeHtml}
+            <span class="stamp-count-pill">${card.completed ? 'CLAIMED ✓' : `${card.stamps}/${card.needed}`}</span>
+          </span>
         </div>
         <div class="stamp-prize-row">
           <strong class="stamp-prize-name">${card.reward.name}</strong>
@@ -932,12 +941,12 @@ function renderGambleModalView(modal, view) {
         ${card && card.reward ? `
           <div class="sd-stamp-footer ${stampRes?.completedNow ? 'is-completed-now' : ''}">
             <div class="stamp-strip-top">
-              <span class="stamp-kicker">★ SECTOR ${state.sector} STAMP CARD · ${card.reward.name.toUpperCase()} (${card.reward.desc})</span>
+              <span class="stamp-kicker">${card.source === 'vault' ? '★ BONUS STAMP CARD' : `★ SECTOR ${state.sector} STAMP CARD`} · ${card.reward.name.toUpperCase()} (${card.reward.desc})</span>
               <span class="stamp-count-pill">${card.completed ? 'COMPLETE ✓' : `${card.stamps}/${card.needed}`}</span>
             </div>
             <div class="stamp-holes-row big">${renderStampDotsHTML(card, punchIdx)}</div>
             ${stampRes?.completedNow
-              ? `<div class="stamp-unlock-banner">★ FULL CARD UNLOCKED: ${card.reward.name.toUpperCase()} — ${card.reward.desc} ★</div>`
+              ? `<div class="stamp-unlock-banner">★ FULL CARD UNLOCKED: ${card.reward.name.toUpperCase()} — ${card.reward.desc} ★${(state.stampCardQueue && state.stampCardQueue.length > 0) ? ` · NEXT CARD READY: ${state.stampCardQueue[0].reward.name.toUpperCase()}!` : ''}</div>`
               : resolved
               ? `<div class="stamp-progress-note">${stampRes?.awarded > 0 ? `+1 Stamp punched! (${card.needed - card.stamps} more to unlock ${card.reward.name})` : 'Sector Stamp Card already claimed!'}</div>`
               : `<div class="stamp-progress-note">Flipping awards +1 ★ Stamp (Backing out forfeits $${g.cost} with no stamp).</div>`

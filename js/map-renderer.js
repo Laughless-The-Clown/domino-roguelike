@@ -331,11 +331,16 @@ function drawLoopTreasures(g, map, vis, t) {
     const p = mapWorldToScreen(lp.cx, lp.cy);
     const doneCount = lp.nodeIds.filter(id => map.nodes[id].conquered).length;
     const frac = doneCount / Math.max(1, lp.nodeIds.length);
-    const pulse = 1 + Math.sin(t * 3.5) * 0.05;
-    const r = Math.max(11, 19 * z);
+    const rarity = lp.treasure?.rarity || 'common';
+    const pulse = 1 + Math.sin(t * (rarity === 'rare' ? 4.4 : 3.5)) * (rarity === 'rare' ? 0.08 : 0.05);
+    const r = Math.max(11, (rarity === 'rare' ? 21 : 19) * z);
     const isColoredDist = lp.lineId && lp.lineId !== 'white' && lp.lineId !== 'red';
     const rimCol = lp.claimed
       ? '#c6ff00'
+      : rarity === 'rare'
+      ? '#ff5cf4'
+      : rarity === 'uncommon'
+      ? '#00f5d4'
       : isColoredDist
       ? MapPieceRegistry.getLine(lp.lineId).color
       : 'rgba(255, 226, 74, 0.85)';
@@ -344,13 +349,27 @@ function drawLoopTreasures(g, map, vis, t) {
     g.translate(p.x, p.y);
     g.scale(pulse, pulse);
 
+    if (!lp.claimed && (rarity === 'uncommon' || rarity === 'rare')) {
+      g.beginPath();
+      g.arc(0, 0, r + Math.max(3, 4.5 * z), 0, Math.PI * 2);
+      g.strokeStyle = rarity === 'rare' ? 'rgba(255, 92, 244, 0.55)' : 'rgba(0, 245, 212, 0.45)';
+      g.lineWidth = Math.max(1.8, 2.4 * z);
+      g.stroke();
+    }
+
     g.beginPath();
     g.arc(0, 0, r, 0, Math.PI * 2);
-    g.fillStyle = lp.claimed ? 'rgba(18, 28, 48, 0.80)' : 'rgba(10, 15, 34, 0.66)';
+    g.fillStyle = lp.claimed
+      ? 'rgba(18, 28, 48, 0.80)'
+      : rarity === 'rare'
+      ? 'rgba(38, 10, 48, 0.82)'
+      : rarity === 'uncommon'
+      ? 'rgba(8, 30, 46, 0.78)'
+      : 'rgba(10, 15, 34, 0.66)';
     g.fill();
 
     g.strokeStyle = rimCol;
-    g.lineWidth = Math.max(2.0, 2.8 * z);
+    g.lineWidth = Math.max(2.0, (rarity === 'rare' ? 3.2 : 2.8) * z);
     g.setLineDash(lp.claimed ? [] : [4.5 * z, 3.5 * z]);
     g.stroke();
     g.setLineDash([]);
@@ -363,7 +382,7 @@ function drawLoopTreasures(g, map, vis, t) {
       g.stroke();
     }
 
-    g.fillStyle = lp.claimed ? '#c6ff00' : '#ffd400';
+    g.fillStyle = lp.claimed ? '#c6ff00' : rarity === 'rare' ? '#ff9ef8' : rarity === 'uncommon' ? '#66fff0' : '#ffd400';
     g.font = `900 ${Math.max(9.5, Math.round(13.5 * z))}px sans-serif`;
     g.textAlign = 'center'; g.textBaseline = 'middle';
     g.fillText(lp.claimed ? '✓' : lp.treasure.icon, 0, z >= 0.52 ? -2.2 * z : 0);

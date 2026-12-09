@@ -123,10 +123,24 @@ function generateSectorMap(sector = 1, opts = {}) {
   const pickAnomaly = () => ({ ...ANOMALY_DEFS[Math.floor(Math.random() * ANOMALY_DEFS.length)] });
   const pickFrom = (arr) => arr[Math.floor(Math.random() * arr.length)];
 
-  const treasureKeys = Object.keys(TREASURE_DEFS);
-  const treasureBag = shuffle([...treasureKeys, 'stamp_vault', 'sanctuary', 'vault_coin', 'forge']);
+  const allTreasures = Object.values(TREASURE_DEFS);
+  const commonKeys = allTreasures.filter(t => (t.rarity || 'common') === 'common').map(t => t.id);
+  const uncommonKeys = allTreasures.filter(t => t.rarity === 'uncommon').map(t => t.id);
+  const rareKeys = allTreasures.filter(t => t.rarity === 'rare').map(t => t.id);
+  const commonBag = shuffle([...commonKeys, ...commonKeys]);
   let treasureCursor = 0;
-  const nextTreasure = () => TREASURE_DEFS[treasureBag[treasureCursor++ % treasureBag.length]];
+  let rareSpawned = 0;
+  const nextTreasure = () => {
+    const roll = Math.random();
+    if (rareKeys.length > 0 && rareSpawned < 1 && roll < 0.11) {
+      rareSpawned++;
+      return TREASURE_DEFS[pickFrom(rareKeys)];
+    }
+    if (uncommonKeys.length > 0 && roll < 0.34) {
+      return TREASURE_DEFS[pickFrom(uncommonKeys)];
+    }
+    return TREASURE_DEFS[commonBag[treasureCursor++ % commonBag.length]];
+  };
 
   const maxCurses = Math.max(2, Math.round(targetNodes * 0.14));
   let cursesSpawned = 0;
@@ -331,7 +345,8 @@ function generateSectorMap(sector = 1, opts = {}) {
         edgeLinesSnap: edgeDefs.map(e => [...e.lines]),
         loopsLen: loops.length,
         cursesSpawned,
-        treasureCursor
+        treasureCursor,
+        rareSpawned
       };
     },
     restore(snap) {
@@ -344,6 +359,7 @@ function generateSectorMap(sector = 1, opts = {}) {
       loops.length = snap.loopsLen;
       cursesSpawned = snap.cursesSpawned;
       treasureCursor = snap.treasureCursor;
+      rareSpawned = snap.rareSpawned;
     }
   };
 

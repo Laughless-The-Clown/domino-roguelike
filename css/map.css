@@ -166,6 +166,8 @@ canvas#map-canvas:active { cursor: grabbing; }
 .nb-type-pill.curse    { background: #ff1e56; color: #fff; }
 .nb-type-pill.anomaly  { background: #ff5ab8; color: #fff; }
 .nb-type-pill.boss     { background: #ffe24a; color: #080b12; }
+.nb-type-pill.treasure-uncommon { background: #00f5d4; color: #080b12; }
+.nb-type-pill.treasure-rare     { background: linear-gradient(90deg, #ff3ca6, #ffe24a); color: #080b12; }
 
 .nb-name { font-size: 18.5px; font-weight: 900; color: #fff; text-shadow: 2px 2px 0 #000000; }
 .nb-stats { display: flex; gap: 8px; }

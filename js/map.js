@@ -180,8 +180,11 @@ function applyTreasureReward(treasure) {
     if (res.awarded > 0) {
       state.money += 6;
       if (res.completedNow && res.reward) {
+        const nextCard = promoteQueuedStampCard();
         return {
-          text: `+1 Free Stamp (${res.newStamps}/${res.needed}) & +$6!`,
+          text: nextCard
+            ? `+1 Free Stamp (${res.newStamps}/${res.needed}) & +$6! Queued card now active: ${nextCard.reward.name}.`
+            : `+1 Free Stamp (${res.newStamps}/${res.needed}) & +$6!`,
           stampCompletedReward: res.reward
         };
       }
@@ -189,6 +192,29 @@ function applyTreasureReward(treasure) {
     }
     state.money += 12;
     return 'Stamp Card Full Bonus: +$12!';
+  }
+  if (treasure.id === 'extra_stamp_card') {
+    const res = addBonusStampCard();
+    if (!res.ok) {
+      state.money += 14;
+      return 'All Stamp Card Prizes Owned/Queued: +$14!';
+    }
+    if (res.mode === 'replaced') {
+      return `New Stamp Card active: ${res.card.reward.name} (${res.card.reward.desc})!`;
+    }
+    return `Bonus Stamp Card queued behind active card: ${res.card.reward.name} (${res.queueLength} waiting · persists across sectors)!`;
+  }
+  if (treasure.id === 'anchor_boost') {
+    const bp = state.baseTilePip ?? 3;
+    if (bp < 7) {
+      const next = Math.min(7, bp + 1);
+      state.baseTilePip = next;
+      return next === 7
+        ? `Starting Tile upgraded: ${bp}-${bp} → 7-7! Lucky 7-7 Anchor active (bridges to 6, 7, or ★)!`
+        : `Starting Tile upgraded: ${bp}-${bp} → ${next}-${next}! All future nodes open on a ${next}-${next} Double.`;
+    }
+    state.money += 18;
+    return 'Starting Tile already maxed at 7-7! Rare Vault Bonus: +$18!';
   }
   if (treasure.id === 'vault_coin') {
     if (state.coins.length < state.maxCoinSlots) {
@@ -518,9 +544,15 @@ function updateMapHUD() {
     const curseHtml = state.curses.map(c =>
       `<span class="map-chip curse" title="${c.desc}">☠ ${c.short}</span>`
     ).join('');
+    promoteQueuedStampCard();
     const sc = state.stampCard;
+    const queuedCards = Array.isArray(state.stampCardQueue) ? state.stampCardQueue : [];
+    const queueSuffix = queuedCards.length > 0 ? ` (+${queuedCards.length} queued)` : '';
+    const queueTip = queuedCards.length > 0
+      ? ` | Waiting behind: ${queuedCards.map(q => q.reward?.name).filter(Boolean).join(', ')}`
+      : '';
     const stampChipHtml = sc && sc.reward
-      ? `<span class="map-chip" style="border-color:${sc.completed ? '#c6ff00' : '#ffd400'};color:${sc.completed ? '#c6ff00' : '#ffe24a'};" title="${sc.reward.name}: ${sc.reward.desc}">★ STAMPS ${sc.stamps}/${sc.needed}${sc.completed ? ' ✓' : ` · ${sc.reward.name}`}</span>`
+      ? `<span class="map-chip" style="border-color:${sc.completed ? '#c6ff00' : '#ffd400'};color:${sc.completed ? '#c6ff00' : '#ffe24a'};" title="${sc.reward.name}: ${sc.reward.desc}${queueTip}">★ STAMPS ${sc.stamps}/${sc.needed}${sc.completed ? ' ✓' : ` · ${sc.reward.name}`}${queueSuffix}</span>`
       : '';
     const bp = state.baseTilePip ?? 3;
     const baseChipHtml = bp !== 3
@@ -619,9 +651,12 @@ function updateNodeBriefing(animatePop = false) {
         </div>
       `;
     }
+    const rarity = lp.treasure?.rarity || 'common';
+    const pillCls = rarity === 'rare' ? 'treasure-rare' : rarity === 'uncommon' ? 'treasure-uncommon' : 'boss';
+    const pillLabel = rarity === 'rare' ? 'RARE VAULT' : rarity === 'uncommon' ? 'UNCOMMON VAULT' : 'LOOP VAULT';
     card.innerHTML = `
       <div class="nb-header">
-        <span class="nb-type-pill boss">LOOP VAULT</span>
+        <span class="nb-type-pill ${pillCls}">${pillLabel}</span>
         <span style="font-size:10.5px;font-weight:900;color:${lp.claimed ? '#c6ff00' : '#ffd400'};">${lp.claimed ? 'CLAIMED ✓' : `${doneCount}/${lp.nodeIds.length} STOPS`}</span>
       </div>
       <div class="nb-name">${lp.treasure.icon} ${lp.treasure.name}</div>

@@ -24,10 +24,12 @@ const ANOMALY_DEFS = [
 ];
 
 const TREASURE_DEFS = {
-  sanctuary:   { id: 'sanctuary',   icon: '✦', name: 'Sanctuary Decurse', desc: 'Cleanse 1 active Curse (or +$12 if uncursed)!' },
-  stamp_vault: { id: 'stamp_vault', icon: '★', name: 'Stamp Vault',       desc: '+1 Free Stamp on your Sector Stamp Card + $6 (or +$12 if card is full)!' },
-  vault_coin:  { id: 'vault_coin',  icon: '🪙', name: 'Mint Vault',        desc: 'Free Rare Pre-Modified Coin (or +$12 if full)!' },
-  forge:       { id: 'forge',       icon: '⚒', name: 'Master Forge',      desc: 'Choose up to 2 tiles to forge in your bag + $6!' }
+  sanctuary:        { id: 'sanctuary',        rarity: 'common',   icon: '✦', name: 'Sanctuary Decurse', desc: 'Cleanse 1 active Curse (or +$12 if uncursed)!' },
+  stamp_vault:      { id: 'stamp_vault',      rarity: 'common',   icon: '★', name: 'Stamp Vault',       desc: '+1 Free Stamp on your Sector Stamp Card + $6 (or +$12 if card is full)!' },
+  vault_coin:       { id: 'vault_coin',       rarity: 'common',   icon: '🪙', name: 'Mint Vault',        desc: 'Free Rare Pre-Modified Coin (or +$12 if full)!' },
+  forge:            { id: 'forge',            rarity: 'common',   icon: '⚒', name: 'Master Forge',      desc: 'Choose up to 2 tiles to forge in your bag + $6!' },
+  extra_stamp_card: { id: 'extra_stamp_card', rarity: 'uncommon', icon: '🎫', name: 'Bonus Stamp Card',  desc: 'Gain a new Stamp Card! Replaces a filled card, or sits waiting behind an unfinished card (persists across sectors).' },
+  anchor_boost:     { id: 'anchor_boost',     rarity: 'rare',     icon: '💎', name: 'Anchor Upgrade',    desc: 'Permanently upgrade your starting center tile by +1/+1 (up to 7-7 Lucky Anchor; +$18 if already maxed)!' }
 };
 
 // === SUBWAY LINE PALETTE ===

@@ -158,6 +158,7 @@ function startNewRun() {
     unlockedTrueSovereign: false,
     ownedVouchers: [],
     stampCard: null,
+    stampCardQueue: [],
     masterBag: createDeck(),
     coins: [],
     shop: null,
@@ -174,16 +175,95 @@ function startNewRun() {
   startNodeEncounter(state.map.nodes[0]);
 }
 
-function rollSectorStampCard() {
+function pruneStampCardQueue() {
+  if (!Array.isArray(state.stampCardQueue)) state.stampCardQueue = [];
+  state.stampCardQueue = state.stampCardQueue.filter(
+    c => c && c.reward && !c.completed && !state.ownedVouchers.includes(c.reward.id)
+  );
+}
+
+function getReservedStampVoucherIds() {
+  const reserved = new Set(state.ownedVouchers || []);
+  if (state.stampCard && state.stampCard.reward && !state.stampCard.completed) {
+    reserved.add(state.stampCard.reward.id);
+  }
+  for (const q of (state.stampCardQueue || [])) {
+    if (q && q.reward && !q.completed) reserved.add(q.reward.id);
+  }
+  return reserved;
+}
+
+function createStampCard(opts = {}) {
   const needed = STAMP_CARD_CONFIG?.stampsRequired || 6;
-  const avail = VOUCHERS.filter(v => !state.ownedVouchers.includes(v.id));
-  const reward = avail.length > 0 ? { ...avail[Math.floor(Math.random() * avail.length)] } : null;
-  state.stampCard = {
+  const reserved = getReservedStampVoucherIds();
+  let avail = VOUCHERS.filter(v => !reserved.has(v.id));
+  if (avail.length === 0 && opts.allowDuplicateUnowned) {
+    avail = VOUCHERS.filter(v => !state.ownedVouchers.includes(v.id));
+  }
+  if (avail.length === 0) return null;
+  const reward = { ...avail[Math.floor(Math.random() * avail.length)] };
+  return {
     stamps: 0,
     needed,
     reward,
-    completed: !reward
+    completed: false,
+    source: opts.source || 'sector',
+    sector: opts.sector ?? state.sector
   };
+}
+
+function promoteQueuedStampCard() {
+  pruneStampCardQueue();
+  if ((!state.stampCard || !state.stampCard.reward || state.stampCard.completed) && state.stampCardQueue.length > 0) {
+    state.stampCard = state.stampCardQueue.shift();
+    return state.stampCard;
+  }
+  return null;
+}
+
+function addBonusStampCard() {
+  pruneStampCardQueue();
+  const newCard = createStampCard({ source: 'vault', allowDuplicateUnowned: false });
+  if (!newCard) {
+    return { ok: false, reason: 'none_available' };
+  }
+  if (!state.stampCard || !state.stampCard.reward || state.stampCard.completed) {
+    state.stampCard = newCard;
+    return { ok: true, mode: 'replaced', card: newCard, queueLength: state.stampCardQueue.length };
+  }
+  state.stampCardQueue.push(newCard);
+  return { ok: true, mode: 'queued', card: newCard, queueLength: state.stampCardQueue.length };
+}
+
+function rollSectorStampCard() {
+  pruneStampCardQueue();
+  // Extra (vault) stamp cards persist across sectors; the new sector card goes on top of them!
+  if (
+    state.stampCard &&
+    state.stampCard.source === 'vault' &&
+    !state.stampCard.completed &&
+    state.stampCard.reward &&
+    !state.ownedVouchers.includes(state.stampCard.reward.id)
+  ) {
+    state.stampCardQueue.unshift(state.stampCard);
+    state.stampCard = null;
+  }
+
+  const sectorCard = createStampCard({ source: 'sector', sector: state.sector, allowDuplicateUnowned: false });
+  if (sectorCard) {
+    state.stampCard = sectorCard;
+  } else if (state.stampCardQueue.length > 0) {
+    state.stampCard = state.stampCardQueue.shift();
+  } else {
+    state.stampCard = {
+      stamps: 0,
+      needed: STAMP_CARD_CONFIG?.stampsRequired || 6,
+      reward: null,
+      completed: true,
+      source: 'sector',
+      sector: state.sector
+    };
+  }
 }
 
 function applyStampReward(reward) {
@@ -202,6 +282,7 @@ function applyStampReward(reward) {
 }
 
 function awardStamp(count = 1) {
+  promoteQueuedStampCard();
   const card = state.stampCard;
   if (!card || !card.reward || card.completed) {
     return {
@@ -222,6 +303,7 @@ function awardStamp(count = 1) {
     card.completed = true;
     completedNow = true;
     applyStampReward(card.reward);
+    pruneStampCardQueue();
   }
   return {
     awarded,
