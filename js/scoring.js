@@ -255,6 +255,7 @@ async function fireWave() {
     drawToHand(getEffectiveHandSize());
     autoSelectPlayable();
     renderAll();
+    if (typeof RunSave !== 'undefined') RunSave.save('board');
   }
 }
 

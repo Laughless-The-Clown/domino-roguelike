@@ -49,10 +49,10 @@ function refreshShopStock() {
   rollGrabBags();
 }
 
-window.openShopFromMap = () => {
+window.openShopFromMap = (preserveView = false) => {
   if (typeof payoutTallyToken !== 'undefined') payoutTallyToken++;
   if (!state.shop) refreshShopStock();
-  state.shop.activeModalView = null;
+  if (!preserveView) state.shop.activeModalView = null;
   state.shopFresh = false;
   closeMapScreen();
   hideVictoryDock();
@@ -133,6 +133,7 @@ function generateGrabBagTiles(bag) {
 let lastRenderedShopViewKey = null;
 
 function renderShop() {
+  if (typeof RunSave !== 'undefined') RunSave.save('shop');
   const modal = document.getElementById('modal-body');
   const p = state.shop.payout;
   const view = state.shop.activeModalView;
@@ -652,6 +653,8 @@ window.sellCoin = (idx) => {
 };
 
 function openGameOver() {
+  state.runEnded = true;
+  if (typeof RunSave !== 'undefined') RunSave.clear();
   hideCoinTooltip();
   document.body.classList.add('in-shop');
   const modal = document.getElementById('modal-body');

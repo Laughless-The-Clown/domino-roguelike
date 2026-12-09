@@ -284,6 +284,7 @@ function resolveNodeVictory() {
   };
 
   showVictoryDock();
+  if (typeof RunSave !== 'undefined') RunSave.save('victory_dock');
 }
 
 let payoutTallyToken = 0;
@@ -358,6 +359,7 @@ window.openPayoutScreen = (skipTally = false) => {
   document.getElementById('overlay').classList.add('show');
   if (typeof MobilePlatform !== 'undefined') MobilePlatform.scrollOverlayToTop();
   renderCoins();
+  if (typeof RunSave !== 'undefined') RunSave.save('payout');
   if (skipTally) return;
 
   (async function runPayoutTally() {
@@ -461,6 +463,7 @@ window.openMapScreen = () => {
     mapCam.zoom = MobilePlatform.getMapInitialZoom();
   }
   startMapLoop();
+  if (typeof RunSave !== 'undefined') RunSave.save('map');
 };
 
 function closeMapScreen() {

@@ -75,6 +75,7 @@ document.getElementById('btn-new').onclick = startNewRun;
 document.getElementById('btn-speed').onclick = () => {
   state.speed = state.speed === 1 ? 2 : state.speed === 2 ? 4 : 1;
   document.getElementById('btn-speed').textContent = `${state.speed}x`;
+  if (typeof RunSave !== 'undefined') RunSave.save();
 };
 document.getElementById('btn-log').onclick = () => {
   document.getElementById('log-drawer').classList.toggle('open');
@@ -150,7 +151,39 @@ document.getElementById('collection-modal').addEventListener('click', (e) => {
 });
 document.querySelector('#collection-modal .collection-grid-wrap')?.addEventListener('scroll', hideCoinTooltip);
 
+function syncTitleResumeUI() {
+  const resumeBtn = document.getElementById('btn-title-resume');
+  const startBtn = document.getElementById('btn-title-start');
+  const infoEl = document.getElementById('title-save-info');
+  if (!resumeBtn || !startBtn || !infoEl) return;
+
+  const summary = typeof RunSave !== 'undefined' ? RunSave.getSummary() : null;
+  if (summary) {
+    resumeBtn.style.display = '';
+    startBtn.textContent = '↻ NEW RUN';
+    startBtn.classList.remove('primary', 'title-btn-main');
+    startBtn.classList.add('title-btn-sub');
+    const coinsTxt = `${summary.coinCount} Coin${summary.coinCount === 1 ? '' : 's'}`;
+    infoEl.textContent = `SAVED RUN · Sector ${summary.sector} · ${summary.screenLabel} · $${summary.money} · ${coinsTxt}`;
+    infoEl.style.display = '';
+  } else {
+    resumeBtn.style.display = 'none';
+    startBtn.textContent = '▶ START RUN';
+    startBtn.classList.add('primary', 'title-btn-main');
+    startBtn.classList.remove('title-btn-sub');
+    infoEl.style.display = 'none';
+  }
+}
+
 document.getElementById('btn-title-settings').onclick = openSettings;
+document.getElementById('btn-title-resume').onclick = () => {
+  AudioFX.bagOpen();
+  if (typeof RunSave !== 'undefined' && RunSave.restore()) return;
+  const ts = document.getElementById('title-screen');
+  if (ts) ts.classList.remove('open');
+  resizeCanvas();
+  startNewRun();
+};
 document.getElementById('btn-title-start').onclick = () => {
   const ts = document.getElementById('title-screen');
   if (ts) ts.classList.remove('open');
@@ -184,6 +217,7 @@ document.getElementById('btn-confirm-discard').onclick = () => {
   addLog(`Discarded ${removed} tile(s) (no reshuffle). Bag left: ${state.bag.length}`);
   autoSelectPlayable();
   renderAll();
+  if (typeof RunSave !== 'undefined') RunSave.save('board');
 };
 
 function addLog(msg) {
@@ -200,6 +234,7 @@ function clearLog() { document.getElementById('log').innerHTML = ''; }
     GameSettings.apply();
     syncSettingsUI();
     await loadGameData();
+    syncTitleResumeUI();
     bindMapInputs();
     if (typeof MobilePlatform !== 'undefined') MobilePlatform.init();
     resizeCanvas();

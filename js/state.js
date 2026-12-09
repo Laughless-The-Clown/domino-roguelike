@@ -288,6 +288,7 @@ function startNodeEncounter(node) {
   autoSelectPlayable();
   centerCamera();
   renderAll();
+  if (typeof RunSave !== 'undefined') RunSave.save('board');
 }
 
 function startBlind() {
@@ -495,6 +496,7 @@ function placeTileOnSocket(socketIdx) {
   autoSelectPlayable();
   if (typeof MobilePlatform !== 'undefined') MobilePlatform.syncTouchPlaceBar();
   renderAll();
+  if (typeof RunSave !== 'undefined') RunSave.save('board');
 }
 
 function getExposedArmEndSum() {

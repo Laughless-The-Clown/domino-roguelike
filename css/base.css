@@ -963,9 +963,23 @@
     text-shadow: 5px 5px 0 #000000;
   }
   .title-tagline {
-    margin: 16px 0 26px; font-size: 14.5px; font-weight: 900; color: #ffffff;
+    margin: 16px 0 22px; font-size: 14.5px; font-weight: 900; color: #ffffff;
     text-shadow: 1px 1px 0 #000000;
     letter-spacing: 0.02em;
+  }
+  .title-save-info {
+    display: inline-block;
+    margin: -10px auto 16px;
+    padding: 6px 14px;
+    border-radius: 999px;
+    background: rgba(8, 16, 42, 0.78);
+    border: 2px solid #c6ff00;
+    color: #c6ff00;
+    font-size: 12px;
+    font-weight: 900;
+    letter-spacing: 0.04em;
+    text-shadow: 1px 1px 0 #000000;
+    box-shadow: 0 3px 0 #000000;
   }
   .title-actions {
     display: flex; flex-direction: column; gap: 12px; align-items: center;
