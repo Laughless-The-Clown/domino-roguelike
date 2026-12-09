@@ -138,6 +138,18 @@ const RunSave = (() => {
       }
 
       // Rebuild state.subGrid Map deterministically from state.boardNodes
+      const migrateEnh = (arr) => {
+        if (!Array.isArray(arr)) return;
+        for (const item of arr) {
+          if (item && item.enhancement === 'bounce') item.enhancement = 'rubber';
+        }
+      };
+      migrateEnh(state.masterBag);
+      migrateEnh(state.bag);
+      migrateEnh(state.hand);
+      migrateEnh(state.discardPile);
+      migrateEnh(state.boardNodes);
+
       state.subGrid = new Map();
       if (Array.isArray(state.boardNodes)) {
         for (const bn of state.boardNodes) {

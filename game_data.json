@@ -979,8 +979,8 @@
       "description": "x1.5 Multi when hit; 1-in-4 chance to shatter permanently after Wave 3."
     },
     {
-      "id": "bounce",
-      "name": "Bounce",
+      "id": "rubber",
+      "name": "Rubber",
       "cost": 5,
       "reflectsAtArmEnd": true,
       "description": "At an Arm End, reflects the wave back 1 Step to re-score the parent tile and retrigger its Coins."

@@ -777,10 +777,11 @@ function drawDominoOnCanvas(c1, c2, enhancement = 'none', alpha = 1, glowColor =
   }
 
   // Hard Frutiger graphic offset shadow
+  const tileRadius = (enhancement === 'rubber' ? 12 : 9) * camera.zoom;
   if (alpha > 0.8) {
     ctx.fillStyle = 'rgba(5, 8, 14, 0.72)';
     ctx.beginPath();
-    ctx.roundRect(minX + 4 * camera.zoom, minY + 5 * camera.zoom, w, h, 9 * camera.zoom);
+    ctx.roundRect(minX + 4 * camera.zoom, minY + 5 * camera.zoom, w, h, tileRadius);
     ctx.fill();
   }
 
@@ -788,7 +789,7 @@ function drawDominoOnCanvas(c1, c2, enhancement = 'none', alpha = 1, glowColor =
   ctx.fillStyle = enhancement === 'obsidian' ? '#232936'
                 : enhancement === 'gold_inlaid' ? '#fff4c2'
                 : enhancement === 'crystal' ? '#dcfaff'
-                : enhancement === 'bounce' ? '#e3fff2'
+                : enhancement === 'rubber' ? '#ffb3c8'
                 : enhancement === 'wild_pip' ? '#f5e6ff'
                 : enhancement === 'charged' ? '#fff0cf'
                 : enhancement === 'phantom' ? 'rgba(232, 220, 255, 0.78)'
@@ -796,22 +797,35 @@ function drawDominoOnCanvas(c1, c2, enhancement = 'none', alpha = 1, glowColor =
   ctx.strokeStyle = glowColor ? glowColor
                   : enhancement === 'gold_inlaid' ? '#ffd400'
                   : enhancement === 'crystal' ? '#00e5ff'
-                  : enhancement === 'bounce' ? '#00e699'
+                  : enhancement === 'rubber' ? '#ff2e74'
                   : enhancement === 'wild_pip' ? '#c77dff'
                   : enhancement === 'charged' ? '#ff9f1c'
                   : enhancement === 'phantom' ? '#c078ff' : '#090c12';
-  ctx.lineWidth = glowColor ? 3.8 : 2.6;
+  ctx.lineWidth = glowColor ? 3.8 : enhancement === 'rubber' ? 3.2 : 2.6;
   ctx.beginPath();
-  ctx.roundRect(minX, minY, w, h, 9 * camera.zoom);
+  ctx.roundRect(minX, minY, w, h, tileRadius);
   ctx.fill();
   ctx.stroke();
   ctx.shadowBlur = 0;
 
-  // Glossy Frutiger top highlight band
+  if (enhancement === 'rubber') {
+    // Matte rubber inner bumper groove
+    ctx.save();
+    ctx.strokeStyle = 'rgba(255, 46, 116, 0.34)';
+    ctx.lineWidth = Math.max(1.2, 1.8 * camera.zoom);
+    ctx.beginPath();
+    ctx.roundRect(minX + 4 * camera.zoom, minY + 4 * camera.zoom, w - 8 * camera.zoom, h - 8 * camera.zoom, Math.max(4, tileRadius - 3 * camera.zoom));
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // Glossy Frutiger top highlight band (softer satin sheen on matte rubber)
   ctx.save();
   ctx.beginPath();
-  ctx.roundRect(minX + 2, minY + 2, w - 4, h * 0.36, 7 * camera.zoom);
-  ctx.fillStyle = enhancement === 'obsidian' ? 'rgba(255,255,255,0.08)' : 'rgba(255,255,255,0.42)';
+  ctx.roundRect(minX + 2, minY + 2, w - 4, h * 0.36, Math.max(4, tileRadius - 2 * camera.zoom));
+  ctx.fillStyle = enhancement === 'obsidian' ? 'rgba(255,255,255,0.08)'
+                : enhancement === 'rubber' ? 'rgba(255,255,255,0.24)'
+                : 'rgba(255,255,255,0.42)';
   ctx.fill();
   ctx.restore();
 
@@ -1124,10 +1138,10 @@ function drawBoard() {
       ctx.lineWidth = 4;
       ctx.stroke();
     } else if (st.kind === 'bounce_arc') {
-      // Acid-Green Curved Boomerang Arc back to Parent Tile
+      // Rubber-Pink Curved Boomerang Arc back to Parent Tile
       const tp = worldToScreen(st.tx, st.ty);
       const mx = (pt.x + tp.x) / 2, my = (pt.y + tp.y) / 2 - 54 * camera.zoom;
-      ctx.strokeStyle = '#00e699';
+      ctx.strokeStyle = st.color || '#ff4d8d';
       ctx.lineWidth = 6 * (1 - prog * 0.5);
       ctx.lineCap = 'round';
       ctx.beginPath();

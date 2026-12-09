@@ -155,16 +155,16 @@ async function fireWave() {
           spawnPopup(node, 'HEAVY 8 +3M', '#ffd400');
         }
         await triggerCoinsForEvent('ARM_END', node, ring, coinsUsedThisTurn);
-        if (node.enhancement === 'bounce' && parent.get(id) >= 0) {
+        if (node.enhancement === 'rubber' && parent.get(id) >= 0) {
           const prev = state.boardNodes[parent.get(id)];
           const prevParent = parent.get(prev.id) >= 0 ? state.boardNodes[parent.get(prev.id)] : null;
           const scx = (node.cells[0].x + node.cells[1].x) / 2;
           const scy = (node.cells[0].y + node.cells[1].y) / 2;
           const pcx = (prev.cells[0].x + prev.cells[1].x) / 2;
           const pcy = (prev.cells[0].y + prev.cells[1].y) / 2;
-          spawnEffectStamp('bounce_arc', scx, scy, { tx: pcx, ty: pcy, color: '#00e699', life: 30 });
+          spawnEffectStamp('bounce_arc', scx, scy, { tx: pcx, ty: pcy, color: '#ff4d8d', life: 30 });
           await scoreTile(prev, coinsUsedThisTurn, prevParent);
-          spawnPopup(prev, 'BOUNCE!', '#00e699');
+          spawnPopup(prev, 'BOUNCE!', '#ff4d8d');
           await triggerCoinsForTile(prev, prev.ring, coinsUsedThisTurn, { parentNode: prevParent });
         }
       }

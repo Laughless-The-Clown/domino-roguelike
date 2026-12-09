@@ -805,7 +805,13 @@
   .hand-tile.enh-gold_inlaid { background: linear-gradient(155deg, #fff9d6 0%, #f5d66b 100%); }
   .hand-tile.enh-crystal { background: linear-gradient(155deg, #e0fbff 0%, #8cebff 100%); }
   .hand-tile.enh-obsidian { background: linear-gradient(155deg, #2d3442 0%, #141821 100%); border-color: #7c8aa3; }
-  .hand-tile.enh-bounce { background: linear-gradient(155deg, #e8fff5 0%, #9ff5d1 100%); }
+  .hand-tile.enh-rubber {
+    background:
+      repeating-linear-gradient(135deg, rgba(255, 255, 255, 0.14) 0 4px, rgba(255, 46, 116, 0.06) 4px 8px),
+      linear-gradient(155deg, #ffd6e2 0%, #ff99b8 100%);
+    border-color: #ff2e74;
+    border-radius: 13px;
+  }
   .hand-tile.enh-wild_pip { background: linear-gradient(155deg, #f6e8ff 0%, #dab5ff 100%); }
   .hand-tile.enh-charged { background: linear-gradient(155deg, #fff2d6 0%, #ffc466 100%); }
   .hand-tile.enh-phantom {
