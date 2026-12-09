@@ -115,6 +115,7 @@ function startNewRun() {
     handSize: rules.handSize ?? 7,
     maxDiscards: rules.discardsPerRound ?? 2,
     interestCap: econ.interestCap ?? 5,
+    interestStep: econ.interestBankedStep ?? 10,
     rerollBaseCost: econ.rerollBaseCost ?? 4,
     baseTilePip: Array.isArray(rules.baseTilePips) ? rules.baseTilePips[0] : 3,
     ownedVouchers: [],

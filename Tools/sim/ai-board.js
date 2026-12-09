@@ -40,7 +40,7 @@ function analyzeLoadout(st, isCoinDisabled, strategy = 'default') {
     wantsUnicorn: has('unicorn_coin'),
     wantsRainbow: rainbowStrategy || has('unicorn_coin') || (st.masterBag || []).filter(t => t.pipType === 'rainbow').length >= 3,
     wantsEnhanced: has('alchemists_seal'),
-    wantsMoney: has('ledger_token') || st.money < (st.interestCap || 5) * 5,
+    wantsMoney: has('ledger_token') || st.money < (st.interestCap || 5) * (st.interestStep || 10),
     pipWeight
   };
 }

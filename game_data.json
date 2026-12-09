@@ -32,7 +32,7 @@
         "boss": 5
       },
       "earlyClearBonusPerUnusedTurn": 2,
-      "interestPerFiveBanked": 1,
+      "interestBankedStep": 10,
       "interestCap": 5,
       "rerollBaseCost": 4,
       "rerollIncrement": 1,
@@ -1010,7 +1010,7 @@
       "id": "deep_pockets",
       "name": "Deep Pockets",
       "cost": 10,
-      "effect": "Raises Interest cap from $5 to $10 ($50 banked)."
+      "effect": "Raises Interest cap from $5 to $10 ($100 banked)."
     },
     {
       "id": "extra_hand",

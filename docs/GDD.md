@@ -165,7 +165,7 @@ Every Coin has no dead sides, and the 24-Coin roster is split evenly between Hea
 
 ## 8. Between-Round Shop & Economy
 
-- Payouts: Blind Clear ($3 / $4 / $5) + Early Clear Bonus (+$2 per unused turn) + Interest (+$1 per $5 banked, max +$5).
+- Payouts: Blind Clear ($3 / $4 / $5) + Early Clear Bonus (+$2 per unused turn) + Interest (+$1 per $10 banked, max +$5).
 
 - Shop Slots: 2 Coins, 2 Upgrades (Coin Modifiers / Tile Enhancement Kits), 2 Booster Packs (Mint, Forge, Quarry), 1 Bag-Trimming Service (The Chisel, $4), Reroll ($4, +$1 per reroll).
 

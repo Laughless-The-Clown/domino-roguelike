@@ -217,7 +217,8 @@ function resolveNodeVictory() {
   const unusedTurns = Math.max(0, maxTurns - state.turn);
   const earlyPay = unusedTurns * 2;
   const preNodeBank = typeof state.nodeStartMoney === 'number' ? state.nodeStartMoney : state.money;
-  const interest = Math.min(state.interestCap, Math.floor(preNodeBank / 5));
+  const interestStep = state.interestStep || 10;
+  const interest = Math.min(state.interestCap, Math.floor(preNodeBank / interestStep));
   const totalPay = clearPay + earlyPay + interest;
   state.money += totalPay;
 
@@ -307,7 +308,7 @@ window.openPayoutScreen = (skipTally = false) => {
       <div class="payout-lines">
         <div id="pl-clear" class="payout-line ${skipTally ? 'shown' : ''}"><span>Node Clear Reward</span><strong id="pv-clear">+$${skipTally ? p.clearPay : 0}</strong></div>
         <div id="pl-early" class="payout-line ${skipTally ? 'shown' : ''}"><span>Early Clear Bonus</span><strong id="pv-early">+$${skipTally ? p.earlyPay : 0}</strong></div>
-        <div id="pl-int" class="payout-line ${skipTally ? 'shown' : ''}"><span>Bank Interest (cap $${state.interestCap})</span><strong id="pv-int">+$${skipTally ? p.interest : 0}</strong></div>
+        <div id="pl-int" class="payout-line ${skipTally ? 'shown' : ''}"><span>Bank Interest (+$1/$${state.interestStep || 10}, cap $${state.interestCap})</span><strong id="pv-int">+$${skipTally ? p.interest : 0}</strong></div>
         <div id="pl-total" class="payout-line total ${skipTally ? 'shown' : ''}">
           <span>TOTAL EARNED (Bank: $<span id="pv-bank">${skipTally ? state.money : startBank}</span>)</span>
           <strong id="pv-total">+$${skipTally ? p.totalPay : 0}</strong>

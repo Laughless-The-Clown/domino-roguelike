@@ -516,8 +516,9 @@ function runShopPhase(engine, telemetry, opts = {}) {
   const hasLedger = st.coins.some(c => c.id === 'ledger_token');
   const getBankFloor = () => {
     if (st.coins.length < 3) return 0; // Fill core coin slots ASAP!
-    if (hasLedger) return Math.min(25, (st.interestCap || 5) * 5);
-    return (st.sector || 1) >= 2 ? Math.min(15, (st.interestCap || 5) * 3) : 0;
+    const step = st.interestStep || 10;
+    if (hasLedger) return Math.min(50, (st.interestCap || 5) * step);
+    return (st.sector || 1) >= 2 ? Math.min(30, (st.interestCap || 5) * Math.round(step * 0.6)) : 0;
   };
 
   let rerollsDone = 0;
