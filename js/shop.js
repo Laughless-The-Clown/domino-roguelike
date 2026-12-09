@@ -155,6 +155,7 @@ function renderShop() {
         <div class="shop-right-bar">
           <div class="bank-pill">$${state.money}</div>
           <button class="collection-btn" onclick="openTileCollection()">▦ TILES <span class="coll-count-pill">${state.masterBag.length}</span></button>
+          <button onclick="cancelShopView()">Back</button>
         </div>
       </div>
       <div style="font-size:14px;color:var(--muted);text-align:center;">Pick 1 of these ${view.sample.length} tile${view.sample.length === 1 ? '' : 's'} from your bag to permanently ${view.enh.kind === 'pipType' ? 'paint' : 'enhance'} (${view.enh.desc}):</div>
