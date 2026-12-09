@@ -155,6 +155,7 @@ function startNewRun() {
     baseTilePip: Array.isArray(rules.baseTilePips) ? rules.baseTilePips[0] : 3,
     mapVisionBonus: 0,
     discardedThisWave: false,
+    unlockedTrueSovereign: false,
     ownedVouchers: [],
     stampCard: null,
     masterBag: createDeck(),

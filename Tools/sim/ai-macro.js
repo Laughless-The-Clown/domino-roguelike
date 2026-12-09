@@ -120,8 +120,10 @@ function estimateCoinTriggersPerWave(coin, st, bagStats) {
       return 0.95; // Saves 2 discards -> unitCount ~2 handled in side eval
     case 'ALL_FIVES':
       return 0.85;
-    case 'LONGEST_ARM_END':
-      return 1.0;
+    case 'FIRST_STEP_RETRIGGER':
+      return 2.0;
+    case 'DOUBLE_RETRIGGER':
+      return 1.8;
     case 'OTHER_COIN_TAILS': {
       // Scales directly with how many other coins trigger per wave & land Tails!
       let otherTails = 0;

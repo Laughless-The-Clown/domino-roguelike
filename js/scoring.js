@@ -83,7 +83,7 @@ async function fireWave() {
         updateScoreUI();
       }
 
-      await triggerCoinsForTile(node, ring, coinsUsedThisTurn);
+      await triggerCoinsForTile(node, ring, coinsUsedThisTurn, { parentNode: pNode });
 
       if (node.enhancement === 'obsidian') {
         armEndNodes.push(node);
@@ -165,7 +165,7 @@ async function fireWave() {
           spawnEffectStamp('bounce_arc', scx, scy, { tx: pcx, ty: pcy, color: '#00e699', life: 30 });
           await scoreTile(prev, coinsUsedThisTurn, prevParent);
           spawnPopup(prev, 'BOUNCE!', '#00e699');
-          await triggerCoinsForTile(prev, prev.ring, coinsUsedThisTurn);
+          await triggerCoinsForTile(prev, prev.ring, coinsUsedThisTurn, { parentNode: prevParent });
         }
       }
     }
@@ -177,12 +177,6 @@ async function fireWave() {
   }
 
   const base0 = state.boardNodes[0];
-
-  // Echo Sovereign: Longest Arm End (once per turn)
-  if (armEndNodes.length > 0) {
-    const longestEnd = armEndNodes.reduce((a, b) => (b.ring > a.ring ? b : a), armEndNodes[0]);
-    await triggerCoinsForEvent('LONGEST_ARM_END', longestEnd, longestEnd.ring, coinsUsedThisTurn);
-  }
 
   // Ring Depth Bonus
   if (maxRing > 0) {
@@ -332,7 +326,7 @@ async function scoreTile(node, usedSet, parentNode = null) {
     const randIdx = Math.floor(Math.random() * state.coins.length);
     spawnCollageShape('nested_star', node, { score: 50 });
     spawnPopup(node, '⚡ CHARGED!', '#ff9f1c');
-    await flipCoin(randIdx, node, usedSet);
+    await flipCoin(randIdx, node, usedSet, { fromRetrigger: true });
   }
   updateScoreUI();
 }
@@ -346,6 +340,8 @@ function isCoinDisabled(coin) {
 function isEffectiveDouble(node) {
   if (!node) return false;
   if (node.isDouble) return true;
+  if (node.pipA === node.pipB && node.pipA >= 0) return true;
+  if (node.pipA === 9 || node.pipB === 9) return true;
   if (typeof hasActiveCoin === 'function' && hasActiveCoin('sevenpence')) {
     const sum = (node.pipA > 0 ? node.pipA : 0) + (node.pipB > 0 ? node.pipB : 0);
     if (sum === 7) return true;
@@ -372,7 +368,7 @@ function resolveEffectiveCoin(coinIdx) {
   return { own, target, isCopy: true };
 }
 
-async function triggerCoinsForTile(node, ring, usedSet) {
+async function triggerCoinsForTile(node, ring, usedSet, opts = {}) {
   const pipSum = (node.pipA > 0 ? node.pipA : 0) + (node.pipB > 0 ? node.pipB : 0);
   for (let i = 0; i < state.coins.length; i++) {
     const coin = state.coins[i];
@@ -407,9 +403,13 @@ async function triggerCoinsForTile(node, ring, usedSet) {
       match = pipSum === (trig.sum || 7);
     } else if (trig.type === 'OFF_PIP_BRIDGE') {
       match = !!node.isOffPipBridge;
+    } else if (trig.type === 'FIRST_STEP_RETRIGGER') {
+      match = !opts.fromRetrigger && ring === (trig.ring || 1);
+    } else if (trig.type === 'DOUBLE_RETRIGGER') {
+      match = !opts.fromRetrigger && isEffectiveDouble(node);
     }
 
-    if (match) await flipCoin(i, node, usedSet);
+    if (match) await flipCoin(i, node, usedSet, { parentNode: opts.parentNode || null, fromRetrigger: !!opts.fromRetrigger });
   }
 }
 
@@ -451,8 +451,13 @@ async function triggerCoinsForEvent(evt, node, ring, usedSet, ctx = {}) {
         match = unitCount > 0;
       } else if (trig.type === 'MIN_ARM_ENDS') {
         match = (ctx.armEndCount || 0) >= (trig.minArmEnds || 4);
-      } else if (trig.type === 'ON_WAVE_FIRE' || trig.type === 'ON_WAVE_FIRE_PER_CURSE' || trig.type === 'SCALING_SHATTER' || trig.type === 'SCALING_DISSOLVE_ENH') {
+      } else if (trig.type === 'ON_WAVE_FIRE' || trig.type === 'ON_WAVE_FIRE_PER_CURSE' || trig.type === 'SCALING_SHATTER' || trig.type === 'SCALING_DISSOLVE_ENH' || trig.type === 'DECAYING_WAVE_FIRE') {
         match = true;
+      } else if (trig.type === 'ON_WAVE_FIRE_PER_HELD_DOUBLE') {
+        unitCount = (state.hand || []).filter(t => isEffectiveDouble(t)).length;
+        match = unitCount > 0;
+      } else if (trig.type === 'ON_WAVE_FIRE_HELD_HAND') {
+        match = (state.hand || []).length > 0;
       } else if (trig.type === 'SCALING_NO_DISCARD') {
         const storeCoin = effCoin;
         if (typeof storeCoin.storedMult !== 'number' || storeCoin.storedMult <= 0) {
@@ -592,6 +597,19 @@ function applyCoinSideEffect(effect, coin, node, opts = {}) {
     state.liveMult += totalM;
   }
 
+  // Reserve Shilling: Lowest pip-sum tile held in hand
+  if ((effect.addMultPerLowestHeldPip || effect.addPipsPerLowestHeldPip) && Array.isArray(state.hand) && state.hand.length > 0) {
+    let minSum = Infinity;
+    for (const t of state.hand) {
+      const s = (t.pipA > 0 ? t.pipA : 0) + (t.pipB > 0 ? t.pipB : 0);
+      if (s < minSum) minSum = s;
+    }
+    if (minSum < Infinity && minSum > 0) {
+      if (effect.addMultPerLowestHeldPip) state.liveMult += minSum * effect.addMultPerLowestHeldPip;
+      if (effect.addPipsPerLowestHeldPip) state.livePips += minSum * effect.addPipsPerLowestHeldPip;
+    }
+  }
+
   // Copycat Coin fallback when no coin sits to its right
   if (effect.fallbackAddPips) state.livePips += effect.fallbackAddPips;
   if (effect.fallbackAddMult) state.liveMult += effect.fallbackAddMult;
@@ -725,10 +743,22 @@ async function flipCoin(coinIdx, node, usedSet, opts = {}) {
       await flipCoin(j, node, usedSet, { fromTailsUpChain: true });
     }
   }
+
+  // Full tile retrigger (First-Step Penny / Twin-Bell Shilling) — guarded against retrigger loops!
+  const wantsRetrigger = !opts.fromRetrigger && node && (
+    (triggerH && effCoin.heads?.retriggerTileFull) ||
+    (triggerT && effCoin.tails?.retriggerTileFull)
+  );
+  if (wantsRetrigger) {
+    spawnPopup(node, 'RETRIGGER!', '#d8b4fe');
+    await scoreTile(node, usedSet, opts.parentNode || null);
+    await triggerCoinsForTile(node, node.ring, usedSet, { fromRetrigger: true, parentNode: opts.parentNode || null });
+  }
 }
 
 function handleEndOfRoundShatters() {
-  const shatterOdds = Math.min(1, 0.25 * getOddsMultiplier());
+  const oddsMult = getOddsMultiplier();
+  const shatterOdds = Math.min(1, 0.25 * oddsMult);
   for (const node of state.boardNodes) {
     if (node.enhancement === 'crystal' && Math.random() < shatterOdds) {
       state.masterBag = state.masterBag.filter(t => t.uid !== node.uid);
@@ -741,6 +771,26 @@ function handleEndOfRoundShatters() {
       if (typeof notifyTileOrCoinBroken === 'function') notifyTileOrCoinBroken(1);
       addLog(`Cracked Coin (${c.name}) shattered after the node!`);
       return false;
+    }
+    if (c.triggerDef?.type === 'DECAYING_WAVE_FIRE') {
+      const dm = c.triggerDef.decayMultPerNode || 100;
+      const dp = c.triggerDef.decayPipsPerNode || 8;
+      c.storedMult = (c.storedMult || c.triggerDef.baseStoredMult || 600) - dm;
+      c.storedPips = Math.max(0, (c.storedPips || c.triggerDef.baseStoredPips || 40) - dp);
+      if (c.storedMult <= 0) {
+        if (typeof notifyTileOrCoinBroken === 'function') notifyTileOrCoinBroken(1);
+        addLog(`${c.name} melted away after the node!`);
+        return false;
+      }
+    }
+    if (c.triggerDef?.tarnishChance) {
+      const tOdds = Math.min(1, c.triggerDef.tarnishChance * oddsMult);
+      if (Math.random() < tOdds) {
+        if (typeof notifyTileOrCoinBroken === 'function') notifyTileOrCoinBroken(1);
+        if (c.triggerDef.unlocksFlag) state[c.triggerDef.unlocksFlag] = true;
+        addLog(`${c.name} tarnished & vanished! True Sovereign is now unlocked in the Shop!`);
+        return false;
+      }
     }
     return true;
   });

@@ -23,6 +23,8 @@ function evaluateExpectedWave(sim) {
   const isEffectiveDoubleEV = (node) => {
     if (!node) return false;
     if (node.isDouble) return true;
+    if (node.pipA === node.pipB && node.pipA >= 0) return true;
+    if (node.pipA === 9 || node.pipB === 9) return true;
     if (hasActiveCoinEV('sevenpence')) {
       const sum = (node.pipA > 0 ? node.pipA : 0) + (node.pipB > 0 ? node.pipB : 0);
       if (sum === 7) return true;
@@ -143,6 +145,17 @@ function evaluateExpectedWave(sim) {
       const totalM = Math.max(effect.minMult || 200, curses * effect.addMultPerCurse);
       liveMult += totalM * weight;
     }
+    if ((effect.addMultPerLowestHeldPip || effect.addPipsPerLowestHeldPip) && Array.isArray(st.hand) && st.hand.length > 0) {
+      let minSum = Infinity;
+      for (const t of st.hand) {
+        const s = (t.pipA > 0 ? t.pipA : 0) + (t.pipB > 0 ? t.pipB : 0);
+        if (s < minSum) minSum = s;
+      }
+      if (minSum < Infinity && minSum > 0) {
+        if (effect.addMultPerLowestHeldPip) liveMult += minSum * effect.addMultPerLowestHeldPip * weight;
+        if (effect.addPipsPerLowestHeldPip) livePips += minSum * effect.addPipsPerLowestHeldPip * weight;
+      }
+    }
     if (effect.fallbackAddPips) livePips += effect.fallbackAddPips * weight;
     if (effect.fallbackAddMult) liveMult += effect.fallbackAddMult * weight;
     if (effect.paintPipType && node) {
@@ -209,6 +222,18 @@ function evaluateExpectedWave(sim) {
         expMoney = prevMoney + (expMoney - prevMoney) * pT;
       }
     }
+
+    const pRetrig = !opts.fromRetrigger && node
+      ? Math.min(1, (effCoin.heads?.retriggerTileFull ? pH : 0) + (effCoin.tails?.retriggerTileFull ? pT : 0))
+      : 0;
+    if (pRetrig > 0) {
+      const prevPips = livePips, prevMult = liveMult, prevMoney = expMoney;
+      scoreTileEV(node, opts.parentNode || null);
+      triggerTileCoinsEV(node, nodeRings.get(node.id) ?? 0, { fromRetrigger: true, parentNode: opts.parentNode || null });
+      livePips = prevPips + (livePips - prevPips) * pRetrig;
+      liveMult = prevMult + (liveMult - prevMult) * pRetrig;
+      expMoney = prevMoney + (expMoney - prevMoney) * pRetrig;
+    }
   }
 
   function scoreTileEV(node, parentNode = null) {
@@ -240,7 +265,7 @@ function evaluateExpectedWave(sim) {
       let dP = 0, dM = 0, dMoney = 0;
       for (let ci = 0; ci < st.coins.length; ci++) {
         livePips = basePips; liveMult = baseMult; expMoney = baseMoney;
-        flipCoinEV(ci, node);
+        flipCoinEV(ci, node, { fromRetrigger: true });
         dP += (livePips - basePips) * w;
         dM += (liveMult - baseMult) * w;
         dMoney += (expMoney - baseMoney) * w;
@@ -251,7 +276,7 @@ function evaluateExpectedWave(sim) {
     }
   }
 
-  function triggerTileCoinsEV(node, ring) {
+  function triggerTileCoinsEV(node, ring, opts = {}) {
     const pipSum = (node.pipA > 0 ? node.pipA : 0) + (node.pipB > 0 ? node.pipB : 0);
     for (let i = 0; i < st.coins.length; i++) {
       const coin = st.coins[i];
@@ -285,8 +310,12 @@ function evaluateExpectedWave(sim) {
         match = pipSum === (trig.sum || 7);
       } else if (trig.type === 'OFF_PIP_BRIDGE') {
         match = !!node.isOffPipBridge;
+      } else if (trig.type === 'FIRST_STEP_RETRIGGER') {
+        match = !opts.fromRetrigger && ring === (trig.ring || 1);
+      } else if (trig.type === 'DOUBLE_RETRIGGER') {
+        match = !opts.fromRetrigger && isEffectiveDoubleEV(node);
       }
-      if (match) flipCoinEV(i, node);
+      if (match) flipCoinEV(i, node, { parentNode: opts.parentNode || null, fromRetrigger: !!opts.fromRetrigger });
     }
   }
 
@@ -325,8 +354,13 @@ function evaluateExpectedWave(sim) {
           match = unitCount > 0;
         } else if (trig.type === 'MIN_ARM_ENDS') {
           match = (evCtx.armEndCount || 0) >= (trig.minArmEnds || 4);
-        } else if (trig.type === 'ON_WAVE_FIRE' || trig.type === 'ON_WAVE_FIRE_PER_CURSE' || trig.type === 'SCALING_SHATTER' || trig.type === 'SCALING_DISSOLVE_ENH') {
+        } else if (trig.type === 'ON_WAVE_FIRE' || trig.type === 'ON_WAVE_FIRE_PER_CURSE' || trig.type === 'SCALING_SHATTER' || trig.type === 'SCALING_DISSOLVE_ENH' || trig.type === 'DECAYING_WAVE_FIRE') {
           match = true;
+        } else if (trig.type === 'ON_WAVE_FIRE_PER_HELD_DOUBLE') {
+          unitCount = (st.hand || []).filter(t => isEffectiveDoubleEV(t)).length;
+          match = unitCount > 0;
+        } else if (trig.type === 'ON_WAVE_FIRE_HELD_HAND') {
+          match = (st.hand || []).length > 0;
         } else if (trig.type === 'SCALING_NO_DISCARD') {
           if (!res.isCopy && !st.discardedThisWave) {
             coinStored[res.targetIdx] += (trig.permanentAddMultPerWave || 200);
@@ -375,7 +409,7 @@ function evaluateExpectedWave(sim) {
         liveMult += (st.activeAnomaly?.id === 'heavy_gravity' ? 400 : 200);
       }
 
-      triggerTileCoinsEV(node, ring);
+      triggerTileCoinsEV(node, ring, { parentNode: pNode });
 
       if (node.enhancement === 'obsidian') {
         armEndNodes.push(node);
@@ -409,7 +443,7 @@ function evaluateExpectedWave(sim) {
           const prev = st.boardNodes[parent.get(id)];
           const prevParent = parent.get(prev.id) >= 0 ? st.boardNodes[parent.get(prev.id)] : null;
           scoreTileEV(prev, prevParent);
-          triggerTileCoinsEV(prev, nodeRings.get(prev.id));
+          triggerTileCoinsEV(prev, nodeRings.get(prev.id), { parentNode: prevParent });
         }
       }
     }
@@ -418,10 +452,6 @@ function evaluateExpectedWave(sim) {
   }
 
   const base0 = st.boardNodes[0];
-  if (armEndNodes.length > 0) {
-    const longestEnd = armEndNodes.reduce((a, b) => (nodeRings.get(b.id) > nodeRings.get(a.id) ? b : a), armEndNodes[0]);
-    triggerEventCoinsEV('LONGEST_ARM_END', longestEnd, nodeRings.get(longestEnd.id));
-  }
   if (maxRing > 0) liveMult += maxRing * 100;
 
   const fivesSum = sim.getExposedArmEndSum();

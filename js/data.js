@@ -30,7 +30,7 @@ const COIN_ICONS = {
   scrappy_slug: '⊘',
   blanket_ducat: '○',
   nickel_of_fives: '5',
-  echo_sovereign: '◈',
+  first_step_penny: '①',
   midway_groat: '◐',
   tails_up_mark: '↺',
   sprawlers_compass: '✦',
@@ -53,7 +53,13 @@ const COIN_ICONS = {
   maths_mite: '±',
   ringmasters_token: '◎',
   fates_farthing: '✶',
-  lantern_loonie: '☀\uFE0E'
+  lantern_loonie: '☀\uFE0E',
+  hoarders_crown: '♜',
+  reserve_shilling: '⛨',
+  tin_foil_penny: '✦',
+  counterfeit_sovereign: '⚐',
+  true_sovereign: '♔',
+  twin_bell_shilling: '⍾'
 };
 
 // Distinct flat minted coin palettes per coin (independent of rarity, modeled after the Coin Mint Grab Bag gold coin!)
@@ -71,7 +77,7 @@ const COIN_PALETTES = {
   scrappy_slug:          { rim: '#d9f99d', face: '#7cc416', edge: '#487a08' }, // Acid Lime
   blanket_ducat:         { rim: '#fef3c7', face: '#cbb788', edge: '#87754e' }, // Pearl Ivory
   nickel_of_fives:       { rim: '#6ee7b7', face: '#10b981', edge: '#047857' }, // Emerald Green
-  echo_sovereign:        { rim: '#d8b4fe', face: '#9333ea', edge: '#641ea3' }, // Royal Violet
+  first_step_penny:      { rim: '#d8b4fe', face: '#9333ea', edge: '#641ea3' }, // Royal Violet
   midway_groat:          { rim: '#a5b4fc', face: '#4f46e5', edge: '#342ca6' }, // Periwinkle Indigo
   tails_up_mark:         { rim: '#67e8f9', face: '#0891b2', edge: '#125c73' }, // Cerulean Teal
   sprawlers_compass:     { rim: '#bef264', face: '#5ca30d', edge: '#396905' }, // Chartreuse Moss
@@ -94,7 +100,13 @@ const COIN_PALETTES = {
   maths_mite:            { rim: '#99f6e4', face: '#0f766e', edge: '#134e4a' }, // Chalkboard Teal
   ringmasters_token:     { rim: '#fecaca', face: '#dc2626', edge: '#7f1d1d' }, // Circus Scarlet
   fates_farthing:        { rim: '#ddd6fe', face: '#7c3aed', edge: '#4c1d95' }, // Astral Violet
-  lantern_loonie:        { rim: '#fef08a', face: '#f59e0b', edge: '#b45309' }  // Lantern Amber
+  lantern_loonie:        { rim: '#fef08a', face: '#f59e0b', edge: '#b45309' }, // Lantern Amber
+  hoarders_crown:        { rim: '#fde047', face: '#ca8a04', edge: '#713f12' }, // Hoard Gold
+  reserve_shilling:      { rim: '#cbd5e1', face: '#64748b', edge: '#334155' }, // Reserve Pewter
+  tin_foil_penny:        { rim: '#f1f5f9', face: '#94a3b8', edge: '#475569' }, // Crinkled Tin
+  counterfeit_sovereign: { rim: '#fed7aa', face: '#d97706', edge: '#78350f' }, // Brass Counterfeit
+  true_sovereign:        { rim: '#fef9c3', face: '#eab308', edge: '#854d0e' }, // Pure Sovereign Gold
+  twin_bell_shilling:    { rim: '#fbcfe8', face: '#db2777', edge: '#831843' }  // Bell Magenta
 };
 
 function getCoinPalette(coinOrId) {
@@ -137,7 +149,11 @@ function formatCoinTrigger(trig) {
     case 'FULL_HAND_PLAYED': return `All ${trig.minPlacements || 5} Placed (1/W)`;
     case 'ON_WAVE_FIRE_PER_UNUSED_DISCARD': return 'Go! / Unused Discard';
     case 'ALL_FIVES': return 'All-Fives';
-    case 'LONGEST_ARM_END': return 'Last Tile (1/W)';
+    case 'FIRST_STEP_RETRIGGER': return 'Step 1 Tile';
+    case 'DOUBLE_RETRIGGER': return 'Double Tile';
+    case 'ON_WAVE_FIRE_PER_HELD_DOUBLE': return 'Go! / Double in Hand';
+    case 'ON_WAVE_FIRE_HELD_HAND': return 'Go! (Lowest Hand Tile)';
+    case 'DECAYING_WAVE_FIRE': return 'Go! (Melts Each Node)';
     case 'OTHER_COIN_TAILS': return 'Other Coin Tails';
     case 'MIN_ARM_ENDS': return `${trig.minArmEnds || 4}+ Arm Ends (1/W)`;
     case 'ENHANCED_TILE': return 'Enhanced Tile';
@@ -182,6 +198,9 @@ function getCoinSideLabel(coin, side) {
   if (eff && eff.applyStoredMult) {
     const raw = typeof coin.storedMult === 'number' && coin.storedMult > 0 ? coin.storedMult : (coin.triggerDef?.baseStoredMult || 200);
     const n = Math.round(raw / 100);
+    if (coin.triggerDef?.type === 'DECAYING_WAVE_FIRE') {
+      return `+${n} Multi (-1 Multi/node until melted)`;
+    }
     if (coin.triggerDef?.type === 'SCALING_NO_DISCARD') {
       return `+${n} Multi (+2/wave w/o Discard; resets on Discard)`;
     }
@@ -205,6 +224,9 @@ function getCoinSideLabel(coin, side) {
   }
   if (eff && eff.applyStoredPips) {
     const p = typeof coin.storedPips === 'number' && coin.storedPips > 0 ? coin.storedPips : (coin.triggerDef?.baseStoredPips || 12);
+    if (coin.triggerDef?.type === 'DECAYING_WAVE_FIRE') {
+      return `+${p} Pips (-8 Pips/node until melted)`;
+    }
     return `+${p} Pips (+4 perm on Step ${coin.triggerDef?.minRing || 4}+)`;
   }
   if (eff && (eff.addXMultPerCurse || eff.addMultPerCurse)) {

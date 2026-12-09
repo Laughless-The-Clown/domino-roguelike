@@ -333,23 +333,22 @@
       }
     },
     {
-      "id": "echo_sovereign",
-      "name": "Echo Sovereign",
+      "id": "first_step_penny",
+      "name": "First-Step Penny",
       "rarity": "Common",
       "cost": 5,
       "trigger": {
-        "type": "LONGEST_ARM_END",
-        "oncePerTurn": true
+        "type": "FIRST_STEP_RETRIGGER",
+        "ring": 1
       },
       "heads": {
-        "label": "Retrigger Last Tile x2",
-        "retriggerTarget": "TERMINAL",
-        "count": 2
+        "label": "Retrigger Step 1 tile & its Coins",
+        "retriggerTileFull": true
       },
       "tails": {
-        "label": "Retrigger Starting Tile x2",
-        "retriggerTarget": "BASE",
-        "count": 2
+        "label": "+15 Pips & +2 Multi",
+        "addPips": 15,
+        "addMult": 200
       }
     },
     {
@@ -792,6 +791,120 @@
         "label": "+2 Multi & +$1 (+1 Map Vision while equipped!)",
         "addMult": 200,
         "addMoney": 1
+      }
+    },
+    {
+      "id": "hoarders_crown",
+      "name": "Hoarder's Crown",
+      "rarity": "Uncommon",
+      "cost": 6,
+      "trigger": {
+        "type": "ON_WAVE_FIRE_PER_HELD_DOUBLE",
+        "oncePerTurn": true
+      },
+      "heads": {
+        "label": "x1.25 Multi per Double held in hand",
+        "xMultPerUnit": 125
+      },
+      "tails": {
+        "label": "+25 Pips per Double held in hand",
+        "addPipsPerUnit": 25
+      }
+    },
+    {
+      "id": "reserve_shilling",
+      "name": "Reserve Shilling",
+      "rarity": "Common",
+      "cost": 4,
+      "trigger": {
+        "type": "ON_WAVE_FIRE_HELD_HAND",
+        "oncePerTurn": true
+      },
+      "heads": {
+        "label": "+1 Multi per pip of lowest held tile",
+        "addMultPerLowestHeldPip": 100
+      },
+      "tails": {
+        "label": "+5 Pips per pip of lowest held tile",
+        "addPipsPerLowestHeldPip": 5
+      }
+    },
+    {
+      "id": "tin_foil_penny",
+      "name": "Tin Foil Penny",
+      "rarity": "Common",
+      "cost": 3,
+      "trigger": {
+        "type": "DECAYING_WAVE_FIRE",
+        "baseStoredMult": 600,
+        "baseStoredPips": 40,
+        "decayMultPerNode": 100,
+        "decayPipsPerNode": 8,
+        "oncePerTurn": true
+      },
+      "heads": {
+        "label": "+6 Multi (-1 Multi per node until melted)",
+        "applyStoredMult": true
+      },
+      "tails": {
+        "label": "+40 Pips (-8 Pips per node until melted)",
+        "applyStoredPips": true
+      }
+    },
+    {
+      "id": "counterfeit_sovereign",
+      "name": "Counterfeit Sovereign",
+      "rarity": "Common",
+      "cost": 3,
+      "trigger": {
+        "type": "ON_WAVE_FIRE",
+        "tarnishChance": 0.1667,
+        "unlocksFlag": "unlockedTrueSovereign",
+        "oncePerTurn": true
+      },
+      "heads": {
+        "label": "+$4 (1-in-6 chance to tarnish after node)",
+        "addMoney": 4
+      },
+      "tails": {
+        "label": "+5 Multi (1-in-6 chance to tarnish after node)",
+        "addMult": 500
+      }
+    },
+    {
+      "id": "true_sovereign",
+      "name": "True Sovereign",
+      "rarity": "Rare",
+      "cost": 8,
+      "requiresRunFlag": "unlockedTrueSovereign",
+      "trigger": {
+        "type": "ON_WAVE_FIRE",
+        "oncePerTurn": true
+      },
+      "heads": {
+        "label": "x2.5 Multi",
+        "xMult": 250
+      },
+      "tails": {
+        "label": "+$8",
+        "addMoney": 8
+      }
+    },
+    {
+      "id": "twin_bell_shilling",
+      "name": "Twin-Bell Shilling",
+      "rarity": "Rare",
+      "cost": 8,
+      "trigger": {
+        "type": "DOUBLE_RETRIGGER"
+      },
+      "heads": {
+        "label": "Retrigger Double & its Coins",
+        "retriggerTileFull": true
+      },
+      "tails": {
+        "label": "x1.25 Multi",
+        "xMult": 125
       }
     }
   ],

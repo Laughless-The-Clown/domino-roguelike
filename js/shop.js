@@ -10,7 +10,8 @@ function pickEligibleCoins(count, excludeIds = new Set()) {
   const picked = [];
   const localExcl = new Set(excludeIds);
 
-  const isEligible = (c) => countOwnedCoinCopies(c.id) < maxCopies && !localExcl.has(c.id);
+  const isUnlocked = (c) => !c.requiresRunFlag || !!state[c.requiresRunFlag];
+  const isEligible = (c) => isUnlocked(c) && countOwnedCoinCopies(c.id) < maxCopies && !localExcl.has(c.id);
 
   // Rarity weights: 55% Common, 30% Uncommon, 15% Rare, with automatic fallback if exhausted
   const rollRarity = () => {
@@ -26,7 +27,7 @@ function pickEligibleCoins(count, excludeIds = new Set()) {
     }
     // Ultimate fallback if player owns every single coin at cap
     if (candidates.length === 0) {
-      candidates = COIN_POOL.filter(c => !localExcl.has(c.id));
+      candidates = COIN_POOL.filter(c => isUnlocked(c) && !localExcl.has(c.id));
     }
     if (candidates.length === 0) break;
 

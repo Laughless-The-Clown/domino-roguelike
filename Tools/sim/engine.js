@@ -514,6 +514,25 @@ function createHeadlessEngine(opts = {}) {
         st.liveMult += totalM;
         if (acc) acc.mult += totalM;
       }
+      if ((effect.addMultPerLowestHeldPip || effect.addPipsPerLowestHeldPip) && Array.isArray(st.hand) && st.hand.length > 0) {
+        let minSum = Infinity;
+        for (const t of st.hand) {
+          const s = (t.pipA > 0 ? t.pipA : 0) + (t.pipB > 0 ? t.pipB : 0);
+          if (s < minSum) minSum = s;
+        }
+        if (minSum < Infinity && minSum > 0) {
+          if (effect.addMultPerLowestHeldPip) {
+            const addM = minSum * effect.addMultPerLowestHeldPip;
+            st.liveMult += addM;
+            if (acc) acc.mult += addM;
+          }
+          if (effect.addPipsPerLowestHeldPip) {
+            const addP = minSum * effect.addPipsPerLowestHeldPip;
+            st.livePips += addP;
+            if (acc) acc.pips += addP;
+          }
+        }
+      }
       if (effect.fallbackAddPips) {
         st.livePips += effect.fallbackAddPips;
         if (acc) acc.pips += effect.fallbackAddPips;
@@ -531,6 +550,8 @@ function createHeadlessEngine(opts = {}) {
     function isEffectiveDoubleSync(node) {
       if (!node) return false;
       if (node.isDouble) return true;
+      if (node.pipA === node.pipB && node.pipA >= 0) return true;
+      if (node.pipA === 9 || node.pipB === 9) return true;
       if (hasActiveCoinSync('sevenpence')) {
         const sum = (node.pipA > 0 ? node.pipA : 0) + (node.pipB > 0 ? node.pipB : 0);
         if (sum === 7) return true;
@@ -651,6 +672,15 @@ function createHeadlessEngine(opts = {}) {
           flipCoinSync(j, node, usedSet, { fromTailsUpChain: true });
         }
       }
+
+      const wantsRetrigger = !opts.fromRetrigger && node && (
+        (triggerH && effCoin.heads?.retriggerTileFull) ||
+        (triggerT && effCoin.tails?.retriggerTileFull)
+      );
+      if (wantsRetrigger) {
+        scoreTileSync(node, usedSet, opts.parentNode || null);
+        triggerCoinsForTileSync(node, node.ring, usedSet, { fromRetrigger: true, parentNode: opts.parentNode || null });
+      }
     }
 
     function scoreTileSync(node, usedSet, parentNode = null) {
@@ -693,7 +723,7 @@ function createHeadlessEngine(opts = {}) {
       } else if (node.enhancement === 'charged' && st.coins.length > 0) {
         const randIdx = Math.floor(mathProxy.random() * st.coins.length);
         const p0 = st.livePips, m0 = st.liveMult;
-        flipCoinSync(randIdx, node, usedSet);
+        flipCoinSync(randIdx, node, usedSet, { fromRetrigger: true });
         tAcc.enhPips += Math.max(0, st.livePips - p0);
         if (st.liveMult > m0) {
           const c = st.coins[randIdx];
@@ -703,7 +733,7 @@ function createHeadlessEngine(opts = {}) {
       }
     }
 
-    function triggerCoinsForTileSync(node, curRing, usedSet) {
+    function triggerCoinsForTileSync(node, curRing, usedSet, opts = {}) {
       const pipSum = (node.pipA > 0 ? node.pipA : 0) + (node.pipB > 0 ? node.pipB : 0);
       for (let i = 0; i < st.coins.length; i++) {
         const coin = st.coins[i];
@@ -738,9 +768,13 @@ function createHeadlessEngine(opts = {}) {
           match = pipSum === (trig.sum || 7);
         } else if (trig.type === 'OFF_PIP_BRIDGE') {
           match = !!node.isOffPipBridge;
+        } else if (trig.type === 'FIRST_STEP_RETRIGGER') {
+          match = !opts.fromRetrigger && curRing === (trig.ring || 1);
+        } else if (trig.type === 'DOUBLE_RETRIGGER') {
+          match = !opts.fromRetrigger && isEffectiveDoubleSync(node);
         }
 
-        if (match) flipCoinSync(i, node, usedSet);
+        if (match) flipCoinSync(i, node, usedSet, { parentNode: opts.parentNode || null, fromRetrigger: !!opts.fromRetrigger });
       }
     }
 
@@ -782,8 +816,13 @@ function createHeadlessEngine(opts = {}) {
             match = unitCount > 0;
           } else if (trig.type === 'MIN_ARM_ENDS') {
             match = (evCtx.armEndCount || 0) >= (trig.minArmEnds || 4);
-          } else if (trig.type === 'ON_WAVE_FIRE' || trig.type === 'ON_WAVE_FIRE_PER_CURSE' || trig.type === 'SCALING_SHATTER' || trig.type === 'SCALING_DISSOLVE_ENH') {
+          } else if (trig.type === 'ON_WAVE_FIRE' || trig.type === 'ON_WAVE_FIRE_PER_CURSE' || trig.type === 'SCALING_SHATTER' || trig.type === 'SCALING_DISSOLVE_ENH' || trig.type === 'DECAYING_WAVE_FIRE') {
             match = true;
+          } else if (trig.type === 'ON_WAVE_FIRE_PER_HELD_DOUBLE') {
+            unitCount = (st.hand || []).filter(t => isEffectiveDoubleSync(t)).length;
+            match = unitCount > 0;
+          } else if (trig.type === 'ON_WAVE_FIRE_HELD_HAND') {
+            match = (st.hand || []).length > 0;
           } else if (trig.type === 'SCALING_NO_DISCARD') {
             const storeCoin = effCoin;
             if (typeof storeCoin.storedMult !== 'number' || storeCoin.storedMult <= 0) {
@@ -840,7 +879,7 @@ function createHeadlessEngine(opts = {}) {
           tAcc.doubleMult += dblAdd;
         }
 
-        triggerCoinsForTileSync(node, ring, coinsUsedThisTurn);
+        triggerCoinsForTileSync(node, ring, coinsUsedThisTurn, { parentNode: pNode });
 
         if (node.enhancement === 'obsidian') {
           armEndNodes.push(node);
@@ -890,7 +929,7 @@ function createHeadlessEngine(opts = {}) {
               if (prev.enhancement === 'crystal') tAcc.enhXMult *= (st.liveMult / Math.max(1, m0));
               else tAcc.enhMult += (st.liveMult - m0);
             }
-            triggerCoinsForTileSync(prev, prev.ring, coinsUsedThisTurn);
+            triggerCoinsForTileSync(prev, prev.ring, coinsUsedThisTurn, { parentNode: prevParent });
           }
         }
       }
@@ -900,10 +939,6 @@ function createHeadlessEngine(opts = {}) {
     }
 
     const base0 = st.boardNodes[0];
-    if (armEndNodes.length > 0) {
-      const longestEnd = armEndNodes.reduce((a, b) => (b.ring > a.ring ? b : a), armEndNodes[0]);
-      triggerCoinsForEventSync('LONGEST_ARM_END', longestEnd, longestEnd.ring, coinsUsedThisTurn);
-    }
 
     if (maxRing > 0) {
       st.liveMult += maxRing * 100;
@@ -947,7 +982,8 @@ function createHeadlessEngine(opts = {}) {
     let shatters = { crystal: 0, cracked: [] };
 
     const handleShatters = () => {
-      const shatterOdds = Math.min(1, 0.25 * getOddsMultiplierSync());
+      const oddsMult = getOddsMultiplierSync();
+      const shatterOdds = Math.min(1, 0.25 * oddsMult);
       for (const node of st.boardNodes) {
         if (node.enhancement === 'crystal' && mathProxy.random() < shatterOdds) {
           st.masterBag = st.masterBag.filter(t => t.uid !== node.uid);
@@ -959,6 +995,19 @@ function createHeadlessEngine(opts = {}) {
         if (c.modifier === 'cracked' && mathProxy.random() < shatterOdds) {
           ctx.__sim.notifyTileOrCoinBroken(1);
           shatters.cracked.push(c.id);
+          return false;
+        }
+        if (c.triggerDef?.type === 'DECAYING_WAVE_FIRE') {
+          c.storedMult = (c.storedMult || c.triggerDef.baseStoredMult || 600) - (c.triggerDef.decayMultPerNode || 100);
+          c.storedPips = Math.max(0, (c.storedPips || c.triggerDef.baseStoredPips || 40) - (c.triggerDef.decayPipsPerNode || 8));
+          if (c.storedMult <= 0) {
+            ctx.__sim.notifyTileOrCoinBroken(1);
+            return false;
+          }
+        }
+        if (c.triggerDef?.tarnishChance && mathProxy.random() < Math.min(1, c.triggerDef.tarnishChance * oddsMult)) {
+          ctx.__sim.notifyTileOrCoinBroken(1);
+          if (c.triggerDef.unlocksFlag) st[c.triggerDef.unlocksFlag] = true;
           return false;
         }
         return true;
