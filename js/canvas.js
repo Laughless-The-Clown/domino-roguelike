@@ -330,8 +330,26 @@ function spawnCollageShape(kind, node, opts = {}) {
   const baseGx = (node.cells[0].x + node.cells[1].x) / 2;
   const baseGy = (node.cells[0].y + node.cells[1].y) / 2;
 
+  // Choose shape from the Frutiger Metro collage pool (bullseye, nested_star, hex_ring, zigzag_arrow)
+  let shapeKind;
+  if (kind === 'hex_ring' || kind === 'zigzag_arrow' || opts.exactKind) {
+    shapeKind = kind;
+  } else if (kind === 'nested_star') {
+    const r = Math.random();
+    shapeKind = r < 0.54 ? 'nested_star' : (r < 0.77 ? 'hex_ring' : 'zigzag_arrow');
+  } else {
+    const r = Math.random();
+    shapeKind = r < 0.42 ? 'bullseye' : (r < 0.72 ? 'hex_ring' : 'zigzag_arrow');
+  }
+
   // Wider random offset around the triggering tile (starts centered on tile, glides out while growing!)
-  const ang = Math.random() * Math.PI * 2;
+  let ang = Math.random() * Math.PI * 2;
+  if (shapeKind === 'zigzag_arrow') {
+    const baseDist = Math.hypot(baseGx, baseGy);
+    if (baseDist > 1.0) {
+      ang = Math.atan2(baseGy, baseGx) + (Math.random() - 0.5) * Math.PI * 0.85;
+    }
+  }
   const dist = (opts.offsetMin ?? 4.2) + Math.random() * (opts.offsetSpan ?? 8.2);
   const gx = baseGx + Math.cos(ang) * dist;
   const gy = baseGy + Math.sin(ang) * dist;
@@ -343,7 +361,6 @@ function spawnCollageShape(kind, node, opts = {}) {
   const c2 = opts.c2 || (variant === 0 ? '#ffffff' : variant === 1 ? main : light);
   const c3 = opts.c3 || (variant === 0 ? deep : variant === 1 ? '#ffffff' : main);
 
-  const shapeKind = kind === 'nested_star' ? 'nested_star' : 'bullseye';
   const rawScore = typeof opts.score === 'number' ? Math.max(1, opts.score) : (opts.size ?? 45);
   const jitter = 0.88 + Math.random() * 0.24;
 
@@ -380,8 +397,15 @@ function spawnCollageShape(kind, node, opts = {}) {
     r: 2,
     curTargetR: targetR,
     targetR,
-    rot: opts.rot ?? (Math.random() * Math.PI * 2),
-    vrot: shapeKind === 'nested_star' ? ((Math.random() < 0.5 ? 1 : -1) * (0.0045 + Math.random() * 0.0045)) : 0,
+    rot: shapeKind === 'zigzag_arrow'
+      ? (Math.hypot(gx, gy) > 0.5 ? Math.atan2(gy, gx) : ang)
+      : (opts.rot ?? (Math.random() * Math.PI * 2)),
+    vrot: shapeKind === 'nested_star'
+      ? ((Math.random() < 0.5 ? 1 : -1) * (0.0045 + Math.random() * 0.0045))
+      : shapeKind === 'hex_ring'
+        ? ((Math.random() < 0.5 ? 1 : -1) * (0.0022 + Math.random() * 0.0028))
+        : 0,
+    flipY: Math.random() < 0.5 ? 1 : -1,
     c1, c2, c3,
     silhouetted: false,
     depth: 0.68 + Math.random() * 0.14,
@@ -451,6 +475,69 @@ function drawVectorStar(cx, cy, outerR, innerR, points, rot, fill, stroke, lineW
   ctx.closePath();
   if (fill) { ctx.fillStyle = fill; ctx.fill(); }
   if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lineW; ctx.lineJoin = 'round'; ctx.stroke(); }
+  ctx.restore();
+}
+
+function drawHexRingBand(outerR, innerR, fill) {
+  ctx.beginPath();
+  for (let i = 0; i < 6; i++) {
+    const a = (i * Math.PI) / 3 - Math.PI / 6;
+    const x = Math.cos(a) * outerR, y = Math.sin(a) * outerR;
+    if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+  }
+  ctx.closePath();
+  if (innerR > 0.5) {
+    for (let i = 0; i < 6; i++) {
+      const a = (i * Math.PI) / 3 - Math.PI / 6;
+      const x = Math.cos(a) * innerR, y = Math.sin(a) * innerR;
+      if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    }
+    ctx.closePath();
+  }
+  ctx.fillStyle = fill;
+  ctx.fill('evenodd');
+}
+
+function drawZigzagArrow(r, flipY, c1, c2, silhouetted) {
+  ctx.save();
+  if (flipY < 0) ctx.scale(1, -1);
+  const pts = [
+    [-0.96,  0.06],
+    [-0.62, -0.26],
+    [-0.26,  0.26],
+    [ 0.10, -0.22],
+    [ 0.54,  0.00]
+  ];
+  const strokeShaft = (w, col) => {
+    ctx.beginPath();
+    ctx.moveTo(pts[0][0] * r, pts[0][1] * r);
+    for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0] * r, pts[i][1] * r);
+    ctx.strokeStyle = col;
+    ctx.lineWidth = Math.max(1.5, w);
+    ctx.lineJoin = 'miter';
+    ctx.miterLimit = 6;
+    ctx.lineCap = 'butt';
+    ctx.stroke();
+  };
+  const fillHead = (tipX, wingX, wingY, notchX, col) => {
+    ctx.beginPath();
+    ctx.moveTo(tipX * r, 0);
+    ctx.lineTo(wingX * r, -wingY * r);
+    ctx.lineTo(notchX * r, 0);
+    ctx.lineTo(wingX * r,  wingY * r);
+    ctx.closePath();
+    ctx.fillStyle = col;
+    ctx.fill();
+  };
+
+  strokeShaft(r * 0.34, '#06080d');
+  fillHead(1.06, 0.30, 0.46, 0.44, '#06080d');
+  if (!silhouetted) {
+    strokeShaft(r * 0.20, c1);
+    fillHead(0.91, 0.39, 0.33, 0.50, c1);
+    strokeShaft(r * 0.075, c2);
+    fillHead(0.76, 0.48, 0.18, 0.55, c2);
+  }
   ctx.restore();
 }
 
@@ -524,6 +611,11 @@ function drawCollageLayer() {
         ctx.arc(0, 0, Math.max(1, s.r), 0, Math.PI * 2);
         ctx.fillStyle = '#06080d';
         ctx.fill();
+      } else if (s.kind === 'hex_ring') {
+        const hr = Math.max(2, s.r);
+        drawHexRingBand(hr, hr * 0.40, '#06080d');
+      } else if (s.kind === 'zigzag_arrow') {
+        drawZigzagArrow(Math.max(2, s.r), s.flipY || 1, '#06080d', '#06080d', true);
       } else {
         drawVectorStar(0, 0, s.r, s.r * 0.44, 5, 0, '#06080d', null, 0);
       }
@@ -544,6 +636,17 @@ function drawCollageLayer() {
         ctx.fillStyle = b.col;
         ctx.fill();
       }
+    } else if (s.kind === 'hex_ring') {
+      // Hollow concentric Frutiger Metro hexagon rings (3 level shades + Black & White)
+      const hr = Math.max(2, s.r);
+      drawHexRingBand(hr,        hr * 0.40, '#06080d');
+      drawHexRingBand(hr * 0.90, hr * 0.46, s.c1);
+      drawHexRingBand(hr * 0.73, hr * 0.46, '#06080d');
+      drawHexRingBand(hr * 0.68, hr * 0.51, s.c2);
+      drawHexRingBand(hr * 0.51, hr * 0.46, '#ffffff');
+    } else if (s.kind === 'zigzag_arrow') {
+      // Outward-pointing layered zig-zag arrow
+      drawZigzagArrow(Math.max(2, s.r), s.flipY || 1, s.c1, s.c2, false);
     } else if (s.kind === 'nested_star') {
       // Completely opaque nested multi-stroke 5-point Frutiger stars (3 level shades + Black & White)
       drawVectorStar(0, 0, s.r,        s.r * 0.44, 5, 0, '#06080d', s.c1, 6);
