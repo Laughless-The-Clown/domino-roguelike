@@ -67,7 +67,7 @@ async function fireWave() {
       node.ring = ring;
       await scoreTile(node, coinsUsedThisTurn, pNode);
 
-      if (node.isDouble && state.activeBoss?.id !== 'monolith') {
+      if (isEffectiveDouble(node) && state.activeBoss?.id !== 'monolith') {
         const dblAdd = state.activeAnomaly?.id === 'heavy_gravity' ? 400 : 200;
         state.liveMult += dblAdd;
         animState.comboCount++;
@@ -207,9 +207,10 @@ async function fireWave() {
     await triggerCoinsForEvent('ALL_FIVES', base0, maxRing, coinsUsedThisTurn);
   }
 
-  // End-of-wave Coin Triggers (Tinker's Washer, Scrappy Slug, Sprawler's Compass, Ledger Token, Minter's Stamp)
+  // End-of-wave Coin Triggers
   await triggerCoinsForEvent('WAVE_END', base0, maxRing, coinsUsedThisTurn, {
-    armEndCount: armEndNodes.length
+    armEndCount: armEndNodes.length,
+    maxRing
   });
 
   if (state.turn === (state.maxTurns || 3)) {
@@ -252,6 +253,7 @@ async function fireWave() {
     }
     state.placementsLeft = state.maxPlacements;
     state.placementsThisTurn = 0;
+    state.discardedThisWave = false;
     drawToHand(getEffectiveHandSize());
     autoSelectPlayable();
     renderAll();
@@ -335,10 +337,39 @@ async function scoreTile(node, usedSet, parentNode = null) {
   updateScoreUI();
 }
 
-// === DATA-DRIVEN COIN TRIGGER MATCHERS (ALL 24 COINS) ===
+// === DATA-DRIVEN COIN TRIGGER MATCHERS (ALL 36 COINS) ===
 function isCoinDisabled(coin) {
   return !!coin && (state.activeBoss?.id === 'tarnish' || state.activeAnomaly?.id === 'dead_slot')
     && state.tarnishedCoinId === coin.instanceId;
+}
+
+function isEffectiveDouble(node) {
+  if (!node) return false;
+  if (node.isDouble) return true;
+  if (typeof hasActiveCoin === 'function' && hasActiveCoin('sevenpence')) {
+    const sum = (node.pipA > 0 ? node.pipA : 0) + (node.pipB > 0 ? node.pipB : 0);
+    if (sum === 7) return true;
+  }
+  return false;
+}
+
+function getOddsMultiplier() {
+  return (typeof hasActiveCoin === 'function' && hasActiveCoin('fates_farthing')) ? 2 : 1;
+}
+
+function resolveEffectiveCoin(coinIdx) {
+  const own = state.coins[coinIdx];
+  if (!own) return null;
+  if (own.triggerDef?.type !== 'COPY_RIGHT_COIN') return { own, target: own, isCopy: false };
+  let cur = coinIdx + 1;
+  const seen = new Set([coinIdx]);
+  while (cur < state.coins.length && !seen.has(cur) && state.coins[cur]?.triggerDef?.type === 'COPY_RIGHT_COIN') {
+    seen.add(cur);
+    cur++;
+  }
+  const target = cur < state.coins.length ? state.coins[cur] : null;
+  if (!target || isCoinDisabled(target)) return { own, target: null, isCopy: true };
+  return { own, target, isCopy: true };
 }
 
 async function triggerCoinsForTile(node, ring, usedSet) {
@@ -346,7 +377,10 @@ async function triggerCoinsForTile(node, ring, usedSet) {
   for (let i = 0; i < state.coins.length; i++) {
     const coin = state.coins[i];
     if (isCoinDisabled(coin)) continue;
-    const trig = coin.triggerDef || {};
+    const res = resolveEffectiveCoin(i);
+    const effCoin = res?.target;
+    if (!effCoin) continue;
+    const trig = effCoin.triggerDef || {};
     let match = false;
 
     if (trig.type === 'PIP_MATCH' && Array.isArray(trig.pips)) {
@@ -362,13 +396,17 @@ async function triggerCoinsForTile(node, ring, usedSet) {
     } else if (trig.type === 'RING_RANGE') {
       match = ring >= (trig.minRing || 1) && ring <= (trig.maxRing || 2);
     } else if (trig.type === 'DOUBLE') {
-      match = !!node.isDouble;
+      match = isEffectiveDouble(node);
     } else if (trig.type === 'BENT_TILE') {
       match = !!node.isBent;
     } else if (trig.type === 'ENHANCED_TILE') {
       match = (!!node.enhancement && node.enhancement !== 'none') || (!!node.pipType && node.pipType !== 'none');
     } else if (trig.type === 'TILE_PIP_SUM_MIN') {
       match = pipSum >= (trig.minSum || 10);
+    } else if (trig.type === 'PIP_SUM_EQ') {
+      match = pipSum === (trig.sum || 7);
+    } else if (trig.type === 'OFF_PIP_BRIDGE') {
+      match = !!node.isOffPipBridge;
     }
 
     if (match) await flipCoin(i, node, usedSet);
@@ -379,22 +417,30 @@ async function triggerCoinsForEvent(evt, node, ring, usedSet, ctx = {}) {
   for (let i = 0; i < state.coins.length; i++) {
     const coin = state.coins[i];
     if (isCoinDisabled(coin)) continue;
-    const trig = coin.triggerDef || {};
+    const res = resolveEffectiveCoin(i);
+    const effCoin = res?.target;
+    const isCopyFallback = res?.isCopy && !effCoin;
+    const trig = effCoin ? (effCoin.triggerDef || {}) : {};
     let match = false;
     let unitCount = 1;
     let coinForgeTriggers = 0;
+    let stepGrowthTriggered = false;
 
-    if (evt === 'ARM_END' && trig.type === 'ARM_END') match = true;
+    if (isCopyFallback) {
+      if (evt === 'WAVE_END') match = true;
+    } else if (evt === 'ARM_END' && trig.type === 'ARM_END') match = true;
     else if (evt === 'ALL_FIVES' && trig.type === 'ALL_FIVES') match = true;
     else if (evt === 'LONGEST_ARM_END' && trig.type === 'LONGEST_ARM_END') match = true;
+    else if (evt === 'LOOP' && trig.type === 'LOOP') match = true;
     else if ((evt === 'LOOP' || evt === 'TURN_3') && trig.type === 'TURN_3_OR_LOOP') match = true;
     else if ((evt === 'LOOP' || evt === 'TURN_3') && (trig.type === 'SCALING_LOOP_OR_TURN_3' || trig.type === 'SCALING_LOOP' || trig.type === 'SCALING_ALL_FIVES_OR_LOOP')) {
-      if (typeof coin.storedMult !== 'number' || coin.storedMult === 0) {
-        coin.storedMult = trig.baseStoredMult || 200;
+      const storeCoin = effCoin;
+      if (typeof storeCoin.storedMult !== 'number' || storeCoin.storedMult === 0) {
+        storeCoin.storedMult = trig.baseStoredMult || 200;
       }
       if (evt === 'LOOP') {
         coinForgeTriggers = 1;
-        coin.storedMult += (trig.permanentAddMultPerTrigger || 200);
+        if (!res.isCopy) storeCoin.storedMult += (trig.permanentAddMultPerTrigger || 200);
       }
       match = true;
     } else if (evt === 'WAVE_END') {
@@ -405,7 +451,27 @@ async function triggerCoinsForEvent(evt, node, ring, usedSet, ctx = {}) {
         match = unitCount > 0;
       } else if (trig.type === 'MIN_ARM_ENDS') {
         match = (ctx.armEndCount || 0) >= (trig.minArmEnds || 4);
-      } else if (trig.type === 'ON_WAVE_FIRE') {
+      } else if (trig.type === 'ON_WAVE_FIRE' || trig.type === 'ON_WAVE_FIRE_PER_CURSE' || trig.type === 'SCALING_SHATTER' || trig.type === 'SCALING_DISSOLVE_ENH') {
+        match = true;
+      } else if (trig.type === 'SCALING_NO_DISCARD') {
+        const storeCoin = effCoin;
+        if (typeof storeCoin.storedMult !== 'number' || storeCoin.storedMult <= 0) {
+          storeCoin.storedMult = trig.baseStoredMult || 200;
+        }
+        if (!res.isCopy && !state.discardedThisWave) {
+          storeCoin.storedMult += (trig.permanentAddMultPerWave || 200);
+        }
+        match = true;
+      } else if (trig.type === 'SCALING_STEP_MIN') {
+        const storeCoin = effCoin;
+        if (typeof storeCoin.storedPips !== 'number' || storeCoin.storedPips <= 0) {
+          storeCoin.storedPips = trig.baseStoredPips || 12;
+        }
+        const waveMaxRing = ctx.maxRing ?? ring ?? 0;
+        if (waveMaxRing >= (trig.minRing || 4)) {
+          stepGrowthTriggered = true;
+          if (!res.isCopy) storeCoin.storedPips += (trig.permanentAddPipsPerTrigger || 4);
+        }
         match = true;
       } else if (trig.type === 'ON_WAVE_FIRE_PER_MODIFIED_COIN') {
         unitCount = state.coins.filter(c => c.modifier && c.modifier !== 'none').length;
@@ -414,7 +480,7 @@ async function triggerCoinsForEvent(evt, node, ring, usedSet, ctx = {}) {
     }
 
     if (match) {
-      await flipCoin(i, node, usedSet, { unitCount, forgeGrowthTriggers: coinForgeTriggers });
+      await flipCoin(i, node, usedSet, { unitCount, forgeGrowthTriggers: coinForgeTriggers, stepGrowthTriggered });
     }
   }
 }
@@ -465,6 +531,70 @@ function applyCoinSideEffect(effect, coin, node, opts = {}) {
   if (effect.applyStoredMult && (coin.storedMult || 0) > 0) {
     state.liveMult += coin.storedMult;
   }
+  if (effect.applyStoredMultAsPips) {
+    const rawM = (coin.storedMult || coin.triggerDef?.baseStoredMult || 200);
+    state.livePips += Math.round(rawM / 100) * effect.applyStoredMultAsPips;
+  }
+
+  // Acidic Austral: Dissolve 1 board tile's Enhancement permanently for +0.25x storedXMult
+  if (effect.dissolveEnhancement) {
+    if (typeof coin.storedXMult !== 'number' || coin.storedXMult <= 0) {
+      coin.storedXMult = coin.triggerDef?.baseStoredXMult || 115;
+    }
+    const enhancedNodes = state.boardNodes.filter(n => n.enhancement && n.enhancement !== 'none');
+    if (enhancedNodes.length > 0) {
+      const victim = enhancedNodes[Math.floor(Math.random() * enhancedNodes.length)];
+      const oldEnh = victim.enhancement;
+      victim.enhancement = 'none';
+      const bagTile = state.masterBag.find(t => t.uid === victim.uid);
+      if (bagTile) bagTile.enhancement = 'none';
+      const gain = coin.triggerDef?.permanentAddXMultPerDissolve || 25;
+      coin.storedXMult += gain;
+      spawnPopup(victim, `☣ DISSOLVED +${(gain / 100).toFixed(2)}×!`, '#a3e635');
+      addLog(`${coin.name} dissolved ${oldEnh} from ${victim.pipA}-${victim.pipB} (now ×${(coin.storedXMult / 100).toFixed(2)})!`);
+    }
+  }
+  if (effect.applyStoredXMult) {
+    const xm = (typeof coin.storedXMult === 'number' && coin.storedXMult > 0)
+      ? coin.storedXMult
+      : (coin.triggerDef?.baseStoredXMult || 125);
+    state.liveMult = Math.floor((state.liveMult * xm) / 100);
+  }
+  if (effect.applyHalfStoredXMult) {
+    const xm = (typeof coin.storedXMult === 'number' && coin.storedXMult > 0)
+      ? coin.storedXMult
+      : (coin.triggerDef?.baseStoredXMult || 125);
+    const half = Math.max(110, 100 + Math.floor((xm - 100) / 2));
+    state.liveMult = Math.floor((state.liveMult * half) / 100);
+  }
+
+  // Marathon: Stored Pips + double Step 4+ growth
+  if (effect.doublePipGrowthThisTurn && opts.stepGrowthTriggered) {
+    const extra = coin.triggerDef?.permanentAddPipsPerTrigger || 4;
+    coin.storedPips = (coin.storedPips || coin.triggerDef?.baseStoredPips || 12) + extra;
+  }
+  if (effect.applyStoredPips) {
+    const sp = (typeof coin.storedPips === 'number' && coin.storedPips > 0)
+      ? coin.storedPips
+      : (coin.triggerDef?.baseStoredPips || 12);
+    state.livePips += sp;
+  }
+
+  // Devil's Penny: Scales with carried Curses
+  if (effect.addXMultPerCurse) {
+    const curses = Array.isArray(state.curses) ? state.curses.length : 0;
+    const totalX = (effect.baseXMult || 110) + curses * effect.addXMultPerCurse;
+    state.liveMult = Math.floor((state.liveMult * totalX) / 100);
+  }
+  if (effect.addMultPerCurse) {
+    const curses = Array.isArray(state.curses) ? state.curses.length : 0;
+    const totalM = Math.max(effect.minMult || 200, curses * effect.addMultPerCurse);
+    state.liveMult += totalM;
+  }
+
+  // Copycat Coin fallback when no coin sits to its right
+  if (effect.fallbackAddPips) state.livePips += effect.fallbackAddPips;
+  if (effect.fallbackAddMult) state.liveMult += effect.fallbackAddMult;
 
   // Unicorn's Magic Penny: Temporarily paint triggering tile (or random adjacent non-Rainbow tile) Rainbow for this node only
   if (effect.paintPipType && node) {
@@ -528,8 +658,13 @@ async function flipCoin(coinIdx, node, usedSet, opts = {}) {
     coin.lastFace = triggerH ? 'H' : 'T';
   } else {
     let chance = coin.headsChance;
+    // Fate's Farthing doubles listed Weighted odds (75% -> 100%)
+    if (getOddsMultiplier() > 1) {
+      if (coin.modifier === 'weighted') chance = 1.0;
+      else if (coin.modifier === 'weighted_tails') chance = 0.0;
+    }
     // Global Node Anomaly odds (Tails Tide = 75% Tails, Heads Rush = 75% Heads) unless 100% locked!
-    if (coin.modifier !== 'double_headed' && coin.modifier !== 'double_tailed') {
+    if (coin.modifier !== 'double_headed' && coin.modifier !== 'double_tailed' && chance > 0 && chance < 1) {
       if (state.activeAnomaly?.id === 'tails_tide') chance = 0.25;
       else if (state.activeAnomaly?.id === 'heads_rush') chance = 0.75;
     }
@@ -538,8 +673,9 @@ async function flipCoin(coinIdx, node, usedSet, opts = {}) {
     coin.lastFace = isHeads ? 'H' : 'T';
   }
 
-  // Clover Pips (♣): 50% safe chance to trigger BOTH Heads & Tails!
-  if (node?.pipType === 'clover' && !(triggerH && triggerT) && Math.random() < 0.5) {
+  // Clover Pips (♣): 50% (100% with Fate's Farthing) safe chance to trigger BOTH Heads & Tails!
+  const cloverOdds = Math.min(1, 0.5 * getOddsMultiplier());
+  if (node?.pipType === 'clover' && !(triggerH && triggerT) && Math.random() < cloverOdds) {
     triggerH = true;
     triggerT = true;
     coin.lastFace = 'B';
@@ -548,9 +684,11 @@ async function flipCoin(coinIdx, node, usedSet, opts = {}) {
 
   AudioFX.coin(triggerH);
 
+  const effRes = resolveEffectiveCoin(coinIdx);
+  const effCoin = effRes?.target || coin;
   const preScore = Math.floor((state.livePips * state.liveMult) / 100);
-  if (triggerH) applyCoinSideEffect(coin.heads, coin, node, opts);
-  if (triggerT) applyCoinSideEffect(coin.tails, coin, node, opts);
+  if (triggerH) applyCoinSideEffect(effCoin.heads, effCoin, node, opts);
+  if (triggerT) applyCoinSideEffect(effCoin.tails, effCoin, node, opts);
   const coinScoreDelta = Math.max(18, Math.floor((state.livePips * state.liveMult) / 100) - preScore);
 
   animState.comboCount++;
@@ -577,11 +715,12 @@ async function flipCoin(coinIdx, node, usedSet, opts = {}) {
   updateScoreUI();
   await new Promise(r => setTimeout(r, 240 / state.speed));
 
-  // Tails-Up Mark (OTHER_COIN_TAILS) — guarded against infinite ping-pong with Double Mint!
-  if (triggerT && !opts.fromTailsUpChain && coin.id !== 'tails_up_mark') {
+  // Tails-Up Mark (OTHER_COIN_TAILS) — guarded against infinite ping-pong with Double Mint & Copycat!
+  if (triggerT && !opts.fromTailsUpChain && effCoin.id !== 'tails_up_mark') {
     for (let j = 0; j < state.coins.length; j++) {
       const other = state.coins[j];
-      if (j === coinIdx || other.triggerDef?.type !== 'OTHER_COIN_TAILS') continue;
+      const otherEff = resolveEffectiveCoin(j)?.target;
+      if (j === coinIdx || otherEff?.triggerDef?.type !== 'OTHER_COIN_TAILS') continue;
       if (isCoinDisabled(other)) continue;
       await flipCoin(j, node, usedSet, { fromTailsUpChain: true });
     }
@@ -589,14 +728,17 @@ async function flipCoin(coinIdx, node, usedSet, opts = {}) {
 }
 
 function handleEndOfRoundShatters() {
+  const shatterOdds = Math.min(1, 0.25 * getOddsMultiplier());
   for (const node of state.boardNodes) {
-    if (node.enhancement === 'crystal' && Math.random() < 0.25) {
+    if (node.enhancement === 'crystal' && Math.random() < shatterOdds) {
       state.masterBag = state.masterBag.filter(t => t.uid !== node.uid);
+      if (typeof notifyTileOrCoinBroken === 'function') notifyTileOrCoinBroken(1);
       addLog(`Crystal tile (${node.pipA}-${node.pipB}) shattered permanently!`);
     }
   }
   state.coins = state.coins.filter(c => {
-    if (c.modifier === 'cracked' && Math.random() < 0.25) {
+    if (c.modifier === 'cracked' && Math.random() < shatterOdds) {
+      if (typeof notifyTileOrCoinBroken === 'function') notifyTileOrCoinBroken(1);
       addLog(`Cracked Coin (${c.name}) shattered after the node!`);
       return false;
     }

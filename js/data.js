@@ -42,7 +42,18 @@ const COIN_ICONS = {
   titans_crown: 'Ω',
   minters_stamp: '★',
   forge_medallion: '⚒\uFE0E',
-  unicorn_coin: '♞\uFE0E'
+  unicorn_coin: '♞\uFE0E',
+  tuning_tuppence: '♫',
+  keepers_koin: '⚿',
+  acidic_austral: '☣\uFE0E',
+  marathon: '»',
+  devils_penny: 'Ψ',
+  copycat_coin: '⧉',
+  sevenpence: '7',
+  maths_mite: '±',
+  ringmasters_token: '◎',
+  fates_farthing: '✶',
+  lantern_loonie: '☀\uFE0E'
 };
 
 // Distinct flat minted coin palettes per coin (independent of rarity, modeled after the Coin Mint Grab Bag gold coin!)
@@ -72,7 +83,18 @@ const COIN_PALETTES = {
   titans_crown:          { rim: '#fcd34d', face: '#b45309', edge: '#78350f' }, // Imperial Bronze
   minters_stamp:         { rim: '#fef08a', face: '#eab308', edge: '#a16207' }, // Lemon Sunburst
   forge_medallion:       { rim: '#fdba74', face: '#c2410c', edge: '#7c2d12' }, // Ember Scarlet
-  unicorn_coin:          { rim: '#fbcfe8', face: '#ec4899', edge: '#9d174d' }  // Bubblegum Pink
+  unicorn_coin:          { rim: '#fbcfe8', face: '#ec4899', edge: '#9d174d' }, // Bubblegum Pink
+  tuning_tuppence:       { rim: '#a5f3fc', face: '#06b6d4', edge: '#155e75' }, // Resonant Aqua
+  keepers_koin:          { rim: '#fde68a', face: '#d97706', edge: '#92400e' }, // Vault Brass
+  acidic_austral:        { rim: '#d9f99d', face: '#65a30d', edge: '#365314' }, // Acidic Lime
+  marathon:              { rim: '#93c5fd', face: '#0284c7', edge: '#0c4a6e' }, // Sprint Cobalt
+  devils_penny:          { rim: '#fda4af', face: '#be123c', edge: '#881337' }, // Brimstone Crimson
+  copycat_coin:          { rim: '#e0e7ff', face: '#6366f1', edge: '#3730a3' }, // Mirror Indigo
+  sevenpence:            { rim: '#f5d0fe', face: '#a21caf', edge: '#701a75' }, // Lucky Orchid
+  maths_mite:            { rim: '#99f6e4', face: '#0f766e', edge: '#134e4a' }, // Chalkboard Teal
+  ringmasters_token:     { rim: '#fecaca', face: '#dc2626', edge: '#7f1d1d' }, // Circus Scarlet
+  fates_farthing:        { rim: '#ddd6fe', face: '#7c3aed', edge: '#4c1d95' }, // Astral Violet
+  lantern_loonie:        { rim: '#fef08a', face: '#f59e0b', edge: '#b45309' }  // Lantern Amber
 };
 
 function getCoinPalette(coinOrId) {
@@ -126,17 +148,73 @@ function formatCoinTrigger(trig) {
     case 'SCALING_LOOP_OR_TURN_3':
     case 'SCALING_LOOP':
     case 'SCALING_ALL_FIVES_OR_LOOP': return 'Loop +2 / Wave 3';
+    case 'SCALING_SHATTER': return 'Go! (Grows on Shatter/Chisel)';
+    case 'SCALING_NO_DISCARD': return 'Go! (No-Discard Streak)';
+    case 'SCALING_DISSOLVE_ENH': return 'Go! (Dissolve Enhancement)';
+    case 'SCALING_STEP_MIN': return `Go! (Grows on Step ${trig.minRing || 4}+)`;
+    case 'ON_WAVE_FIRE_PER_CURSE': return 'Go! / Curse Carried';
+    case 'COPY_RIGHT_COIN': return 'Copies Coin to Right';
+    case 'PIP_SUM_EQ': return `Pip Sum = ${trig.sum || 7} (Doubles!)`;
+    case 'OFF_PIP_BRIDGE': return '±1 Bridge Tile';
+    case 'LOOP': return 'Closed Loop';
     default: return trig.type;
   }
 }
 
 function getCoinSideLabel(coin, side) {
   if (!coin) return '';
+  if (coin.triggerDef?.type === 'COPY_RIGHT_COIN' && typeof state !== 'undefined' && Array.isArray(state?.coins)) {
+    const idx = state.coins.indexOf(coin);
+    if (idx >= 0) {
+      let cur = idx + 1;
+      const seen = new Set([idx]);
+      while (cur < state.coins.length && !seen.has(cur) && state.coins[cur]?.triggerDef?.type === 'COPY_RIGHT_COIN') {
+        seen.add(cur);
+        cur++;
+      }
+      const target = cur < state.coins.length ? state.coins[cur] : null;
+      if (target) {
+        return `[${target.name}] ${getCoinSideLabel(target, side)}`;
+      }
+    }
+  }
   const eff = coin[side];
   if (eff && eff.applyStoredMult) {
-    const raw = typeof coin.storedMult === 'number' ? coin.storedMult : (coin.triggerDef?.baseStoredMult || 200);
+    const raw = typeof coin.storedMult === 'number' && coin.storedMult > 0 ? coin.storedMult : (coin.triggerDef?.baseStoredMult || 200);
     const n = Math.round(raw / 100);
+    if (coin.triggerDef?.type === 'SCALING_NO_DISCARD') {
+      return `+${n} Multi (+2/wave w/o Discard; resets on Discard)`;
+    }
     return side === 'heads' ? `+${n} Multi & double growth this wave` : `+${n} & x1.25 Multi`;
+  }
+  if (eff && eff.applyStoredMultAsPips) {
+    const raw = typeof coin.storedMult === 'number' && coin.storedMult > 0 ? coin.storedMult : (coin.triggerDef?.baseStoredMult || 200);
+    const n = Math.round(raw / 100) * eff.applyStoredMultAsPips;
+    return `+${n} Pips (10x stored Multi)`;
+  }
+  if (eff && (eff.applyStoredXMult || eff.applyHalfStoredXMult)) {
+    const raw = typeof coin.storedXMult === 'number' && coin.storedXMult > 0 ? coin.storedXMult : (coin.triggerDef?.baseStoredXMult || 125);
+    if (eff.applyHalfStoredXMult) {
+      const half = Math.max(110, 100 + Math.floor((raw - 100) / 2));
+      return `x${(half / 100).toFixed(2)} Multi & +$3`;
+    }
+    const xStr = `x${(raw / 100).toFixed(2)}`;
+    if (eff.dissolveEnhancement) return `Dissolve 1 Enhancement (+0.25x) & ${xStr} Multi`;
+    if (coin.triggerDef?.type === 'SCALING_SHATTER') return `${xStr} Multi (+0.25x per shatter/chisel)`;
+    return `Apply ${xStr} Multi safely`;
+  }
+  if (eff && eff.applyStoredPips) {
+    const p = typeof coin.storedPips === 'number' && coin.storedPips > 0 ? coin.storedPips : (coin.triggerDef?.baseStoredPips || 12);
+    return `+${p} Pips (+4 perm on Step ${coin.triggerDef?.minRing || 4}+)`;
+  }
+  if (eff && (eff.addXMultPerCurse || eff.addMultPerCurse)) {
+    const curses = typeof state !== 'undefined' && Array.isArray(state?.curses) ? state.curses.length : 0;
+    if (eff.addXMultPerCurse) {
+      const curX = (eff.baseXMult || 110) + curses * eff.addXMultPerCurse;
+      return `x${(curX / 100).toFixed(2)} Multi (x1.10 + x0.35/Curse)`;
+    }
+    const curM = Math.max(eff.minMult || 200, curses * eff.addMultPerCurse);
+    return `+${Math.round(curM / 100)} Multi (+6M/Curse) & +$2`;
   }
   return side === 'heads' ? (coin.headsText || '') : (coin.tailsText || '');
 }

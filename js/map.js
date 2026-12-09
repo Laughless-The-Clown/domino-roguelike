@@ -43,7 +43,16 @@ function computeNodeTarget(sector, sectorDepthIdx, mult = 1.0, isBoss = false) {
   return Math.round(raw / 50) * 50;
 }
 
-// === STELLARIS-STYLE FOG OF WAR (1-HOP UNLOCKED, 2-HOP SCOUTED, >2 HIDDEN) ===
+// === MAP VISION BONUS (Lantern Loonie + reusable for Stamp Cards / 50-50 Gambles) ===
+function getMapVisionBonus() {
+  const baseBonus = state?.mapVisionBonus || 0;
+  const coinBonus = Array.isArray(state?.coins)
+    ? state.coins.filter(c => c.id === 'lantern_loonie').length
+    : 0;
+  return baseBonus + coinBonus;
+}
+
+// === STELLARIS-STYLE FOG OF WAR (1-HOP UNLOCKED, 2+BONUS SCOUTED, BEYOND HIDDEN) ===
 function computeNodeVisibility(map) {
   const vis = new Map();
   if (map._revealAllDebug) {
@@ -53,6 +62,7 @@ function computeNodeVisibility(map) {
     return vis;
   }
 
+  const scoutDepth = 2 + getMapVisionBonus();
   const adj = new Map();
   for (const n of map.nodes) adj.set(n.id, []);
   for (const [a, b] of map.edges) {
@@ -64,9 +74,21 @@ function computeNodeVisibility(map) {
 
   const conquered = map.nodes.filter(n => n.conquered);
   if (conquered.length === 0) {
-    vis.set(0, { state: 'unlocked', dist: 0 });
-    for (const nb of (adj.get(0) || [])) vis.set(nb, { state: 'scouted', dist: 1 });
-    for (const n of map.nodes) if (!vis.has(n.id)) vis.set(n.id, { state: 'hidden', dist: 99 });
+    const dist = new Map([[0, 0]]);
+    const q = [0];
+    while (q.length > 0) {
+      const cur = q.shift();
+      const d = dist.get(cur);
+      for (const nb of (adj.get(cur) || [])) {
+        if (!dist.has(nb)) { dist.set(nb, d + 1); q.push(nb); }
+      }
+    }
+    for (const n of map.nodes) {
+      const d = dist.has(n.id) ? dist.get(n.id) : 99;
+      if (d === 0) vis.set(n.id, { state: 'unlocked', dist: 0 });
+      else if (d <= scoutDepth - 1) vis.set(n.id, { state: 'scouted', dist: d });
+      else vis.set(n.id, { state: 'hidden', dist: d });
+    }
     return vis;
   }
 
@@ -85,7 +107,7 @@ function computeNodeVisibility(map) {
     const d = dist.has(n.id) ? dist.get(n.id) : 99;
     if (d === 0) vis.set(n.id, { state: 'conquered', dist: 0 });
     else if (d === 1) vis.set(n.id, { state: 'unlocked', dist: 1 });
-    else if (d === 2) vis.set(n.id, { state: 'scouted', dist: 2 });
+    else if (d <= scoutDepth) vis.set(n.id, { state: 'scouted', dist: d });
     else vis.set(n.id, { state: 'hidden', dist: d });
   }
   return vis;

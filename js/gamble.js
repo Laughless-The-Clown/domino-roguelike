@@ -234,6 +234,7 @@ function buildShowdownSpec(g, pickCtx = {}) {
           };
         }
         state.masterBag = state.masterBag.filter(m => m.uid !== tile.uid);
+        if (typeof notifyTileOrCoinBroken === 'function') notifyTileOrCoinBroken(1);
         return {
           headline: `SHATTERED! ${face} broke into dust!`,
           detail: `Permanently removed (${state.masterBag.length} tiles left in bag).`

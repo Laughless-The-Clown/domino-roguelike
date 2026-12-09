@@ -211,6 +211,7 @@ document.getElementById('btn-confirm-discard').onclick = () => {
     }
   }
   state.discardsLeft--;
+  if (typeof notifyDiscardUsed === 'function') notifyDiscardUsed();
   drawToHand(Math.min(getEffectiveHandSize(), state.hand.length + removed));
   state.discardMode = false;
   state.selectedDiscardUids = [];

@@ -216,6 +216,7 @@ function renderShop() {
       wrap.onclick = () => {
         hideCoinTooltip();
         state.masterBag = state.masterBag.filter(m => m.uid !== t.uid);
+        if (typeof notifyTileOrCoinBroken === 'function') notifyTileOrCoinBroken(1);
         state.shop.activeModalView = null;
         renderShop();
       };

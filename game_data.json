@@ -582,6 +582,217 @@
         "spreadAdjacent": true,
         "overwritePipType": true
       }
+    },
+    {
+      "id": "tuning_tuppence",
+      "name": "Tuning Tuppence",
+      "rarity": "Uncommon",
+      "cost": 6,
+      "trigger": {
+        "type": "SCALING_SHATTER",
+        "baseStoredXMult": 125,
+        "permanentAddXMultPerBreak": 25,
+        "oncePerTurn": true
+      },
+      "heads": {
+        "label": "x1.25 Multi (+0.25x per shatter/chisel)",
+        "applyStoredXMult": true
+      },
+      "tails": {
+        "label": "Half xMult & +$3",
+        "applyHalfStoredXMult": true,
+        "addMoney": 3
+      }
+    },
+    {
+      "id": "keepers_koin",
+      "name": "Keeper's Koin",
+      "rarity": "Uncommon",
+      "cost": 6,
+      "trigger": {
+        "type": "SCALING_NO_DISCARD",
+        "baseStoredMult": 200,
+        "permanentAddMultPerWave": 200,
+        "oncePerTurn": true
+      },
+      "heads": {
+        "label": "+2 Multi (+2/wave without Discard; resets on Discard)",
+        "applyStoredMult": true
+      },
+      "tails": {
+        "label": "+20 Pips (10x stored Multi)",
+        "applyStoredMultAsPips": 10
+      }
+    },
+    {
+      "id": "acidic_austral",
+      "name": "Acidic Austral",
+      "rarity": "Rare",
+      "cost": 8,
+      "trigger": {
+        "type": "SCALING_DISSOLVE_ENH",
+        "baseStoredXMult": 115,
+        "permanentAddXMultPerDissolve": 25,
+        "oncePerTurn": true
+      },
+      "heads": {
+        "label": "Dissolve 1 board Enhancement (+0.25x perm) & apply x1.15 Multi",
+        "dissolveEnhancement": true,
+        "applyStoredXMult": true
+      },
+      "tails": {
+        "label": "Apply x1.15 Multi safely (no dissolve)",
+        "applyStoredXMult": true
+      }
+    },
+    {
+      "id": "marathon",
+      "name": "Marathon",
+      "rarity": "Common",
+      "cost": 5,
+      "trigger": {
+        "type": "SCALING_STEP_MIN",
+        "minRing": 4,
+        "baseStoredPips": 12,
+        "permanentAddPipsPerTrigger": 4,
+        "oncePerTurn": true
+      },
+      "heads": {
+        "label": "+12 Pips (+4 perm on Step 4+)",
+        "applyStoredPips": true
+      },
+      "tails": {
+        "label": "+2 Multi & double Step 4+ growth",
+        "addMult": 200,
+        "doublePipGrowthThisTurn": true
+      }
+    },
+    {
+      "id": "devils_penny",
+      "name": "Devil's Penny",
+      "rarity": "Uncommon",
+      "cost": 6,
+      "trigger": {
+        "type": "ON_WAVE_FIRE_PER_CURSE",
+        "oncePerTurn": true
+      },
+      "heads": {
+        "label": "x1.10 + x0.35 Multi per Curse",
+        "baseXMult": 110,
+        "addXMultPerCurse": 35
+      },
+      "tails": {
+        "label": "+6 Multi per Curse (min +2M) & +$2",
+        "addMultPerCurse": 600,
+        "minMult": 200,
+        "addMoney": 2
+      }
+    },
+    {
+      "id": "copycat_coin",
+      "name": "Copycat Coin",
+      "rarity": "Rare",
+      "cost": 8,
+      "trigger": {
+        "type": "COPY_RIGHT_COIN"
+      },
+      "heads": {
+        "label": "Copies Heads of Coin to its right",
+        "fallbackAddPips": 20
+      },
+      "tails": {
+        "label": "Copies Tails of Coin to its right",
+        "fallbackAddMult": 200
+      }
+    },
+    {
+      "id": "sevenpence",
+      "name": "Sevenpence",
+      "rarity": "Rare",
+      "cost": 8,
+      "trigger": {
+        "type": "PIP_SUM_EQ",
+        "sum": 7
+      },
+      "heads": {
+        "label": "+3 Multi (Sum-7 tiles count as Doubles!)",
+        "addMult": 300
+      },
+      "tails": {
+        "label": "+25 Pips (Sum-7 tiles count as Doubles!)",
+        "addPips": 25
+      }
+    },
+    {
+      "id": "maths_mite",
+      "name": "Maths Mite",
+      "rarity": "Uncommon",
+      "cost": 6,
+      "trigger": {
+        "type": "OFF_PIP_BRIDGE"
+      },
+      "heads": {
+        "label": "+18 Pips (All tiles connect ±1!)",
+        "addPips": 18
+      },
+      "tails": {
+        "label": "+3 Multi (All tiles connect ±1!)",
+        "addMult": 300
+      }
+    },
+    {
+      "id": "ringmasters_token",
+      "name": "Ringmaster's Token",
+      "rarity": "Rare",
+      "cost": 8,
+      "trigger": {
+        "type": "LOOP"
+      },
+      "heads": {
+        "label": "+$3 (Any side-touch forms a Loop!)",
+        "addMoney": 3
+      },
+      "tails": {
+        "label": "+5 Multi (Any side-touch forms a Loop!)",
+        "addMult": 500
+      }
+    },
+    {
+      "id": "fates_farthing",
+      "name": "Fate's Farthing",
+      "rarity": "Uncommon",
+      "cost": 6,
+      "trigger": {
+        "type": "ON_WAVE_FIRE",
+        "oncePerTurn": true
+      },
+      "heads": {
+        "label": "+25 Pips (Doubles all wave/shatter odds!)",
+        "addPips": 25
+      },
+      "tails": {
+        "label": "+3 Multi (Doubles all wave/shatter odds!)",
+        "addMult": 300
+      }
+    },
+    {
+      "id": "lantern_loonie",
+      "name": "Lantern Loonie",
+      "rarity": "Common",
+      "cost": 4,
+      "trigger": {
+        "type": "ON_WAVE_FIRE",
+        "oncePerTurn": true
+      },
+      "heads": {
+        "label": "+20 Pips (+1 Map Vision while equipped!)",
+        "addPips": 20
+      },
+      "tails": {
+        "label": "+2 Multi & +$1 (+1 Map Vision while equipped!)",
+        "addMult": 200,
+        "addMoney": 1
+      }
     }
   ],
   "coinModifiers": [

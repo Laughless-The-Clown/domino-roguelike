@@ -84,8 +84,43 @@ function cloneCoin(template, preModId = 'none') {
     modifier: preModId,
     headsChance: getHeadsChanceForModifier(preModId),
     lastFace: null,
-    storedMult: template.triggerDef?.baseStoredMult || 0
+    storedMult: template.triggerDef?.baseStoredMult || 0,
+    storedXMult: template.triggerDef?.baseStoredXMult || 0,
+    storedPips: template.triggerDef?.baseStoredPips || 0
   };
+}
+
+function hasActiveCoin(coinId) {
+  if (!state || !Array.isArray(state.coins)) return false;
+  for (const c of state.coins) {
+    if (c.id !== coinId) continue;
+    if (typeof isCoinDisabled === 'function' && isCoinDisabled(c)) continue;
+    return true;
+  }
+  return false;
+}
+
+function notifyTileOrCoinBroken(count = 1) {
+  if (!state || !Array.isArray(state.coins) || count <= 0) return;
+  for (const c of state.coins) {
+    if (c.triggerDef?.type === 'SCALING_SHATTER') {
+      if (typeof c.storedXMult !== 'number' || c.storedXMult <= 0) {
+        c.storedXMult = c.triggerDef.baseStoredXMult || 125;
+      }
+      c.storedXMult += count * (c.triggerDef.permanentAddXMultPerBreak || 25);
+    }
+  }
+}
+
+function notifyDiscardUsed() {
+  if (!state) return;
+  state.discardedThisWave = true;
+  if (!Array.isArray(state.coins)) return;
+  for (const c of state.coins) {
+    if (c.triggerDef?.type === 'SCALING_NO_DISCARD') {
+      c.storedMult = c.triggerDef.baseStoredMult || 200;
+    }
+  }
 }
 
 function getMaxCoinCopies() {
@@ -118,6 +153,8 @@ function startNewRun() {
     interestStep: econ.interestBankedStep ?? 10,
     rerollBaseCost: econ.rerollBaseCost ?? 4,
     baseTilePip: Array.isArray(rules.baseTilePips) ? rules.baseTilePips[0] : 3,
+    mapVisionBonus: 0,
+    discardedThisWave: false,
     ownedVouchers: [],
     stampCard: null,
     masterBag: createDeck(),
@@ -233,6 +270,7 @@ function startNodeEncounter(node) {
   state.maxPlacements = getEffectivePlacements(baseMaxPlace);
   state.placementsLeft = state.maxPlacements;
   state.placementsThisTurn = 0;
+  state.discardedThisWave = false;
   state.discardsLeft = getEffectiveDiscards();
   state.discardMode = false;
   state.selectedDiscardUids = [];
@@ -331,6 +369,7 @@ function pipsMatch(incoming, required) {
 
 function pipsMatchWithMath(incoming, required, inMath = null, reqMath = null) {
   if (pipsMatch(incoming, required)) return true;
+  if (hasActiveCoin('maths_mite') && incoming >= 0 && required >= 0 && Math.abs(incoming - required) === 1) return true;
   if (inMath === '+' && incoming >= 0 && incoming <= 5 && pipsMatch(incoming + 1, required)) return true;
   if (inMath === '-' && incoming >= 2 && pipsMatch(incoming - 1, required)) return true;
   if (reqMath === '+' && required >= 0 && required <= 5 && pipsMatch(incoming, required + 1)) return true;
@@ -400,12 +439,13 @@ function autoSelectPlayable() {
 
 function findSideTouchBonds(cells, parentId) {
   const bonds = new Set();
+  const anyTouchLoop = hasActiveCoin('ringmasters_token');
   for (const c of cells) {
     for (const sc of subCellsOfHalf(c.x, c.y)) {
       for (const d of DIRS) {
         const hit = state.subGrid.get(`${sc.x + d.dx},${sc.y + d.dy}`);
         if (hit && hit.nodeId !== parentId) {
-          if (pipsMatch(c.pip, hit.pip)) bonds.add(hit.nodeId);
+          if (anyTouchLoop || pipsMatch(c.pip, hit.pip)) bonds.add(hit.nodeId);
         }
       }
     }
@@ -426,9 +466,10 @@ function placeTileOnSocket(socketIdx) {
   const newId = state.boardNodes.length;
   const countsAsDouble = chosen.isDouble || chosen.c1.pip === 9 || chosen.c2.pip === 9;
   const isBent = !chosen.isCenteredT && chosen.dir !== socket.dir;
+  const isOffPipBridge = !pipsMatch(chosen.c1.pip, socket.reqPip);
   const node = {
     id: newId, uid: tile.uid, pipA: chosen.c1.pip, pipB: chosen.c2.pip,
-    isDouble: countsAsDouble, physicalDouble: chosen.isDouble, isBent,
+    isDouble: countsAsDouble, physicalDouble: chosen.isDouble, isBent, isOffPipBridge,
     enhancement: tile.enhancement || 'none',
     pipType: tile.pipType || 'none',
     cells: [chosen.c1, chosen.c2], neighbors: [socket.parentId], ring: 0,
