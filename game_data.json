@@ -1209,7 +1209,7 @@
     {
       "id": "dampener",
       "name": "The Dampener",
-      "description": "Scoring wave loses -1 Multi per Step past Step 1."
+      "description": "Scoring wave loses escalating Multi each Step past Step 1 (-2, -3, -4...)."
     }
   ],
   "starterDecks": [

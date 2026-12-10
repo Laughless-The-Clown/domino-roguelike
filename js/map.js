@@ -32,14 +32,18 @@ function getEffectiveRerollBase() {
   return (state.rerollBaseCost || 4) + pen;
 }
 
-// Compute dynamic node target score scaling with Sector + linear per-sector cleared ramp
-// Regular nodes ramp steadily (+8%/node cleared); Bosses start higher (2.80x) with a gentler ramp (+3%/node)
+// Front-loaded per-sector base target curve (Option B) + 3.60x Boss gatekeeper
+const SECTOR_BASE_TARGETS = [1350, 5200, 15000, 38000, 95000, 230000, 560000, 1350000];
+
 function computeNodeTarget(sector, sectorDepthIdx, mult = 1.0, isBoss = false) {
-  const baseScale = Math.pow(3.1, sector - 1);
+  const sIdx = Math.max(1, sector || 1);
+  const baseTarget = sIdx <= SECTOR_BASE_TARGETS.length
+    ? SECTOR_BASE_TARGETS[sIdx - 1]
+    : SECTOR_BASE_TARGETS[SECTOR_BASE_TARGETS.length - 1] * Math.pow(2.4, sIdx - SECTOR_BASE_TARGETS.length);
   const bossFlag = isBoss || Math.abs(mult - 1.72) < 0.001;
-  const stepScale = bossFlag ? (1 + 0.03 * sectorDepthIdx) : (1 + 0.08 * sectorDepthIdx);
-  const effectiveMult = bossFlag ? 2.80 : mult;
-  const raw = 900 * baseScale * stepScale * effectiveMult;
+  const stepScale = bossFlag ? (1 + 0.04 * sectorDepthIdx) : (1 + 0.08 * sectorDepthIdx);
+  const effectiveMult = bossFlag ? 3.60 : mult;
+  const raw = baseTarget * stepScale * effectiveMult;
   return Math.round(raw / 50) * 50;
 }
 

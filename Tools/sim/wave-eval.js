@@ -400,7 +400,7 @@ function evaluateExpectedWave(sim) {
     if (st.activeBoss?.id === 'bottleneck' && ring > 3) break;
     maxRing = ring;
     if (st.activeBoss?.id === 'dampener' && ring > 1) {
-      liveMult = Math.max(100, liveMult - 100);
+      liveMult = Math.max(100, liveMult - ring * 100);
     }
 
     const nextFrontier = [];

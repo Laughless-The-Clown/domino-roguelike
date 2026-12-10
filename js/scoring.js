@@ -57,7 +57,8 @@ async function fireWave() {
     }
 
     if (state.activeBoss?.id === 'dampener' && ring > 1) {
-      state.liveMult = Math.max(100, state.liveMult - 100);
+      state.liveMult = Math.max(100, state.liveMult - ring * 100);
+      addLog(`The Dampener drains -${ring} Multi at Step ${ring}!`);
     }
 
     const nextFrontier = [];

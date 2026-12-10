@@ -878,7 +878,7 @@ function createHeadlessEngine(opts = {}) {
       maxRing = ring;
 
       if (st.activeBoss?.id === 'dampener' && ring > 1) {
-        st.liveMult = Math.max(100, st.liveMult - 100);
+        st.liveMult = Math.max(100, st.liveMult - ring * 100);
       }
 
       const nextFrontier = [];
