@@ -1119,8 +1119,19 @@ function createHeadlessEngine(opts = {}) {
       }
     };
 
-    // The Hammer Boss: permanently shatters 1 random tile held in hand after Go!
-    if (st.activeBoss?.id === 'hammer' && Array.isArray(st.hand) && st.hand.length > 0) {
+    // Hammer Anomaly (1 random held tile) & The Sledge Boss (ALL held tiles) — permanently shatter after Go!
+    if (st.activeBoss?.id === 'sledge' && Array.isArray(st.hand) && st.hand.length > 0) {
+      const survivors = [];
+      for (const tile of st.hand) {
+        if (tile.centerBar === 'rebar') {
+          survivors.push(tile);
+        } else {
+          st.masterBag = st.masterBag.filter(t => t.uid !== tile.uid);
+          ctx.__sim.notifyTileOrCoinBroken(1);
+        }
+      }
+      st.hand = survivors;
+    } else if (st.activeAnomaly?.id === 'hammer' && Array.isArray(st.hand) && st.hand.length > 0) {
       const hIdx = Math.floor(mathProxy.random() * st.hand.length);
       const victim = st.hand[hIdx];
       if (victim.centerBar !== 'rebar') {

@@ -286,19 +286,43 @@ async function fireWave() {
   animState.running = false;
   document.body.classList.remove('wave-active');
 
-  // The Hammer Boss: permanently shatters 1 random tile held in hand after Go!
-  if (state.activeBoss?.id === 'hammer' && Array.isArray(state.hand) && state.hand.length > 0) {
+  // Hammer Anomaly (1 random held tile) & The Sledge Boss (ALL held tiles) — permanently shatter after Go!
+  if (state.activeBoss?.id === 'sledge' && Array.isArray(state.hand) && state.hand.length > 0) {
+    const survivors = [];
+    const shatteredNames = [];
+    for (const tile of state.hand) {
+      if (tile.centerBar === 'rebar') {
+        survivors.push(tile);
+        addLog(`The Sledge struck ${tile.pipA}-${tile.pipB} in hand — Rebar prevented shatter!`);
+      } else {
+        state.masterBag = state.masterBag.filter(t => t.uid !== tile.uid);
+        if (typeof notifyTileOrCoinBroken === 'function') notifyTileOrCoinBroken(1);
+        shatteredNames.push(`${tile.pipA}-${tile.pipB}`);
+      }
+    }
+    state.hand = survivors;
+    if (shatteredNames.length > 0) {
+      if (AudioFX.shatter) AudioFX.shatter();
+      triggerShake(15);
+      showBanner(
+        `🔨 THE SLEDGE SHATTERED ${shatteredNames.length} HELD TILE${shatteredNames.length > 1 ? 'S' : ''}!`,
+        'linear-gradient(90deg, #ff245b, #ff9f1c)',
+        '#080b12'
+      );
+      addLog(`The Sledge permanently shattered ${shatteredNames.length} tile(s) from your hand: ${shatteredNames.join(', ')}!`);
+    }
+  } else if (state.activeAnomaly?.id === 'hammer' && Array.isArray(state.hand) && state.hand.length > 0) {
     const hIdx = Math.floor(Math.random() * state.hand.length);
     const victim = state.hand[hIdx];
     if (victim.centerBar === 'rebar') {
-      addLog(`The Hammer struck ${victim.pipA}-${victim.pipB} in hand — Rebar prevented shatter!`);
+      addLog(`Hammer struck ${victim.pipA}-${victim.pipB} in hand — Rebar prevented shatter!`);
     } else {
       state.hand.splice(hIdx, 1);
       state.masterBag = state.masterBag.filter(t => t.uid !== victim.uid);
       if (typeof notifyTileOrCoinBroken === 'function') notifyTileOrCoinBroken(1);
       if (AudioFX.shatter) AudioFX.shatter();
       triggerShake(10);
-      addLog(`The Hammer permanently shattered ${victim.pipA}-${victim.pipB} from your hand!`);
+      addLog(`Hammer permanently shattered ${victim.pipA}-${victim.pipB} from your hand!`);
     }
   }
 

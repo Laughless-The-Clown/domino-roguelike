@@ -23,7 +23,8 @@ const ANOMALY_DEFS = [
   { id: 'monolith',      name: 'Monolith',      desc: 'Doubles do not split into new arms and grant +0 Multi.' },
   { id: 'short_fuse',    name: 'Short Fuse',    desc: '2 Waves · starts at ×1.75 Base Multi.' },
   { id: 'heavy_gravity', name: 'Heavy Gravity', desc: '1.35× Target · Doubles give +4 Multi.' },
-  { id: 'dead_slot',     name: 'Dead Slot',     desc: 'Disables 1 random Coin for the entire node.' }
+  { id: 'dead_slot',     name: 'Dead Slot',     desc: 'Disables 1 random Coin for the entire node.' },
+  { id: 'hammer',        name: 'Hammer',        desc: 'Permanently shatters 1 random tile held in your hand after Go!.' }
 ];
 
 const TREASURE_DEFS = {

@@ -1187,9 +1187,9 @@
       "description": "Arm End tiles crumble off the board after each wave (temporary)."
     },
     {
-      "id": "hammer",
-      "name": "The Hammer",
-      "description": "Permanently shatters 1 random tile held in your hand after Go!."
+      "id": "sledge",
+      "name": "The Sledge",
+      "description": "Permanently shatters ALL tiles left in your hand after Go!."
     },
     {
       "id": "tarnish",
