@@ -84,6 +84,9 @@ class BalanceTelemetry {
     this.sectors = new Map();
     // Per-boss encounter telemetry
     this.bosses = new Map();
+    // Per-node-type & per-anomaly encounter telemetry
+    this.nodeTypes = new Map();
+    this.anomalies = new Map();
     // Per-pipType aggregates
     this.pipTypes = new Map();
     for (const id of ['none', 'gilded', 'rainbow', 'iron', 'vampire', 'clover', 'math']) {
@@ -125,6 +128,26 @@ class BalanceTelemetry {
     if (!r) {
       r = { key, pip, drawn: 0, placed: 0, discarded: 0, wavesScored: 0, sumCoinTriggers: 0 };
       this.pips.set(key, r);
+    }
+    return r;
+  }
+
+  _getNodeTypeRec(type) {
+    const k = type || 'standard';
+    let r = this.nodeTypes.get(k);
+    if (!r) {
+      r = { type: k, fights: 0, wins: 0, deaths: 0, oneShotWins: 0, sumTurnsOnWin: 0, overkillRatios: [] };
+      this.nodeTypes.set(k, r);
+    }
+    return r;
+  }
+
+  _getAnomalyRec(anom) {
+    const id = anom?.id || 'unknown';
+    let r = this.anomalies.get(id);
+    if (!r) {
+      r = { id, name: anom?.name || id, fights: 0, wins: 0, deaths: 0, oneShotWins: 0, sumTurnsOnWin: 0, overkillRatios: [] };
+      this.anomalies.set(id, r);
     }
     return r;
   }
@@ -272,6 +295,29 @@ class BalanceTelemetry {
     }
     secRec.nodesEntered++;
     secRec.sumTarget += (st.targetScore || 0);
+    const ntRec = this._getNodeTypeRec(st.activeNode?.type || 'standard');
+    ntRec.fights++;
+    if (won) {
+      ntRec.wins++;
+      ntRec.sumTurnsOnWin += (st.turn || 1);
+      if ((st.turn || 1) === 1) ntRec.oneShotWins++;
+      if (st.targetScore > 0) ntRec.overkillRatios.push((st.roundScore || 0) / st.targetScore);
+    } else {
+      ntRec.deaths++;
+    }
+    if (st.activeAnomaly) {
+      const aRec = this._getAnomalyRec(st.activeAnomaly);
+      aRec.fights++;
+      if (won) {
+        aRec.wins++;
+        aRec.sumTurnsOnWin += (st.turn || 1);
+        if ((st.turn || 1) === 1) aRec.oneShotWins++;
+        if (st.targetScore > 0) aRec.overkillRatios.push((st.roundScore || 0) / st.targetScore);
+      } else {
+        aRec.deaths++;
+      }
+    }
+
     const isBoss = st.activeNode?.type === 'boss';
     if (isBoss) {
       secRec.bossEntered++;
@@ -706,10 +752,33 @@ class BalanceTelemetry {
       })
       .sort((a, b) => b.diePct - a.diePct || b.avgTurns - a.avgTurns);
 
+    const mapEncounterRows = (iter, nameKey) => [...iter].map(e => {
+      const sorted = [...e.overkillRatios].sort((a, b) => a - b);
+      const medOverkill = sorted.length ? sorted[Math.floor(sorted.length / 2)] : 0;
+      const p90Overkill = sorted.length ? sorted[Math.floor(sorted.length * 0.9)] : 0;
+      return {
+        key: e[nameKey],
+        fights: e.fights,
+        wins: e.wins,
+        deaths: e.deaths,
+        diePct: e.fights > 0 ? (e.deaths / e.fights) * 100 : 0,
+        clearPct: e.fights > 0 ? (e.wins / e.fights) * 100 : 0,
+        oneShotPct: e.wins > 0 ? (e.oneShotWins / e.wins) * 100 : 0,
+        avgTurns: e.wins > 0 ? e.sumTurnsOnWin / e.wins : 0,
+        medOverkill,
+        p90Overkill
+      };
+    }).sort((a, b) => b.diePct - a.diePct || b.avgTurns - a.avgTurns);
+
+    const nodeTypeRows = mapEncounterRows(this.nodeTypes.values(), 'type');
+    const anomalyRows = mapEncounterRows(this.anomalies.values(), 'name');
+
     return {
       overall,
       sectorRows,
       bossRows,
+      nodeTypeRows,
+      anomalyRows,
       rarityStats,
       synergyProof,
       deathsBySector: Object.fromEntries([...this.deathsBySector.entries()].sort((a, b) => a[0] - b[0])),
@@ -773,6 +842,30 @@ function formatConsoleReport(summary, elapsedMs) {
         `${s.p90Overkill.toFixed(2)}x`
       ]),
       ['l', 'r', 'r', 'r', 'r', 'r', 'r', 'r', 'r', 'r', 'r']
+    ));
+  }
+
+  if (summary.nodeTypeRows && summary.nodeTypeRows.length > 0) {
+    out.push('\n--- PER-NODE-TYPE BREAKDOWN ---');
+    out.push(formatTable(
+      ['Node Type', 'Fights', 'Deaths', 'Die%', 'Clr%', '1-Shot%', 'AvgTurns', 'MedOverkill', 'P90Overkill'],
+      summary.nodeTypeRows.map(n => [
+        n.key, n.fights, n.deaths, `${n.diePct.toFixed(1)}%`, `${n.clearPct.toFixed(1)}%`,
+        `${n.oneShotPct.toFixed(1)}%`, n.avgTurns.toFixed(2), `${n.medOverkill.toFixed(2)}x`, `${n.p90Overkill.toFixed(2)}x`
+      ]),
+      ['l', 'r', 'r', 'r', 'r', 'r', 'r', 'r', 'r']
+    ));
+  }
+
+  if (summary.anomalyRows && summary.anomalyRows.length > 0) {
+    out.push('\n--- PER-ANOMALY BREAKDOWN ---');
+    out.push(formatTable(
+      ['Anomaly', 'Fights', 'Deaths', 'Die%', 'Clr%', '1-Shot%', 'AvgTurns', 'MedOverkill', 'P90Overkill'],
+      summary.anomalyRows.map(a => [
+        a.key, a.fights, a.deaths, `${a.diePct.toFixed(1)}%`, `${a.clearPct.toFixed(1)}%`,
+        `${a.oneShotPct.toFixed(1)}%`, a.avgTurns.toFixed(2), `${a.medOverkill.toFixed(2)}x`, `${a.p90Overkill.toFixed(2)}x`
+      ]),
+      ['l', 'r', 'r', 'r', 'r', 'r', 'r', 'r', 'r']
     ));
   }
 
