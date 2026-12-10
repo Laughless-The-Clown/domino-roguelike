@@ -52,6 +52,33 @@ function occupyHalf(cx, cy, nodeId, pip) {
   }
 }
 
+function getTilePipTypes(t) {
+  if (!t) return ['none', 'none'];
+  const base = t.pipType || 'none';
+  return [t.pipTypeA || base, t.pipTypeB || base];
+}
+
+function setTilePipTypes(t, ptA, ptB) {
+  if (!t) return t;
+  const a = ptA || 'none';
+  const b = ptB || 'none';
+  t.pipTypeA = a;
+  t.pipTypeB = b;
+  t.pipType = (a === b) ? a : (a !== 'none' ? a : b);
+  return t;
+}
+
+function tileHasPipType(t, id) {
+  if (!t || !id || id === 'none') return false;
+  const [a, b] = getTilePipTypes(t);
+  return a === id || b === id;
+}
+
+function tileHasAnyPipType(t) {
+  const [a, b] = getTilePipTypes(t);
+  return a !== 'none' || b !== 'none';
+}
+
 function applyCenterBarToTile(tile, barId) {
   if (!tile) return tile;
   tile.centerBar = barId || 'none';
@@ -390,14 +417,17 @@ function startNodeEncounter(node) {
   state.discardPile = [];
   state.hand = [];
 
+  const [basePtA, basePtB] = getTilePipTypes(baseTile);
   const baseNode = {
     id: 0, uid: baseTile.uid, pipA: bp, pipB: bp, isDouble: true, isBent: false,
     enhancement: baseTile.enhancement || 'none',
     pipType: baseTile.pipType || 'none',
+    pipTypeA: basePtA,
+    pipTypeB: basePtB,
     centerBar: baseTile.centerBar || 'none',
     barCharge: baseTile.barCharge,
     barSegments: baseTile.barSegments,
-    cells: [{ x: 0, y: -1, pip: bp }, { x: 0, y: 1, pip: bp }],
+    cells: [{ x: 0, y: -1, pip: bp, pipType: basePtA }, { x: 0, y: 1, pip: bp, pipType: basePtB }],
     neighbors: [], ring: 0
   };
   state.boardNodes.push(baseNode);
@@ -443,9 +473,9 @@ function drawToHand(targetSize) {
 
 function tileMatchesBasePip(t, bp) {
   const [pA, pB] = getTilePips(t);
-  const isMath = t.pipType === 'math';
-  const mA = isMath && pA >= 0 && pA <= 5 ? '+' : null;
-  const mB = isMath && pB >= 2 ? '-' : null;
+  const [ptA, ptB] = getTilePipTypes(t);
+  const mA = ptA === 'math' && pA >= 0 && pA <= 5 ? '+' : null;
+  const mB = ptB === 'math' && pB >= 2 ? '-' : null;
   return pipsMatchWithMath(pA, bp, mA, null) || pipsMatchWithMath(pB, bp, mB, null);
 }
 
@@ -485,9 +515,9 @@ function getTilePips(t) {
 
 function getLegalPlacements(tile, socket) {
   const [pA, pB] = getTilePips(tile);
-  const isMath = tile.pipType === 'math';
-  const mA = isMath && pA >= 0 && pA <= 5 ? '+' : null;
-  const mB = isMath && pB >= 2 ? '-' : null;
+  const [ptA, ptB] = getTilePipTypes(tile);
+  const mA = ptA === 'math' && pA >= 0 && pA <= 5 ? '+' : null;
+  const mB = ptB === 'math' && pB >= 2 ? '-' : null;
   const reqM = socket.reqMath || null;
 
   const isDouble = (pA === pB && pA >= 0);
@@ -497,8 +527,8 @@ function getLegalPlacements(tile, socket) {
     if (!pipsMatchWithMath(pA, socket.reqPip, mA, reqM) && !pipsMatchWithMath(pB, socket.reqPip, mB, reqM)) return [];
     const perpDir = (socket.dir + 1) % 4;
     const pVec = DIRS[perpDir];
-    const c1 = { x: socket.x + pVec.dx, y: socket.y + pVec.dy, pip: pA, mathMode: mA };
-    const c2 = { x: socket.x - pVec.dx, y: socket.y - pVec.dy, pip: pB, mathMode: mB };
+    const c1 = { x: socket.x + pVec.dx, y: socket.y + pVec.dy, pip: pA, mathMode: mA, pipType: ptA };
+    const c2 = { x: socket.x - pVec.dx, y: socket.y - pVec.dy, pip: pB, mathMode: mB, pipType: ptB };
     if (isHalfFree(c1.x, c1.y) && isHalfFree(c2.x, c2.y)) {
       return [{ c1, c2, dir: socket.dir, perpDir, isDouble: true, isCenteredT: true }];
     }
@@ -506,16 +536,16 @@ function getLegalPlacements(tile, socket) {
   }
 
   const orientations = [];
-  if (pipsMatchWithMath(pA, socket.reqPip, mA, reqM)) orientations.push({ near: pA, far: pB, nearM: mA, farM: mB });
-  if ((pA !== pB || mA !== mB) && pipsMatchWithMath(pB, socket.reqPip, mB, reqM)) orientations.push({ near: pB, far: pA, nearM: mB, farM: mA });
+  if (pipsMatchWithMath(pA, socket.reqPip, mA, reqM)) orientations.push({ near: pA, far: pB, nearM: mA, farM: mB, nearPT: ptA, farPT: ptB });
+  if ((pA !== pB || mA !== mB || ptA !== ptB) && pipsMatchWithMath(pB, socket.reqPip, mB, reqM)) orientations.push({ near: pB, far: pA, nearM: mB, farM: mA, nearPT: ptB, farPT: ptA });
   if (orientations.length === 0) return [];
 
   const dirList = [socket.dir, (socket.dir + 1) % 4, (socket.dir + 3) % 4];
   const results = [];
   for (const ori of orientations) {
     for (const d of dirList) {
-      const c1 = { x: socket.x, y: socket.y, pip: ori.near, mathMode: ori.nearM };
-      const c2 = { x: socket.x + 2 * DIRS[d].dx, y: socket.y + 2 * DIRS[d].dy, pip: ori.far, mathMode: ori.farM };
+      const c1 = { x: socket.x, y: socket.y, pip: ori.near, mathMode: ori.nearM, pipType: ori.nearPT };
+      const c2 = { x: socket.x + 2 * DIRS[d].dx, y: socket.y + 2 * DIRS[d].dy, pip: ori.far, mathMode: ori.farM, pipType: ori.farPT };
       if (isHalfFree(c1.x, c1.y) && isHalfFree(c2.x, c2.y)) {
         results.push({ c1, c2, dir: d, isDouble, isCenteredT: false });
       }
@@ -574,6 +604,8 @@ function placeTileOnSocket(socketIdx) {
     isDouble: countsAsDouble, physicalDouble: chosen.isDouble, isBent, isOffPipBridge,
     enhancement: tile.enhancement || 'none',
     pipType: tile.pipType || 'none',
+    pipTypeA: chosen.c1.pipType || 'none',
+    pipTypeB: chosen.c2.pipType || 'none',
     centerBar: tile.centerBar || 'none',
     barCharge: tile.barCharge,
     barSegments: tile.barSegments,

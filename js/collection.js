@@ -90,7 +90,7 @@ function getCollectionTileStats(tile) {
   const isCrown9 = pA === 9 || pB === 9;
   const countsAsDouble = isPhysicalDouble || isCrown9;
   const hasEnh = !!tile.enhancement && tile.enhancement !== 'none';
-  const hasPip = !!tile.pipType && tile.pipType !== 'none';
+  const hasPip = typeof tileHasAnyPipType === 'function' ? tileHasAnyPipType(tile) : (!!tile.pipType && tile.pipType !== 'none');
   const hasBar = !!tile.centerBar && tile.centerBar !== 'none';
   const modScore = (hasWild ? 2.5 : 0) + (hasEnh ? 2 : 0) + (hasPip ? 2 : 0) + (hasBar ? 2 : 0) + (hasHighPip ? 1 : 0) + (countsAsDouble ? 0.5 : 0);
   return { pA, pB, valA, valB, sum, sortSum, lo, hi, isPhysicalDouble, hasWild, hasHighPip, isCrown9, countsAsDouble, hasEnh, hasPip, hasBar, modScore };

@@ -128,7 +128,7 @@ function generateGrabBagTiles(bag) {
       pipType = Math.random() < 0.36 ? pipIds[Math.floor(Math.random() * pipIds.length)] : 'none';
     }
     const barId = Math.random() < 0.15 ? barIds[Math.floor(Math.random() * barIds.length)] : 'none';
-    const tile = { uid: nextTileUid++, pipA, pipB, enhancement: enh, pipType, centerBar: 'none' };
+    const tile = { uid: nextTileUid++, pipA, pipB, enhancement: enh, pipType, pipTypeA: pipType, pipTypeB: pipType, centerBar: 'none' };
     if (barId !== 'none') applyCenterBarToTile(tile, barId);
     out.push(tile);
   }
@@ -182,7 +182,7 @@ function renderShop() {
         hideCoinTooltip();
         const real = state.masterBag.find(m => m.uid === t.uid);
         if (real) {
-          if (view.enh.kind === 'pipType') real.pipType = view.enh.id;
+          if (view.enh.kind === 'pipType') setTilePipTypes(real, view.enh.id, view.enh.id);
           else if (view.enh.kind === 'centerBar') applyCenterBarToTile(real, view.enh.id);
           else real.enhancement = view.enh.id;
         }
@@ -454,7 +454,10 @@ window.buyShopMod = () => {
 function getEligibleEnhTiles(enh) {
   if (!enh) return [];
   if (enh.kind === 'pipType') {
-    return state.masterBag.filter(t => (t.pipType || 'none') !== enh.id);
+    return state.masterBag.filter(t => {
+      const [a, b] = getTilePipTypes(t);
+      return a !== enh.id || b !== enh.id;
+    });
   }
   if (enh.kind === 'centerBar') {
     return state.masterBag.filter(t => (t.centerBar || 'none') !== enh.id);
@@ -472,131 +475,304 @@ window.buyShopEnh = () => {
   renderShop(); updateScoreUI();
 };
 
-// === MASTER FORGE TREASURE — INTERACTIVE TILE FORGE SCREEN ===
-window.createMasterForgeUpgrades = (count = 2) => {
-  const enhPool = (ENHANCEMENTS || []).filter(e => e.id !== 'gold_inlaid');
-  const pipPool = (PIP_TYPES || []);
-  const upgrades = [];
-  for (let i = 0; i < count; i++) {
-    const usePip = pipPool.length > 0 && (enhPool.length === 0 || Math.random() < 0.45);
-    const src = usePip ? pipPool : enhPool;
-    const picked = src[Math.floor(Math.random() * src.length)];
-    if (!picked) continue;
-    upgrades.push({
-      id: picked.id,
-      kind: picked.kind,
-      name: picked.name.replace(/\s+Kit$/i, ''),
-      desc: picked.desc || '',
-      status: 'pending',
-      tileLabel: null,
-      sample: null
-    });
+// === MASTER FORGE TREASURE — 2-TILE CRAFTING WORKBENCH ===
+function cloneForgeTile(t) {
+  const [ptA, ptB] = getTilePipTypes(t);
+  return {
+    ...t,
+    enhancement: t.enhancement || 'none',
+    pipTypeA: ptA,
+    pipTypeB: ptB,
+    pipType: (ptA === ptB) ? ptA : (ptA !== 'none' ? ptA : ptB),
+    centerBar: t.centerBar || 'none'
+  };
+}
+
+window.createMasterForgeSession = () => {
+  const pool = shuffle([...(state.masterBag || [])]);
+  if (pool.length < 2) return null;
+  const a = cloneForgeTile(pool[0]);
+  const b = cloneForgeTile(pool[1]);
+  return {
+    status: 'pending',
+    mode: 'pips',
+    origA: cloneForgeTile(a),
+    origB: cloneForgeTile(b),
+    tileA: a,
+    tileB: b,
+    resultLabel: null
+  };
+};
+
+// Backward-compatible alias
+window.createMasterForgeUpgrades = () => {
+  const s = window.createMasterForgeSession();
+  return s ? [s] : [];
+};
+
+function getPendingForgeSessions() {
+  if (!state.pendingForge) return [];
+  if (Array.isArray(state.pendingForge.sessions)) return state.pendingForge.sessions;
+  return [];
+}
+
+function getActiveForgeSession() {
+  return getPendingForgeSessions().find(s => s.status === 'pending') || null;
+}
+
+window.setForgeMode = (mode) => {
+  const s = getActiveForgeSession();
+  if (!s) return;
+  s.mode = mode;
+  if (typeof AudioFX !== 'undefined') AudioFX.clack(2);
+  openMasterForgeScreen();
+};
+
+window.flipForgeTile = (which) => {
+  const s = getActiveForgeSession();
+  if (!s) return;
+  const t = which === 'A' ? s.tileA : s.tileB;
+  const tmpP = t.pipA; t.pipA = t.pipB; t.pipB = tmpP;
+  const [ptA, ptB] = getTilePipTypes(t);
+  setTilePipTypes(t, ptB, ptA);
+  if (typeof AudioFX !== 'undefined') AudioFX.clack(3);
+  openMasterForgeScreen();
+};
+
+window.swapForgePart = (part) => {
+  const s = getActiveForgeSession();
+  if (!s) return;
+  const a = s.tileA;
+  const b = s.tileB;
+  if (part === 'pipA') {
+    const tmp = a.pipA; a.pipA = b.pipA; b.pipA = tmp;
+  } else if (part === 'pipB') {
+    const tmp = a.pipB; a.pipB = b.pipB; b.pipB = tmp;
+  } else if (part === 'paintA') {
+    const [aA, aB] = getTilePipTypes(a);
+    const [bA, bB] = getTilePipTypes(b);
+    setTilePipTypes(a, bA, aB);
+    setTilePipTypes(b, aA, bB);
+  } else if (part === 'paintB') {
+    const [aA, aB] = getTilePipTypes(a);
+    const [bA, bB] = getTilePipTypes(b);
+    setTilePipTypes(a, aA, bB);
+    setTilePipTypes(b, bA, aB);
+  } else if (part === 'material') {
+    const tmp = a.enhancement || 'none';
+    a.enhancement = b.enhancement || 'none';
+    b.enhancement = tmp;
+  } else if (part === 'bar') {
+    const tmpBar = a.centerBar || 'none';
+    const tmpCh = a.barCharge;
+    const tmpSeg = a.barSegments;
+    a.centerBar = b.centerBar || 'none';
+    if (b.barCharge !== undefined) a.barCharge = b.barCharge; else delete a.barCharge;
+    if (b.barSegments !== undefined) a.barSegments = b.barSegments; else delete a.barSegments;
+    b.centerBar = tmpBar;
+    if (tmpCh !== undefined) b.barCharge = tmpCh; else delete b.barCharge;
+    if (tmpSeg !== undefined) b.barSegments = tmpSeg; else delete b.barSegments;
   }
-  return upgrades;
+  if (typeof AudioFX !== 'undefined') AudioFX.clack(4);
+  openMasterForgeScreen();
+};
+
+window.resetForgeSession = () => {
+  const s = getActiveForgeSession();
+  if (!s) return;
+  s.tileA = cloneForgeTile(s.origA);
+  s.tileB = cloneForgeTile(s.origB);
+  if (typeof AudioFX !== 'undefined') AudioFX.clack(1);
+  openMasterForgeScreen();
+};
+
+window.commitForgeSession = () => {
+  hideCoinTooltip();
+  const s = getActiveForgeSession();
+  if (!s) { openPayoutScreen(true); return; }
+  const applyToMaster = (crafted) => {
+    const real = state.masterBag.find(m => m.uid === crafted.uid);
+    if (!real) return;
+    real.pipA = crafted.pipA;
+    real.pipB = crafted.pipB;
+    real.enhancement = crafted.enhancement || 'none';
+    const [ptA, ptB] = getTilePipTypes(crafted);
+    setTilePipTypes(real, ptA, ptB);
+    real.centerBar = crafted.centerBar || 'none';
+    if (crafted.barCharge !== undefined) real.barCharge = crafted.barCharge; else delete real.barCharge;
+    if (crafted.barSegments !== undefined) real.barSegments = crafted.barSegments; else delete real.barSegments;
+  };
+  applyToMaster(s.tileA);
+  applyToMaster(s.tileB);
+  s.status = 'forged';
+  s.resultLabel = `${formatTileFace(s.tileA)} & ${formatTileFace(s.tileB)}`;
+  if (typeof AudioFX !== 'undefined') AudioFX.bagOpen();
+  if (typeof RunSave !== 'undefined') RunSave.save('payout');
+  openMasterForgeScreen();
 };
 
 window.skipCurrentForgeUpgrade = () => {
   hideCoinTooltip();
-  const forge = state.pendingForge;
-  if (!forge) { openPayoutScreen(true); return; }
-  const cur = forge.upgrades.find(u => u.status === 'pending');
-  if (cur) cur.status = 'skipped';
+  const s = getActiveForgeSession();
+  if (s) s.status = 'skipped';
   openMasterForgeScreen();
 };
 
 window.skipAllForgeUpgrades = () => {
   hideCoinTooltip();
-  const forge = state.pendingForge;
-  if (forge) {
-    for (const u of forge.upgrades) {
-      if (u.status === 'pending') u.status = 'skipped';
-    }
+  for (const s of getPendingForgeSessions()) {
+    if (s.status === 'pending') s.status = 'skipped';
   }
   openPayoutScreen(true);
 };
 
+function shortPaintName(id) {
+  if (!id || id === 'none') return 'Plain';
+  const map = { gilded: 'Gold', rainbow: 'Rainbow', iron: 'Iron', vampire: 'Vamp', clover: 'Clover', math: 'Math' };
+  return map[id] || id;
+}
+
+function shortBarName(t) {
+  const b = t?.centerBar || 'none';
+  if (b === 'none') return 'None';
+  if (b === 'gold_bar') return 'Gold Bar';
+  if (b === 'crowbar') return 'Crowbar';
+  if (b === 'progress_bar') return `Prog ${typeof t.barCharge === 'number' ? t.barCharge : 0}/3`;
+  if (b === 'chocolate_bar') return `Choco ${typeof t.barSegments === 'number' ? t.barSegments : 5}/5`;
+  if (b === 'rebar') return 'Rebar';
+  return b.replace('_', ' ');
+}
+
+function shortMatName(id) {
+  if (!id || id === 'none') return 'Standard';
+  return id.charAt(0).toUpperCase() + id.slice(1).replace('_', ' ');
+}
+
+function formatForgeTileSummary(t) {
+  const [ptA, ptB] = getTilePipTypes(t);
+  const paintStr = (ptA === ptB)
+    ? (ptA === 'none' ? '' : `${shortPaintName(ptA)} Pips`)
+    : `${shortPaintName(ptA)} / ${shortPaintName(ptB)}`;
+  const parts = [];
+  if (t.enhancement && t.enhancement !== 'none') parts.push(shortMatName(t.enhancement));
+  if (paintStr) parts.push(paintStr);
+  if (t.centerBar && t.centerBar !== 'none') parts.push(shortBarName(t));
+  return parts.length ? parts.join(' · ') : 'Standard Tile';
+}
+
 window.openMasterForgeScreen = () => {
   hideCoinTooltip();
-  const forge = state.pendingForge;
-  if (!forge || !forge.upgrades || forge.upgrades.length === 0) {
-    openPayoutScreen(true);
-    return;
-  }
-  const idx = forge.upgrades.findIndex(u => u.status === 'pending');
+  const sessions = getPendingForgeSessions();
+  const idx = sessions.findIndex(s => s.status === 'pending');
   if (idx === -1) {
     openPayoutScreen(true);
     return;
   }
-  const upg = forge.upgrades[idx];
-  const total = forge.upgrades.length;
-  const remaining = forge.upgrades.filter(u => u.status === 'pending').length;
+  const s = sessions[idx];
+  const total = sessions.length;
+  const remaining = sessions.filter(x => x.status === 'pending').length;
+  const a = s.tileA;
+  const b = s.tileB;
+  const [aPtA, aPtB] = getTilePipTypes(a);
+  const [bPtA, bPtB] = getTilePipTypes(b);
+  const mode = s.mode || 'pips';
 
-  if (!upg.sample) {
-    const eligible = getEligibleEnhTiles(upg);
-    upg.sample = shuffle([...eligible]).slice(0, 5);
+  let centerControlsHtml = '';
+  if (mode === 'pips') {
+    centerControlsHtml = `
+      <button class="forge-swap-btn" onclick="swapForgePart('pipA')">
+        <span class="fsb-label">TOP PIP</span>
+        <span class="fsb-val">${a.pipA === -1 ? '★' : a.pipA} ⇄ ${b.pipA === -1 ? '★' : b.pipA}</span>
+      </button>
+      <button class="forge-swap-btn" onclick="swapForgePart('pipB')">
+        <span class="fsb-label">BOTTOM PIP</span>
+        <span class="fsb-val">${a.pipB === -1 ? '★' : a.pipB} ⇄ ${b.pipB === -1 ? '★' : b.pipB}</span>
+      </button>
+    `;
+  } else if (mode === 'paint') {
+    centerControlsHtml = `
+      <button class="forge-swap-btn" onclick="swapForgePart('paintA')">
+        <span class="fsb-label">TOP PAINT</span>
+        <span class="fsb-val">${shortPaintName(aPtA)} ⇄ ${shortPaintName(bPtA)}</span>
+      </button>
+      <button class="forge-swap-btn" onclick="swapForgePart('paintB')">
+        <span class="fsb-label">BOT PAINT</span>
+        <span class="fsb-val">${shortPaintName(aPtB)} ⇄ ${shortPaintName(bPtB)}</span>
+      </button>
+    `;
+  } else if (mode === 'material') {
+    centerControlsHtml = `
+      <button class="forge-swap-btn single" onclick="swapForgePart('material')">
+        <span class="fsb-label">SWAP MATERIAL</span>
+        <span class="fsb-val">${shortMatName(a.enhancement)} ⇄ ${shortMatName(b.enhancement)}</span>
+      </button>
+    `;
+  } else if (mode === 'bar') {
+    centerControlsHtml = `
+      <button class="forge-swap-btn single" onclick="swapForgePart('bar')">
+        <span class="fsb-label">SWAP CENTER BAR</span>
+        <span class="fsb-val">${shortBarName(a)} ⇄ ${shortBarName(b)}</span>
+      </button>
+    `;
   }
 
   document.body.classList.add('in-shop');
   const modal = document.getElementById('modal-body');
-  const actionVerb = upg.kind === 'pipType' ? 'paint' : 'enhance';
   modal.innerHTML = `
     <div class="shop-top-header">
-      <div class="shop-title">⚒ MASTER TILE FORGE (${idx + 1} / ${total})</div>
+      <div class="shop-title">⚒ TILE FORGE${total > 1 ? ` (${idx + 1}/${total})` : ''}</div>
       <div class="shop-right-bar">
         <button class="collection-btn" onclick="openTileCollection()">▦ TILES <span class="coll-count-pill">${state.masterBag.length}</span></button>
-        <button onclick="skipCurrentForgeUpgrade()">${remaining > 1 ? 'Skip This Forge' : 'Skip & Return'}</button>
-        ${remaining > 1 ? `<button onclick="skipAllForgeUpgrades()">Skip All</button>` : ''}
+        <button onclick="skipCurrentForgeUpgrade()">${remaining > 1 ? 'Skip' : 'Skip & Return'}</button>
       </div>
     </div>
-    <div style="text-align:center;display:flex;flex-direction:column;align-items:center;gap:6px;">
-      <div style="display:inline-block;padding:5px 14px;border-radius:999px;background:linear-gradient(180deg,#ffe24a 0%,#ff9800 100%);color:#120b00;font-weight:900;font-size:13px;box-shadow:3px 3px 0 #000;transform:skewX(-8deg);">
-        ⚒ FORGE UPGRADE: ${upg.name.toUpperCase()}
+
+    <div class="forge-workbench">
+      <div class="forge-subtitle">Swap any parts between these 2 tiles — you keep both crafted tiles!</div>
+
+      <div class="forge-mode-row" role="tablist">
+        <button class="forge-mode-btn ${mode === 'pips' ? 'active' : ''}" onclick="setForgeMode('pips')">⚅ PIPS</button>
+        <button class="forge-mode-btn ${mode === 'paint' ? 'active' : ''}" onclick="setForgeMode('paint')">🎨 PAINT</button>
+        <button class="forge-mode-btn ${mode === 'material' ? 'active' : ''}" onclick="setForgeMode('material')">🧱 MATERIAL</button>
+        <button class="forge-mode-btn ${mode === 'bar' ? 'active' : ''}" onclick="setForgeMode('bar')">▬ BAR</button>
       </div>
-      <div style="font-size:14px;font-weight:800;color:#ffffff;text-shadow:1px 1px 0 #000;">
-        ${upg.sample.length > 0
-          ? `Pick 1 of these ${upg.sample.length} tile${upg.sample.length === 1 ? '' : 's'} from your bag to permanently ${actionVerb} (${upg.desc}) — or skip:`
-          : `No eligible tiles left in your bag for ${upg.name}.`}
+
+      <div class="forge-stage">
+        <div class="forge-tile-col">
+          <div class="forge-tile-slot" id="forge-slot-a"></div>
+          <button class="forge-flip-btn" onclick="flipForgeTile('A')">↕ FLIP TILE</button>
+          <div class="forge-tile-meta"><strong>${formatTileFace(a)}</strong><span>${formatForgeTileSummary(a)}</span></div>
+        </div>
+
+        <div class="forge-swap-col">
+          ${centerControlsHtml}
+        </div>
+
+        <div class="forge-tile-col">
+          <div class="forge-tile-slot" id="forge-slot-b"></div>
+          <button class="forge-flip-btn" onclick="flipForgeTile('B')">↕ FLIP TILE</button>
+          <div class="forge-tile-meta"><strong>${formatTileFace(b)}</strong><span>${formatForgeTileSummary(b)}</span></div>
+        </div>
+      </div>
+
+      <div class="forge-actions">
+        <button class="forge-reset-btn" onclick="resetForgeSession()">↺ Reset</button>
+        <button class="gold forge-commit-btn" onclick="commitForgeSession()">⚒ FORGE BOTH TILES</button>
       </div>
     </div>
-    <div class="pack-reveal"><div class="pick-tiles" id="pick-row"></div></div>
   `;
 
-  const row = document.getElementById('pick-row');
-  if (upg.sample.length === 0) {
-    const btn = document.createElement('button');
-    btn.className = 'primary';
-    btn.textContent = remaining > 1 ? 'Continue to Next Forge →' : 'Return to Payout →';
-    btn.onclick = () => skipCurrentForgeUpgrade();
-    row.appendChild(btn);
-  } else {
-    for (const t of upg.sample) {
-      const wrap = document.createElement('div');
-      wrap.className = 'draft-tile-wrap';
-      wrap.appendChild(createHandTileDOM(t, false));
-      const meta = document.createElement('div');
-      meta.className = 'draft-meta';
-      const tags = [];
-      if (t.enhancement && t.enhancement !== 'none') tags.push(t.enhancement.replace('_', ' '));
-      if (t.pipType && t.pipType !== 'none') tags.push(`${t.pipType} pips`);
-      meta.innerHTML = `<strong>${formatTileFace(t)}</strong>${tags.length ? `<br>${tags.join(' + ')}` : ''}`;
-      wrap.appendChild(meta);
-      wrap.addEventListener('mouseenter', () => { if (typeof MobilePlatform === 'undefined' || !MobilePlatform.isTouchInput()) showTileTooltip(t, wrap); });
-      wrap.addEventListener('mouseleave', hideCoinTooltip);
-      if (typeof MobilePlatform !== 'undefined') MobilePlatform.bindDraftTileLongPress(wrap, t);
-      wrap.onclick = () => {
-        hideCoinTooltip();
-        const real = state.masterBag.find(m => m.uid === t.uid);
-        if (real) {
-          if (upg.kind === 'pipType') real.pipType = upg.id;
-          else real.enhancement = upg.id;
-        }
-        upg.status = 'applied';
-        upg.tileLabel = formatTileFace(t);
-        AudioFX.bagOpen();
-        openMasterForgeScreen();
-      };
-      row.appendChild(wrap);
-    }
+  const slotA = document.getElementById('forge-slot-a');
+  const slotB = document.getElementById('forge-slot-b');
+  if (slotA) {
+    slotA.appendChild(createHandTileDOM(a, false));
+    slotA.addEventListener('mouseenter', () => { if (typeof MobilePlatform === 'undefined' || !MobilePlatform.isTouchInput()) showTileTooltip(a, slotA); });
+    slotA.addEventListener('mouseleave', hideCoinTooltip);
+  }
+  if (slotB) {
+    slotB.appendChild(createHandTileDOM(b, false));
+    slotB.addEventListener('mouseenter', () => { if (typeof MobilePlatform === 'undefined' || !MobilePlatform.isTouchInput()) showTileTooltip(b, slotB); });
+    slotB.addEventListener('mouseleave', hideCoinTooltip);
   }
   document.getElementById('overlay').classList.add('show');
   if (typeof MobilePlatform !== 'undefined') MobilePlatform.scrollOverlayToTop();

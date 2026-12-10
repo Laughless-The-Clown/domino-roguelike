@@ -928,3 +928,79 @@
     transform: translateX(-50%) skewX(-8deg) translateY(1px) scale(0.98);
     box-shadow: 1px 1px 0 #000000;
   }
+
+/* === 2-TILE FORGE CRAFTING WORKBENCH (PC + MOBILE) === */
+.forge-workbench {
+  display: flex; flex-direction: column; align-items: center; gap: 14px;
+  padding: 12px 8px 6px;
+}
+.forge-subtitle {
+  font-size: 14px; font-weight: 800; color: #fff; text-align: center;
+  text-shadow: 1px 1px 0 #000;
+}
+.forge-mode-row {
+  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px; width: 100%; max-width: 520px;
+}
+.forge-mode-btn {
+  padding: 11px 8px; border-radius: 12px; font-size: 13px; font-weight: 900;
+  background: #141c2c; color: #cbd5e1; border: 2px solid #334155;
+  box-shadow: 0 3px 0 #000; cursor: pointer; transition: transform .1s, background .12s;
+}
+.forge-mode-btn.active {
+  background: linear-gradient(180deg, #ffe24a 0%, #ff9800 100%);
+  color: #120b00; border-color: #000; transform: translateY(-2px);
+}
+.forge-stage {
+  display: grid; grid-template-columns: 1fr auto 1fr; align-items: center;
+  gap: 14px; width: 100%; max-width: 620px;
+  background: rgba(8, 12, 22, 0.72); border: 2px solid #2b3852;
+  border-radius: 18px; padding: 18px 14px; box-shadow: 0 6px 0 rgba(0,0,0,0.45);
+}
+.forge-tile-col {
+  display: flex; flex-direction: column; align-items: center; gap: 10px;
+}
+.forge-tile-slot { transform: scale(1.22); margin: 12px 0; }
+.forge-flip-btn {
+  padding: 8px 14px; border-radius: 10px; font-size: 12px; font-weight: 900;
+  background: #1e293b; color: #e2e8f0; border: 2px solid #475569;
+  box-shadow: 0 3px 0 #000; cursor: pointer;
+}
+.forge-flip-btn:active { transform: translateY(2px); }
+.forge-tile-meta {
+  display: flex; flex-direction: column; align-items: center; gap: 2px;
+  text-align: center; font-size: 12px; color: #cbd5e1;
+}
+.forge-tile-meta strong { font-size: 15px; color: #ffe24a; }
+.forge-swap-col {
+  display: flex; flex-direction: column; justify-content: center; gap: 12px;
+  min-width: 148px;
+}
+.forge-swap-btn {
+  display: flex; flex-direction: column; align-items: center; gap: 3px;
+  padding: 13px 12px; border-radius: 14px;
+  background: linear-gradient(180deg, #38bdf8 0%, #0284c7 100%);
+  color: #04111d; border: 2.5px solid #000; box-shadow: 0 4px 0 #000;
+  font-weight: 900; cursor: pointer; transition: transform .08s;
+}
+.forge-swap-btn:active { transform: translateY(2px); }
+.forge-swap-btn .fsb-label { font-size: 11px; letter-spacing: 0.06em; opacity: 0.9; }
+.forge-swap-btn .fsb-val { font-size: 15px; white-space: nowrap; }
+.forge-actions {
+  display: flex; flex-wrap: wrap; justify-content: center; gap: 12px;
+  width: 100%; max-width: 520px; margin-top: 2px;
+}
+.forge-reset-btn {
+  padding: 12px 18px; border-radius: 12px; font-size: 14px; font-weight: 900;
+  background: #1e293b; color: #e2e8f0; border: 2px solid #475569;
+}
+.forge-commit-btn {
+  flex: 1; min-width: 210px; padding: 13px 22px; font-size: 16px; font-weight: 900;
+}
+@media (max-width: 560px) {
+  .forge-mode-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .forge-stage { grid-template-columns: 1fr 1fr; gap: 10px; padding: 14px 10px; }
+  .forge-swap-col { grid-column: 1 / -1; order: 3; flex-direction: row; flex-wrap: wrap; min-width: 0; }
+  .forge-swap-btn { flex: 1; min-width: 130px; padding: 12px 8px; }
+  .forge-tile-slot { transform: scale(1.08); margin: 6px 0; }
+}

@@ -161,7 +161,12 @@ function createHeadlessEngine(opts = {}) {
       get CENTER_BARS() { return CENTER_BARS; },
       get CURSE_DEFS() { return CURSE_DEFS; },
       get DIRS() { return DIRS; },
+      getTilePipTypes,
+      setTilePipTypes,
+      tileHasPipType,
+      tileHasAnyPipType,
       applyCenterBarToTile,
+      createMasterForgeSession,
       loadGameData,
       startNewRun,
       startNodeEncounter,
@@ -617,7 +622,7 @@ function createHeadlessEngine(opts = {}) {
 
       let cloverBonusSide = null;
       const cloverOdds = Math.min(1, 0.5 * getOddsMultiplierSync());
-      if (node?.pipType === 'clover' && !(triggerH && triggerT) && mathProxy.random() < cloverOdds) {
+      if (ctx.__sim.tileHasPipType(node, 'clover') && !(triggerH && triggerT) && mathProxy.random() < cloverOdds) {
         cloverBonusSide = triggerH ? 'tails' : 'heads';
         triggerH = true;
         triggerT = true;
@@ -691,11 +696,12 @@ function createHeadlessEngine(opts = {}) {
       st.livePips += p;
       tAcc.basePips += p;
 
-      if (node.pipType === 'gilded' || node.enhancement === 'gold_inlaid') {
+      if (ctx.__sim.tileHasPipType(node, 'gilded') || node.enhancement === 'gold_inlaid') {
         st.money += 2;
         tAcc.pipMoney += 2;
-      } else if (node.pipType === 'rainbow') {
-        const connectedRainbow = node.neighbors.some(nbId => st.boardNodes[nbId]?.pipType === 'rainbow');
+      }
+      if (ctx.__sim.tileHasPipType(node, 'rainbow')) {
+        const connectedRainbow = node.neighbors.some(nbId => ctx.__sim.tileHasPipType(st.boardNodes[nbId], 'rainbow'));
         if (connectedRainbow) {
           st.waveRainbowChain = (st.waveRainbowChain || 0) + 1;
           const bonus = 300 * st.waveRainbowChain;
@@ -705,7 +711,8 @@ function createHeadlessEngine(opts = {}) {
           st.liveMult += 100;
           tAcc.pipMult += 100;
         }
-      } else if (node.pipType === 'vampire' && parentNode) {
+      }
+      if (ctx.__sim.tileHasPipType(node, 'vampire') && parentNode) {
         const vp = (parentNode.pipA > 0 ? parentNode.pipA : 0) + (parentNode.pipB > 0 ? parentNode.pipB : 0);
         if (vp > 0) {
           st.livePips += vp;
@@ -750,7 +757,7 @@ function createHeadlessEngine(opts = {}) {
           match = trig.pips.includes(node.pipA) || trig.pips.includes(node.pipB);
         } else if (trig.type === 'PIP_OR_PIP_TYPE') {
           const pipHit = Array.isArray(trig.pips) && (trig.pips.includes(node.pipA) || trig.pips.includes(node.pipB));
-          const typeHit = !!trig.pipType && node.pipType === trig.pipType;
+          const typeHit = !!trig.pipType && ctx.__sim.tileHasPipType(node, trig.pipType);
           match = pipHit || typeHit;
         } else if (trig.type === 'PIP_PARITY' && Array.isArray(trig.pips)) {
           match = trig.pips.includes(node.pipA) || trig.pips.includes(node.pipB);
@@ -764,7 +771,7 @@ function createHeadlessEngine(opts = {}) {
           match = !!node.isBent;
         } else if (trig.type === 'ENHANCED_TILE') {
           match = (!!node.enhancement && node.enhancement !== 'none')
-            || (!!node.pipType && node.pipType !== 'none')
+            || ctx.__sim.tileHasAnyPipType(node)
             || (!!node.centerBar && node.centerBar !== 'none');
         } else if (trig.type === 'TILE_PIP_SUM_MIN') {
           match = pipSum >= (trig.minSum || 10);
@@ -913,7 +920,7 @@ function createHeadlessEngine(opts = {}) {
         if (children === 0 && id !== 0) {
           armEndNodes.push(node);
           tAcc.isArmEnd = true;
-          if (node.pipType === 'iron') {
+          if (ctx.__sim.tileHasPipType(node, 'iron')) {
             const before = st.liveMult;
             st.liveMult = Math.floor((st.liveMult * 135) / 100);
             if (before > 0) tAcc.pipXMult *= (st.liveMult / before);

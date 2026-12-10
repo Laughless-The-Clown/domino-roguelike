@@ -171,7 +171,7 @@ async function fireWave() {
       if (children === 0 && id !== 0) {
         armEndNodes.push(node);
         // Iron Pips Arm-End Bonus (x1.35 Mult!)
-        if (node.pipType === 'iron') {
+        if (tileHasPipType(node, 'iron')) {
           state.liveMult = Math.floor((state.liveMult * 135) / 100);
           const icx = (node.cells[0].x + node.cells[1].x) / 2;
           const icy = (node.cells[0].y + node.cells[1].y) / 2;
@@ -321,14 +321,15 @@ async function scoreTile(node, usedSet, parentNode = null) {
   const tileScoreImpact = Math.max(4, Math.floor((p * state.liveMult) / 100));
   spawnCollageShape('bullseye', node, { score: tileScoreImpact });
 
-  // === PIP TYPE BONUSES (STACKS WITH TILE ENHANCEMENTS!) ===
-  if (node.pipType === 'gilded' || node.enhancement === 'gold_inlaid') {
+  // === PIP TYPE BONUSES (STACKS WITH TILE ENHANCEMENTS & MULTI-PAINT HALVES!) ===
+  if (tileHasPipType(node, 'gilded') || node.enhancement === 'gold_inlaid') {
     state.money += 2;
     spawnBeamToElement(node, '#lbl-money', '#ffd400', 'comet');
     spawnCollageShape('nested_star', node, { score: 36 });
     spawnPopup(node, '+$2', '#ffd400');
-  } else if (node.pipType === 'rainbow') {
-    const connectedRainbow = node.neighbors.some(nbId => state.boardNodes[nbId]?.pipType === 'rainbow');
+  }
+  if (tileHasPipType(node, 'rainbow')) {
+    const connectedRainbow = node.neighbors.some(nbId => tileHasPipType(state.boardNodes[nbId], 'rainbow'));
     if (connectedRainbow) {
       state.waveRainbowChain = (state.waveRainbowChain || 0) + 1;
       const bonus = 300 * state.waveRainbowChain;
@@ -343,7 +344,8 @@ async function scoreTile(node, usedSet, parentNode = null) {
       spawnBeamToElement(node, '#eq-mult', '#c6ff00', 'comet');
       spawnPopup(node, '🌈 +1M', '#c6ff00');
     }
-  } else if (node.pipType === 'vampire' && parentNode) {
+  }
+  if (tileHasPipType(node, 'vampire') && parentNode) {
     const vp = (parentNode.pipA > 0 ? parentNode.pipA : 0) + (parentNode.pipB > 0 ? parentNode.pipB : 0);
     if (vp > 0) {
       state.livePips += vp;
@@ -434,7 +436,7 @@ async function triggerCoinsForTile(node, ring, usedSet, opts = {}) {
       match = trig.pips.includes(node.pipA) || trig.pips.includes(node.pipB);
     } else if (trig.type === 'PIP_OR_PIP_TYPE') {
       const pipHit = Array.isArray(trig.pips) && (trig.pips.includes(node.pipA) || trig.pips.includes(node.pipB));
-      const typeHit = !!trig.pipType && node.pipType === trig.pipType;
+      const typeHit = !!trig.pipType && tileHasPipType(node, trig.pipType);
       match = pipHit || typeHit;
     } else if (trig.type === 'PIP_PARITY' && Array.isArray(trig.pips)) {
       match = trig.pips.includes(node.pipA) || trig.pips.includes(node.pipB);
@@ -448,7 +450,7 @@ async function triggerCoinsForTile(node, ring, usedSet, opts = {}) {
       match = !!node.isBent;
     } else if (trig.type === 'ENHANCED_TILE') {
       match = (!!node.enhancement && node.enhancement !== 'none')
-        || (!!node.pipType && node.pipType !== 'none')
+        || tileHasAnyPipType(node)
         || (!!node.centerBar && node.centerBar !== 'none');
     } else if (trig.type === 'TILE_PIP_SUM_MIN') {
       match = pipSum >= (trig.minSum || 10);
@@ -689,7 +691,9 @@ function applyCoinSideEffect(effect, coin, node, opts = {}) {
     }
 
     if (paintedNode) {
-      paintedNode.pipType = targetType;
+      setTilePipTypes(paintedNode, targetType, targetType);
+      if (paintedNode.cells?.[0]) paintedNode.cells[0].pipType = targetType;
+      if (paintedNode.cells?.[1]) paintedNode.cells[1].pipType = targetType;
       const cx = (paintedNode.cells[0].x + paintedNode.cells[1].x) / 2;
       const cy = (paintedNode.cells[0].y + paintedNode.cells[1].y) / 2;
       spawnVectorBurst(cx, cy, '#ff2ea6', 16, true);
@@ -746,7 +750,7 @@ async function flipCoin(coinIdx, node, usedSet, opts = {}) {
 
   // Clover Pips (♣): 50% (100% with Fate's Farthing) safe chance to trigger BOTH Heads & Tails!
   const cloverOdds = Math.min(1, 0.5 * getOddsMultiplier());
-  if (node?.pipType === 'clover' && !(triggerH && triggerT) && Math.random() < cloverOdds) {
+  if (tileHasPipType(node, 'clover') && !(triggerH && triggerT) && Math.random() < cloverOdds) {
     triggerH = true;
     triggerT = true;
     coin.lastFace = 'B';

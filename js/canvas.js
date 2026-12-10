@@ -966,8 +966,10 @@ function drawDominoOnCanvas(c1, c2, enhancement = 'none', alpha = 1, glowColor =
     ctx.stroke();
   }
 
-  drawCanvasPips(p1.x, p1.y, c1.pip, halfPx, enhancement === 'obsidian', pipType, 0, c1.mathMode || null);
-  drawCanvasPips(p2.x, p2.y, c2.pip, halfPx, enhancement === 'obsidian', pipType, 3, c2.mathMode || null);
+  const pt1 = c1.pipType || pipType || 'none';
+  const pt2 = c2.pipType || pipType || 'none';
+  drawCanvasPips(p1.x, p1.y, c1.pip, halfPx, enhancement === 'obsidian', pt1, 0, c1.mathMode || null);
+  drawCanvasPips(p2.x, p2.y, c2.pip, halfPx, enhancement === 'obsidian', pt2, 3, c2.mathMode || null);
   ctx.restore();
 }
 

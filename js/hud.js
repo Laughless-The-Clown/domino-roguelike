@@ -78,9 +78,9 @@ function showTileTooltip(tile, anchorEl) {
   const enhDef = tile.enhancement && tile.enhancement !== 'none'
     ? ENHANCEMENTS.find(e => e.id === tile.enhancement)
     : null;
-  const pipDef = tile.pipType && tile.pipType !== 'none'
-    ? PIP_TYPES.find(p => p.id === tile.pipType)
-    : null;
+  const [ptA, ptB] = getTilePipTypes(tile);
+  const uniquePipIds = [...new Set([ptA, ptB].filter(p => p && p !== 'none'))];
+  const pipDefs = uniquePipIds.map(id => PIP_TYPES.find(p => p.id === id)).filter(Boolean);
   const barDef = tile.centerBar && tile.centerBar !== 'none'
     ? CENTER_BARS.find(b => b.id === tile.centerBar)
     : null;
@@ -98,15 +98,15 @@ function showTileTooltip(tile, anchorEl) {
     if (tile.pipA === 9 || tile.pipB === 9) highNotes.push({ tag: 'CROWN 9', desc: 'Counts as a Double for Coin triggers.' });
   }
 
-  if (!enhDef && !pipDef && !barDef && highNotes.length === 0) return;
+  if (!enhDef && pipDefs.length === 0 && !barDef && highNotes.length === 0) return;
 
   const parts = [];
   if (enhDef) parts.push(enhDef.name.replace(/\s+Kit$/, ''));
-  if (pipDef) parts.push(pipDef.name.replace(/\s+Kit$/, ''));
+  for (const pd of pipDefs) parts.push(pd.name.replace(/\s+Kit$/, ''));
   if (barDef) parts.push(barDef.name.replace(/\s+Kit$/, ''));
   const title = parts.length ? parts.join(' + ') : highNotes[0].tag;
-  const modCount = (enhDef ? 1 : 0) + (pipDef ? 1 : 0) + (barDef ? 1 : 0);
-  const badge = modCount >= 2 ? 'STACKED' : barDef ? 'CENTER BAR' : pipDef ? 'PIP TYPE' : enhDef ? 'ENHANCED' : 'SPECIAL PIP';
+  const modCount = (enhDef ? 1 : 0) + pipDefs.length + (barDef ? 1 : 0);
+  const badge = modCount >= 2 ? 'STACKED' : barDef ? 'CENTER BAR' : pipDefs.length ? 'PIP TYPE' : enhDef ? 'ENHANCED' : 'SPECIAL PIP';
 
   let barDescText = barDef ? barDef.desc : '';
   if (barDef && barDef.id === 'progress_bar') {
@@ -122,10 +122,10 @@ function showTileTooltip(tile, anchorEl) {
       <span class="tt-name">${dispA === -1 ? '★' : dispA}-${dispB === -1 ? '★' : dispB} · ${title}</span>
       <span class="tt-rarity">${badge}</span>
     </div>
-    ${enhDef ? `<div class="tt-side t" style="margin-bottom:${(pipDef || barDef || highNotes.length) ? '5px' : '0'};">${enhDef.desc}</div>` : ''}
-    ${pipDef ? `<div class="tt-side h" style="margin-bottom:${(barDef || highNotes.length) ? '5px' : '0'};">${pipDef.id === 'rainbow' ? '🌈' : '✦'} ${pipDef.desc}</div>` : ''}
+    ${enhDef ? `<div class="tt-side t" style="margin-bottom:${(pipDefs.length || barDef || highNotes.length) ? '5px' : '0'};">${enhDef.desc}</div>` : ''}
+    ${pipDefs.map((pd, idx) => `<div class="tt-side h" style="margin-bottom:${(idx < pipDefs.length - 1 || barDef || highNotes.length) ? '5px' : '0'};">${pd.id === 'rainbow' ? '🌈' : '✦'} ${pd.desc}</div>`).join('')}
     ${barDef ? `<div class="tt-mod" style="margin-bottom:${highNotes.length ? '5px' : '0'};">▬ ${barDescText}</div>` : ''}
-    ${highNotes.map(h => `<div class="tt-mod" style="margin-top:${(enhDef || pipDef || barDef) ? '4px' : '0'};">★ ${h.tag}: ${h.desc}</div>`).join('')}
+    ${highNotes.map(h => `<div class="tt-mod" style="margin-top:${(enhDef || pipDefs.length || barDef) ? '4px' : '0'};">★ ${h.tag}: ${h.desc}</div>`).join('')}
   `;
 
   tt.classList.remove('touch-pinned');
@@ -408,7 +408,7 @@ function createHandTileDOM(tile, interactive = true) {
   const el = document.createElement('div');
   el.className = 'hand-tile';
   if (tile.enhancement && tile.enhancement !== 'none') el.classList.add(`enh-${tile.enhancement}`);
-  const pipType = tile.pipType || 'none';
+  const [ptA, ptB] = getTilePipTypes(tile);
   const barType = tile.centerBar || 'none';
   const dark = tile.enhancement === 'obsidian';
   const pipBadges = { gilded: '✦ GOLD', rainbow: '🌈', iron: '■ IRON', vampire: '🩸 VAMP', clover: '♣ CLOVER', math: '+/−' };
@@ -422,16 +422,17 @@ function createHandTileDOM(tile, interactive = true) {
   const tagParts = [];
   if (pA === -1 || pB === -1) tagParts.push('★ WILD');
   if (tile.enhancement && tile.enhancement !== 'none') tagParts.push(tile.enhancement.replace('_', ' ').toUpperCase());
-  if (pipType !== 'none') tagParts.push(pipBadges[pipType] || pipType.toUpperCase());
+  const uniqPips = [...new Set([ptA, ptB].filter(p => p && p !== 'none'))];
+  if (uniqPips.length > 0) tagParts.push(uniqPips.map(p => pipBadges[p] || p.toUpperCase()).join('/'));
   if (barType !== 'none') tagParts.push(barBadges[barType] || barType.toUpperCase());
   const tag = tagParts.length ? `<div class="enh-tag">${tagParts.join(' · ')}</div>` : '';
-  const mA = pipType === 'math' && pA >= 0 && pA <= 5 ? '+' : null;
-  const mB = pipType === 'math' && pB >= 2 ? '-' : null;
+  const mA = ptA === 'math' && pA >= 0 && pA <= 5 ? '+' : null;
+  const mB = ptB === 'math' && pB >= 2 ? '-' : null;
   el.innerHTML = `
     ${tag}
-    <div style="flex:1;display:flex;align-items:center;justify-content:center;">${drawMiniPipSVG(pA, dark, pipType, 0, mA)}</div>
+    <div style="flex:1;display:flex;align-items:center;justify-content:center;">${drawMiniPipSVG(pA, dark, ptA, 0, mA)}</div>
     ${drawCenterBarSVG(tile, dark)}
-    <div style="flex:1;display:flex;align-items:center;justify-content:center;">${drawMiniPipSVG(pB, dark, pipType, 3, mB)}</div>
+    <div style="flex:1;display:flex;align-items:center;justify-content:center;">${drawMiniPipSVG(pB, dark, ptB, 3, mB)}</div>
   `;
   if (interactive) {
     el.addEventListener('mouseenter', () => {

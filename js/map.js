@@ -230,11 +230,12 @@ function applyTreasureReward(treasure) {
     return 'Vault Gold: +$12!';
   }
   if (treasure.id === 'forge') {
-    if (!state.pendingForge) state.pendingForge = { upgrades: [] };
-    const rolled = createMasterForgeUpgrades(2);
-    state.pendingForge.upgrades.push(...rolled);
+    if (!state.pendingForge) state.pendingForge = { sessions: [] };
+    if (!Array.isArray(state.pendingForge.sessions)) state.pendingForge.sessions = [];
+    const sess = typeof createMasterForgeSession === 'function' ? createMasterForgeSession() : null;
+    if (sess) state.pendingForge.sessions.push(sess);
     state.money += 6;
-    return `Master Forge unlocked! +$6 & ${rolled.length} Tile Forge upgrades ready — pick your tiles or skip.`;
+    return `Tile Forge unlocked! +$6 & 2 random tiles ready to swap parts on the anvil.`;
   }
   return '+$10!';
 }
@@ -343,10 +344,10 @@ window.openPayoutScreen = (skipTally = false) => {
   if (!p) { openMapScreen(); return; }
   const myToken = ++payoutTallyToken;
   const startBank = Math.max(0, state.money - p.totalPay);
-  const forgeUpgrades = state.pendingForge?.upgrades || [];
-  const forgeRemaining = forgeUpgrades.filter(u => u.status === 'pending').length;
-  const forgeApplied = forgeUpgrades.filter(u => u.status === 'applied').length;
-  const forgeSkipped = forgeUpgrades.filter(u => u.status === 'skipped').length;
+  const forgeSessions = state.pendingForge?.sessions || [];
+  const forgeRemaining = forgeSessions.filter(s => s.status === 'pending').length;
+  const forgeForged = forgeSessions.filter(s => s.status === 'forged');
+  const forgeSkipped = forgeSessions.filter(s => s.status === 'skipped').length;
   document.body.classList.add('in-shop');
   const modal = document.getElementById('modal-body');
   modal.innerHTML = `
@@ -374,14 +375,16 @@ window.openPayoutScreen = (skipTally = false) => {
       ${p.unlockedRewards.map(r => {
         if (r.isForge) {
           const detailText = forgeRemaining > 0
-            ? `+$6 earned! ${forgeRemaining} Tile Forge upgrade${forgeRemaining === 1 ? '' : 's'} ready — pick your tiles or skip.`
-            : `+$6 earned! Forged ${forgeApplied} tile${forgeApplied === 1 ? '' : 's'}${forgeSkipped > 0 ? ` (${forgeSkipped} skipped)` : ''}.`;
+            ? `+$6 earned! Swap pips, paint, materials & bars between 2 random tiles.`
+            : forgeForged.length > 0
+              ? `+$6 earned! Forged: ${forgeForged.map(s => s.resultLabel).filter(Boolean).join(' · ')}.`
+              : `+$6 earned! Tile Forge skipped${forgeSkipped > 1 ? ` (${forgeSkipped})` : ''}.`;
           return `
             <div class="reward-banner-box payout-extra ${skipTally ? 'shown' : ''}">
               <div style="font-size:14px;font-weight:900;color:#ffe24a;">${r.title}</div>
               <div style="font-size:13px;font-weight:800;color:#fff;">${detailText}</div>
               ${forgeRemaining > 0
-                ? `<button class="gold" style="margin-top:8px;padding:10px 18px;font-size:13px;" onclick="openMasterForgeScreen()">⚒ OPEN TILE FORGE (${forgeRemaining} LEFT)</button>`
+                ? `<button class="gold" style="margin-top:8px;padding:10px 18px;font-size:13px;" onclick="openMasterForgeScreen()">⚒ OPEN TILE FORGE${forgeRemaining > 1 ? ` (${forgeRemaining})` : ''}</button>`
                 : `<div style="margin-top:6px;font-size:11.5px;font-weight:900;color:#c6ff00;letter-spacing:0.05em;">✓ TILE FORGE COMPLETE</div>`
               }
             </div>
