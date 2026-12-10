@@ -521,7 +521,7 @@ function getLegalPlacements(tile, socket) {
   const reqM = socket.reqMath || null;
 
   const isDouble = (pA === pB && pA >= 0);
-  const allowSplit = isDouble && state.activeBoss?.id !== 'monolith';
+  const allowSplit = isDouble && state.activeAnomaly?.id !== 'monolith';
 
   if (allowSplit) {
     if (!pipsMatchWithMath(pA, socket.reqPip, mA, reqM) && !pipsMatchWithMath(pB, socket.reqPip, mB, reqM)) return [];

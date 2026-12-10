@@ -18,6 +18,9 @@ const CURSE_DEFS = [
 const ANOMALY_DEFS = [
   { id: 'tails_tide',    name: 'Tails Tide',    desc: '75% Tails odds for all coins.' },
   { id: 'heads_rush',    name: 'Heads Rush',    desc: '75% Heads odds for all coins.' },
+  { id: 'headwind',      name: 'Headwind',      desc: 'All Coins are forced to land on Heads this node.' },
+  { id: 'tailwind',      name: 'Tailwind',      desc: 'All Coins are forced to land on Tails this node.' },
+  { id: 'monolith',      name: 'Monolith',      desc: 'Doubles do not split into new arms and grant +0 Multi.' },
   { id: 'short_fuse',    name: 'Short Fuse',    desc: '2 Waves · starts at ×1.75 Base Multi.' },
   { id: 'heavy_gravity', name: 'Heavy Gravity', desc: '1.35× Target · Doubles give +4 Multi.' },
   { id: 'dead_slot',     name: 'Dead Slot',     desc: 'Disables 1 random Coin for the entire node.' }

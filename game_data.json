@@ -1187,16 +1187,6 @@
       "description": "Terminal tiles shatter after Wave 1 and Wave 2 scoring."
     },
     {
-      "id": "monolith",
-      "name": "The Monolith",
-      "description": "Doubles do not split into new arms and grant +0 Multi."
-    },
-    {
-      "id": "counterfeit",
-      "name": "The Counterfeit",
-      "description": "All Coins are forced to land on Tails this node."
-    },
-    {
       "id": "tarnish",
       "name": "The Tarnish",
       "description": "Disables 1 random Coin each wave."

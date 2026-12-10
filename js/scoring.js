@@ -67,7 +67,7 @@ async function fireWave() {
       node.ring = ring;
       await scoreTile(node, coinsUsedThisTurn, pNode);
 
-      if (isEffectiveDouble(node) && state.activeBoss?.id !== 'monolith') {
+      if (isEffectiveDouble(node) && state.activeAnomaly?.id !== 'monolith') {
         const dblAdd = state.activeAnomaly?.id === 'heavy_gravity' ? 400 : 200;
         state.liveMult += dblAdd;
         animState.comboCount++;
@@ -714,7 +714,8 @@ async function flipCoin(coinIdx, node, usedSet, opts = {}) {
   const coin = state.coins[coinIdx];
   if (!coin) return;
   usedSet.add(coin.instanceId);
-  const forceTails = state.activeBoss?.id === 'counterfeit';
+  const forceHeads = state.activeAnomaly?.id === 'headwind';
+  const forceTails = state.activeAnomaly?.id === 'tailwind';
 
   let triggerH = false, triggerT = false;
   if (coin.modifier === 'cracked') {
@@ -743,7 +744,7 @@ async function flipCoin(coinIdx, node, usedSet, opts = {}) {
       if (state.activeAnomaly?.id === 'tails_tide') chance = 0.25;
       else if (state.activeAnomaly?.id === 'heads_rush') chance = 0.75;
     }
-    const isHeads = forceTails ? false : (Math.random() < chance);
+    const isHeads = forceHeads ? true : (forceTails ? false : (Math.random() < chance));
     triggerH = isHeads; triggerT = !isHeads;
     coin.lastFace = isHeads ? 'H' : 'T';
   }

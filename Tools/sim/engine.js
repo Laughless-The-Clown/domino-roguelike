@@ -594,7 +594,8 @@ function createHeadlessEngine(opts = {}) {
       const coin = st.coins[coinIdx];
       if (!coin) return;
       usedSet.add(coin.instanceId);
-      const forceTails = st.activeBoss?.id === 'counterfeit';
+      const forceHeads = st.activeAnomaly?.id === 'headwind';
+      const forceTails = st.activeAnomaly?.id === 'tailwind';
 
       let triggerH = false, triggerT = false;
       if (coin.modifier === 'cracked') {
@@ -620,7 +621,7 @@ function createHeadlessEngine(opts = {}) {
           if (st.activeAnomaly?.id === 'tails_tide') chance = 0.25;
           else if (st.activeAnomaly?.id === 'heads_rush') chance = 0.75;
         }
-        const isHeads = forceTails ? false : (mathProxy.random() < chance);
+        const isHeads = forceHeads ? true : (forceTails ? false : (mathProxy.random() < chance));
         triggerH = isHeads; triggerT = !isHeads;
         coin.lastFace = isHeads ? 'H' : 'T';
       }
@@ -889,7 +890,7 @@ function createHeadlessEngine(opts = {}) {
 
         scoreTileSync(node, coinsUsedThisTurn, pNode);
 
-        if (isEffectiveDoubleSync(node) && st.activeBoss?.id !== 'monolith') {
+        if (isEffectiveDoubleSync(node) && st.activeAnomaly?.id !== 'monolith') {
           const dblAdd = st.activeAnomaly?.id === 'heavy_gravity' ? 400 : 200;
           st.liveMult += dblAdd;
           tAcc.doubleMult += dblAdd;

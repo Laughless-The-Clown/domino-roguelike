@@ -32,7 +32,7 @@ function analyzeLoadout(st, isCoinDisabled, strategy = 'default') {
     hasSprawler: has('sprawlers_compass'),
     wantsDeep: (has('masons_token') || has('marathon')) && st.activeBoss?.id !== 'bottleneck' && st.activeBoss?.id !== 'dampener',
     wantsShallow: has('foundry_bit') || st.activeBoss?.id === 'bottleneck' || st.activeBoss?.id === 'dampener',
-    wantsDoubles: (has('split_pip_shilling') || has('prism_crown') || st.activeAnomaly?.id === 'heavy_gravity') && st.activeBoss?.id !== 'monolith',
+    wantsDoubles: (has('split_pip_shilling') || has('prism_crown') || st.activeAnomaly?.id === 'heavy_gravity') && st.activeAnomaly?.id !== 'monolith',
     wantsLoops: has('ouroboros_medallion') || has('forge_medallion'),
     hasForge: has('forge_medallion'),
     wantsAllFives: has('nickel_of_fives'),
@@ -57,7 +57,7 @@ function tileHandSynergyScore(tile, profile, st) {
   if (pipSum >= 10 && profile.activeCoins.some(c => c.id === 'titans_crown')) score += 12;
 
   const isDouble = (pA === pB && pA >= 0) || pA === 9 || pB === 9;
-  if (isDouble && st.activeBoss?.id !== 'monolith') {
+  if (isDouble && st.activeAnomaly?.id !== 'monolith') {
     score += profile.wantsDoubles ? 16 : 7;
   }
 

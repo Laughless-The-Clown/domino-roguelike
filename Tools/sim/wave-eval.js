@@ -47,7 +47,8 @@ function evaluateExpectedWave(sim) {
   };
 
   const coinExpHeads = st.coins.map(c => {
-    if (st.activeBoss?.id === 'counterfeit') return 0;
+    if (st.activeAnomaly?.id === 'headwind') return 1;
+    if (st.activeAnomaly?.id === 'tailwind') return 0;
     if (c.modifier === 'cracked') return 1;
     let chance = c.headsChance;
     if (oddsMultEV > 1) {
@@ -409,7 +410,7 @@ function evaluateExpectedWave(sim) {
       nodeRings.set(id, ring);
       scoreTileEV(node, pNode);
 
-      if (isEffectiveDoubleEV(node) && st.activeBoss?.id !== 'monolith') {
+      if (isEffectiveDoubleEV(node) && st.activeAnomaly?.id !== 'monolith') {
         liveMult += (st.activeAnomaly?.id === 'heavy_gravity' ? 400 : 200);
       }
 
