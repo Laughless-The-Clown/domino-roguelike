@@ -430,9 +430,9 @@ function createHandTileDOM(tile, interactive = true) {
   const mB = ptB === 'math' && pB >= 2 ? '-' : null;
   el.innerHTML = `
     ${tag}
-    <div style="flex:1;display:flex;align-items:center;justify-content:center;">${drawMiniPipSVG(pA, dark, ptA, 0, mA)}</div>
-    ${drawCenterBarSVG(tile, dark)}
-    <div style="flex:1;display:flex;align-items:center;justify-content:center;">${drawMiniPipSVG(pB, dark, ptB, 3, mB)}</div>
+    <div style="flex:1;min-height:0;display:flex;align-items:center;justify-content:center;">${drawMiniPipSVG(pA, dark, ptA, 0, mA)}</div>
+    <div style="flex:1;min-height:0;display:flex;align-items:center;justify-content:center;">${drawMiniPipSVG(pB, dark, ptB, 3, mB)}</div>
+    <div class="center-bar-layer" style="position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);pointer-events:none;z-index:2;display:flex;align-items:center;justify-content:center;">${drawCenterBarSVG(tile, dark)}</div>
   `;
   if (interactive) {
     el.addEventListener('mouseenter', () => {
