@@ -32,11 +32,15 @@ function getEffectiveRerollBase() {
   return (state.rerollBaseCost || 4) + pen;
 }
 
-// Front-loaded per-sector base target curve (raised base to curb 1-shots) + 3.60x Boss gatekeeper
-const SECTOR_BASE_TARGETS = [2000, 7500, 22000, 52000, 125000, 300000, 700000, 1650000];
+// Front-loaded per-sector base target curve (tuned for ~2.1-2.4 avg turns) + 3.60x Boss gatekeeper
+const SECTOR_BASE_TARGETS = [2800, 12500, 38000, 95000, 225000, 520000, 1150000, 2500000];
 
 function computeNodeTarget(sector, sectorDepthIdx, mult = 1.0, isBoss = false) {
   const sIdx = Math.max(1, sector || 1);
+  // Sector 1 Origin (0 coins, before first shop) uses a fair 2,100 warm-up target
+  if (sIdx === 1 && !sectorDepthIdx && !isBoss && Math.abs(mult - 1.0) < 0.001) {
+    return 2100;
+  }
   const baseTarget = sIdx <= SECTOR_BASE_TARGETS.length
     ? SECTOR_BASE_TARGETS[sIdx - 1]
     : SECTOR_BASE_TARGETS[SECTOR_BASE_TARGETS.length - 1] * Math.pow(2.4, sIdx - SECTOR_BASE_TARGETS.length);
