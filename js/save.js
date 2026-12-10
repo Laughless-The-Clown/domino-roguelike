@@ -67,7 +67,7 @@ const RunSave = (() => {
       if (typeof state === 'undefined' || !state || !state.map || !Array.isArray(state.masterBag)) return false;
       if (state.runEnded) return false;
       if (typeof animState !== 'undefined' && animState.running) return false;
-      if (window.location.search.includes('mapPreview=')) return false;
+      if (window.location.search.includes('mapPreview=') || window.location.search.includes('forgePreview=')) return false;
 
       const screen = explicitScreen || detectCurrentScreen();
       if (!screen) return false;

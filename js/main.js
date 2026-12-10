@@ -264,6 +264,31 @@ function clearLog() { document.getElementById('log').innerHTML = ''; }
       openMapScreen();
       setTimeout(() => { if (typeof fitMapToDiscovered === 'function') fitMapToDiscovered(); }, 60);
     }
+    // Optional URL Tile Forge Preview mode (e.g. ?forgePreview=1)
+    if (params.get('forgePreview') === '1') {
+      const ts = document.getElementById('title-screen');
+      if (ts) ts.classList.remove('open');
+      startNewRun();
+      const t0 = state.masterBag[0];
+      const t1 = state.masterBag[1];
+      if (t0 && t1) {
+        t0.pipA = 1; t0.pipB = 2; t0.enhancement = 'crystal';
+        setTilePipTypes(t0, 'gilded', 'gilded');
+        t0.centerBar = 'progress_bar'; t0.barCharge = 2;
+        t1.pipA = 5; t1.pipB = 6; t1.enhancement = 'rubber';
+        setTilePipTypes(t1, 'rainbow', 'none');
+        t1.centerBar = 'chocolate_bar'; t1.barSegments = 4;
+        state.pendingForge = {
+          sessions: [{
+            status: 'pending', mode: 'pips',
+            origA: { ...t0 }, origB: { ...t1 },
+            tileA: { ...t0 }, tileB: { ...t1 },
+            resultLabel: null
+          }]
+        };
+        openMasterForgeScreen();
+      }
+    }
   } catch (err) {
     console.error('Bootstrap failed:', err);
     alert('Failed to load game_data.json: ' + err.message);
