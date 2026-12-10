@@ -757,7 +757,7 @@ function drawFrutigerBackdrop() {
   }
 }
 
-function drawDominoOnCanvas(c1, c2, enhancement = 'none', alpha = 1, glowColor = null, scalePop = 1, tiltRad = 0, pipType = 'none') {
+function drawDominoOnCanvas(c1, c2, enhancement = 'none', alpha = 1, glowColor = null, scalePop = 1, tiltRad = 0, pipType = 'none', centerBar = 'none', barMeta = null) {
   const p1 = worldToScreen(c1.x, c1.y);
   const p2 = worldToScreen(c2.x, c2.y);
   const halfPx = 2 * UNIT * camera.zoom;
@@ -829,18 +829,114 @@ function drawDominoOnCanvas(c1, c2, enhancement = 'none', alpha = 1, glowColor =
   ctx.fill();
   ctx.restore();
 
-  // Center divider line
-  ctx.strokeStyle = enhancement === 'obsidian' ? '#5c667a' : '#2a3342';
-  ctx.lineWidth = 2;
-  ctx.beginPath();
-  if (c1.x === c2.x) {
-    const divY = (p1.y + p2.y) / 2;
-    ctx.moveTo(minX + 7, divY); ctx.lineTo(minX + w - 7, divY);
+  // Center divider line / custom Center Bar
+  if (centerBar && centerBar !== 'none') {
+    const isVertTile = c1.x === c2.x;
+    const divCx = (p1.x + p2.x) / 2;
+    const divCy = (p1.y + p2.y) / 2;
+    const barLen = (isVertTile ? w : h) - 10 * camera.zoom;
+    const barThick = Math.max(5, 7 * camera.zoom);
+    ctx.save();
+    ctx.translate(divCx, divCy);
+    if (!isVertTile) ctx.rotate(Math.PI / 2);
+    const x0 = -barLen / 2;
+    const y0 = -barThick / 2;
+
+    if (centerBar === 'gold_bar') {
+      ctx.fillStyle = '#f5b800';
+      ctx.strokeStyle = '#7c4a03';
+      ctx.lineWidth = Math.max(1, 1.3 * camera.zoom);
+      ctx.beginPath();
+      ctx.roundRect(x0, y0, barLen, barThick, barThick * 0.35);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#ffd400';
+      ctx.beginPath();
+      ctx.arc(0, 0, barThick * 0.72, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#5c3200';
+      ctx.font = `900 ${Math.max(7, Math.round(barThick * 1.05))}px system-ui, sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('$', 0, 0.5);
+    } else if (centerBar === 'crowbar') {
+      ctx.fillStyle = '#dc2626';
+      ctx.strokeStyle = '#1e293b';
+      ctx.lineWidth = Math.max(1, 1.2 * camera.zoom);
+      ctx.beginPath();
+      ctx.roundRect(x0 + barThick * 0.3, y0 + barThick * 0.15, barLen - barThick * 0.5, barThick * 0.7, barThick * 0.3);
+      ctx.fill();
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(x0 + barThick * 0.45, y0 + barThick * 0.65, barThick * 0.45, Math.PI, Math.PI * 2);
+      ctx.stroke();
+    } else if (centerBar === 'progress_bar') {
+      const ch = typeof barMeta?.barCharge === 'number' ? barMeta.barCharge : 0;
+      const full = ch >= 3;
+      ctx.fillStyle = '#0b1220';
+      ctx.strokeStyle = full ? '#fde047' : '#38bdf8';
+      ctx.lineWidth = Math.max(1, 1.2 * camera.zoom);
+      ctx.beginPath();
+      ctx.roundRect(x0, y0, barLen, barThick, barThick * 0.3);
+      ctx.fill();
+      ctx.stroke();
+      const gap = 2 * camera.zoom;
+      const segW = (barLen - gap * 4) / 3;
+      for (let i = 0; i < 3; i++) {
+        ctx.fillStyle = i < ch ? (full ? '#fde047' : '#22e58b') : '#1e293b';
+        ctx.fillRect(x0 + gap + i * (segW + gap), y0 + barThick * 0.2, segW, barThick * 0.6);
+      }
+    } else if (centerBar === 'chocolate_bar') {
+      const left = typeof barMeta?.barSegments === 'number' ? barMeta.barSegments : 5;
+      const gap = 1.4 * camera.zoom;
+      const segW = (barLen - gap * 6) / 5;
+      for (let i = 0; i < 5; i++) {
+        const sx = x0 + gap + i * (segW + gap);
+        if (i < left) {
+          ctx.fillStyle = '#6b3419';
+          ctx.strokeStyle = '#2c1308';
+          ctx.lineWidth = Math.max(0.8, 1 * camera.zoom);
+          ctx.fillRect(sx, y0, segW, barThick);
+          ctx.strokeRect(sx, y0, segW, barThick);
+        } else {
+          ctx.strokeStyle = 'rgba(148,163,184,0.45)';
+          ctx.lineWidth = 0.8;
+          ctx.strokeRect(sx, y0 + barThick * 0.15, segW, barThick * 0.7);
+        }
+      }
+    } else if (centerBar === 'rebar') {
+      ctx.fillStyle = '#94a3b8';
+      ctx.strokeStyle = '#1e293b';
+      ctx.lineWidth = Math.max(1, 1.2 * camera.zoom);
+      ctx.beginPath();
+      ctx.roundRect(x0, y0 + barThick * 0.12, barLen, barThick * 0.76, barThick * 0.25);
+      ctx.fill();
+      ctx.stroke();
+      ctx.strokeStyle = '#334155';
+      ctx.lineWidth = Math.max(1, 1.3 * camera.zoom);
+      const step = Math.max(4, barLen / 8);
+      for (let rx = x0 + step * 0.5; rx < x0 + barLen - step * 0.4; rx += step) {
+        ctx.beginPath();
+        ctx.moveTo(rx - barThick * 0.25, y0);
+        ctx.lineTo(rx + barThick * 0.25, y0 + barThick);
+        ctx.stroke();
+      }
+    }
+    ctx.restore();
   } else {
-    const divX = (p1.x + p2.x) / 2;
-    ctx.moveTo(divX, minY + 7); ctx.lineTo(divX, minY + h - 7);
+    ctx.strokeStyle = enhancement === 'obsidian' ? '#5c667a' : '#2a3342';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    if (c1.x === c2.x) {
+      const divY = (p1.y + p2.y) / 2;
+      ctx.moveTo(minX + 7, divY); ctx.lineTo(minX + w - 7, divY);
+    } else {
+      const divX = (p1.x + p2.x) / 2;
+      ctx.moveTo(divX, minY + 7); ctx.lineTo(divX, minY + h - 7);
+    }
+    ctx.stroke();
   }
-  ctx.stroke();
 
   drawCanvasPips(p1.x, p1.y, c1.pip, halfPx, enhancement === 'obsidian', pipType, 0, c1.mathMode || null);
   drawCanvasPips(p2.x, p2.y, c2.pip, halfPx, enhancement === 'obsidian', pipType, 3, c2.mathMode || null);
@@ -980,7 +1076,7 @@ function drawBoard() {
       node.hitAnim = Math.max(0, node.hitAnim - 0.07);
     }
 
-    drawDominoOnCanvas(node.cells[0], node.cells[1], node.enhancement, 1, glow, scalePop, tiltRad, node.pipType || 'none');
+    drawDominoOnCanvas(node.cells[0], node.cells[1], node.enhancement, 1, glow, scalePop, tiltRad, node.pipType || 'none', node.centerBar || 'none', node);
   }
 
   // Animated Pulsing Frutiger Target Sockets & Ghost Preview
@@ -1019,7 +1115,7 @@ function drawBoard() {
         const chosen = legal[rotateOffset % legal.length];
         const bonds = findSideTouchBonds([chosen.c1, chosen.c2], s.parentId);
         const loopPreview = bonds.length > 0;
-        drawDominoOnCanvas(chosen.c1, chosen.c2, selTile.enhancement, 0.72, loopPreview ? '#ff2ea6' : '#b8ff1a', 1.04, 0, selTile.pipType || 'none');
+        drawDominoOnCanvas(chosen.c1, chosen.c2, selTile.enhancement, 0.72, loopPreview ? '#ff2ea6' : '#b8ff1a', 1.04, 0, selTile.pipType || 'none', selTile.centerBar || 'none', selTile);
         if (loopPreview) {
           ctx.save();
           ctx.translate(pt.x, pt.y - 36 * camera.zoom);

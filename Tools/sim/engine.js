@@ -158,8 +158,10 @@ function createHeadlessEngine(opts = {}) {
       get VOUCHERS() { return VOUCHERS; },
       get SHOP_GAMBLES() { return SHOP_GAMBLES; },
       get BOSS_BLINDS() { return BOSS_BLINDS; },
+      get CENTER_BARS() { return CENTER_BARS; },
       get CURSE_DEFS() { return CURSE_DEFS; },
       get DIRS() { return DIRS; },
+      applyCenterBarToTile,
       loadGameData,
       startNewRun,
       startNodeEncounter,
@@ -761,7 +763,9 @@ function createHeadlessEngine(opts = {}) {
         } else if (trig.type === 'BENT_TILE') {
           match = !!node.isBent;
         } else if (trig.type === 'ENHANCED_TILE') {
-          match = (!!node.enhancement && node.enhancement !== 'none') || (!!node.pipType && node.pipType !== 'none');
+          match = (!!node.enhancement && node.enhancement !== 'none')
+            || (!!node.pipType && node.pipType !== 'none')
+            || (!!node.centerBar && node.centerBar !== 'none');
         } else if (trig.type === 'TILE_PIP_SUM_MIN') {
           match = pipSum >= (trig.minSum || 10);
         } else if (trig.type === 'PIP_SUM_EQ') {
@@ -957,6 +961,53 @@ function createHeadlessEngine(opts = {}) {
       triggerCoinsForEventSync('TURN_3', base0, maxRing, coinsUsedThisTurn);
     }
 
+    // End-of-wave In-Hand Center Bar triggers (mirrors js/scoring.js triggerHeldCenterBars)
+    if (Array.isArray(st.hand) && st.hand.length > 0) {
+      for (const tile of st.hand) {
+        const bar = tile.centerBar || 'none';
+        if (bar === 'none' || bar === 'crowbar') continue;
+        const master = Array.isArray(st.masterBag) ? st.masterBag.find(m => m.uid === tile.uid) : null;
+        if (bar === 'gold_bar') {
+          st.money += 1;
+        } else if (bar === 'progress_bar') {
+          const ch = typeof tile.barCharge === 'number' ? tile.barCharge : 0;
+          if (ch < 3) {
+            tile.barCharge = ch + 1;
+            if (master) master.barCharge = tile.barCharge;
+          } else {
+            const cands = [];
+            if (tile.pipA >= 0 && tile.pipA < 9) cands.push('pipA');
+            if (tile.pipB >= 0 && tile.pipB < 9) cands.push('pipB');
+            if (cands.length === 0) {
+              st.liveMult = Math.floor((st.liveMult * 150) / 100);
+              tile.centerBar = 'none';
+              delete tile.barCharge;
+              if (master) { master.centerBar = 'none'; delete master.barCharge; }
+            } else {
+              const pick = cands[Math.floor(mathProxy.random() * cands.length)];
+              tile[pick] += 1;
+              tile.barCharge = 0;
+              if (master) { master[pick] = tile[pick]; master.barCharge = 0; }
+            }
+          }
+        } else if (bar === 'chocolate_bar') {
+          const segs = typeof tile.barSegments === 'number' ? tile.barSegments : 5;
+          st.liveMult = Math.floor((st.liveMult * 130) / 100);
+          const left = segs - 1;
+          if (left <= 0) {
+            tile.centerBar = 'none';
+            delete tile.barSegments;
+            if (master) { master.centerBar = 'none'; delete master.barSegments; }
+          } else {
+            tile.barSegments = left;
+            if (master) master.barSegments = left;
+          }
+        } else if (bar === 'rebar') {
+          st.livePips = Math.floor((st.livePips * 110) / 100);
+        }
+      }
+    }
+
     const turnScore = Math.floor((st.livePips * st.liveMult) / 100);
     st.roundScore += turnScore;
 
@@ -986,6 +1037,7 @@ function createHeadlessEngine(opts = {}) {
       const shatterOdds = Math.min(1, 0.25 * oddsMult);
       for (const node of st.boardNodes) {
         if (node.enhancement === 'crystal' && mathProxy.random() < shatterOdds) {
+          if (node.centerBar === 'rebar') continue;
           st.masterBag = st.masterBag.filter(t => t.uid !== node.uid);
           ctx.__sim.notifyTileOrCoinBroken(1);
           shatters.crystal++;
@@ -1062,17 +1114,21 @@ function createHeadlessEngine(opts = {}) {
     const st = ctx.__sim.state;
     if (!uids || uids.length === 0 || st.discardsLeft <= 0) return 0;
     let removed = 0;
+    let crowbarBonus = 0;
     for (const uid of uids.slice(0, 3)) {
       const idx = st.hand.findIndex(t => t.uid === uid);
       if (idx >= 0) {
-        st.discardPile.push(st.hand.splice(idx, 1)[0]);
+        const discarded = st.hand.splice(idx, 1)[0];
+        if (discarded.centerBar === 'crowbar') crowbarBonus += 1;
+        st.discardPile.push(discarded);
         removed++;
       }
     }
     if (removed > 0) {
       st.discardsLeft--;
       ctx.__sim.notifyDiscardUsed();
-      ctx.__sim.drawToHand(Math.min(ctx.__sim.getEffectiveHandSize(), st.hand.length + removed));
+      const baseTarget = Math.min(ctx.__sim.getEffectiveHandSize(), st.hand.length + removed);
+      ctx.__sim.drawToHand(baseTarget + crowbarBonus);
     }
     return removed;
   }

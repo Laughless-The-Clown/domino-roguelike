@@ -259,6 +259,9 @@ async function fireWave() {
     await triggerCoinsForEvent('TURN_3', base0, maxRing, coinsUsedThisTurn);
   }
 
+  // End-of-wave In-Hand Center Bar Triggers
+  await triggerHeldCenterBars(base0);
+
   const turnScore = Math.floor((state.livePips * state.liveMult) / 100);
   state.roundScore += turnScore;
   animState.scoreBanked = true;
@@ -444,7 +447,9 @@ async function triggerCoinsForTile(node, ring, usedSet, opts = {}) {
     } else if (trig.type === 'BENT_TILE') {
       match = !!node.isBent;
     } else if (trig.type === 'ENHANCED_TILE') {
-      match = (!!node.enhancement && node.enhancement !== 'none') || (!!node.pipType && node.pipType !== 'none');
+      match = (!!node.enhancement && node.enhancement !== 'none')
+        || (!!node.pipType && node.pipType !== 'none')
+        || (!!node.centerBar && node.centerBar !== 'none');
     } else if (trig.type === 'TILE_PIP_SUM_MIN') {
       match = pipSum >= (trig.minSum || 10);
     } else if (trig.type === 'PIP_SUM_EQ') {
@@ -804,11 +809,130 @@ async function flipCoin(coinIdx, node, usedSet, opts = {}) {
   }
 }
 
+async function triggerHeldCenterBars(baseNode) {
+  if (!Array.isArray(state.hand) || state.hand.length === 0) return;
+  for (const tile of state.hand) {
+    const bar = tile.centerBar || 'none';
+    if (bar === 'none' || bar === 'crowbar') continue;
+    const master = Array.isArray(state.masterBag)
+      ? state.masterBag.find(m => m.uid === tile.uid)
+      : null;
+
+    if (bar === 'gold_bar') {
+      state.money += 1;
+      AudioFX.coin(true);
+      if (baseNode) {
+        spawnBeamToElement(baseNode, '#lbl-money', '#ffd400', 'comet');
+        spawnPopup(baseNode, 'GOLD BAR +$1', '#ffd400');
+      }
+      addLog(`Gold Bar (${tile.pipA}-${tile.pipB} in hand): +$1`);
+      updateScoreUI();
+      await new Promise(r => setTimeout(r, 170 / state.speed));
+    } else if (bar === 'progress_bar') {
+      const charge = typeof tile.barCharge === 'number' ? tile.barCharge : 0;
+      if (charge < 3) {
+        const nextCharge = charge + 1;
+        tile.barCharge = nextCharge;
+        if (master) master.barCharge = nextCharge;
+        if (baseNode) {
+          spawnPopup(baseNode, `PROGRESS ${nextCharge}/3`, '#22e58b');
+        }
+        addLog(`Progress Bar (${tile.pipA}-${tile.pipB} in hand): charged ${nextCharge}/3`);
+        renderHand();
+        await new Promise(r => setTimeout(r, 140 / state.speed));
+      } else {
+        // Discharges at 3/3!
+        const candidates = [];
+        if (tile.pipA >= 0 && tile.pipA < 9) candidates.push('pipA');
+        if (tile.pipB >= 0 && tile.pipB < 9) candidates.push('pipB');
+        if (candidates.length === 0) {
+          // Hidden 9/9 Overload!
+          state.liveMult = Math.floor((state.liveMult * 150) / 100);
+          tile.centerBar = 'none';
+          delete tile.barCharge;
+          if (master) {
+            master.centerBar = 'none';
+            delete master.barCharge;
+          }
+          AudioFX.loop();
+          triggerShake(13);
+          if (baseNode) {
+            spawnBeamToElement(baseNode, '#eq-mult', '#00f5a0', 'lightning');
+            spawnPopup(baseNode, 'OVERLOAD ×1.5!', '#00f5a0');
+          }
+          showBanner('⚡ PROGRESS BAR OVERLOAD! ×1.5 MULTI! ⚡', 'linear-gradient(90deg, #00f5a0, #ffd400)', '#080b12');
+          addLog(`⚡ Progress Bar on ${tile.pipA}-${tile.pipB} overloaded and broke! ×1.5 Multi!`);
+          updateScoreUI();
+          renderHand();
+          await new Promise(r => setTimeout(r, 260 / state.speed));
+        } else {
+          const pick = candidates[Math.floor(Math.random() * candidates.length)];
+          tile[pick] += 1;
+          tile.barCharge = 0;
+          if (master) {
+            master[pick] = tile[pick];
+            master.barCharge = 0;
+          }
+          AudioFX.coin(true);
+          triggerShake(6);
+          if (baseNode) {
+            spawnPopup(baseNode, `UPGRADED → ${tile.pipA}-${tile.pipB}!`, '#00f5a0');
+          }
+          addLog(`Progress Bar discharged! Tile permanently upgraded to ${tile.pipA}-${tile.pipB} (0/3).`);
+          renderHand();
+          await new Promise(r => setTimeout(r, 200 / state.speed));
+        }
+      }
+    } else if (bar === 'chocolate_bar') {
+      const segs = typeof tile.barSegments === 'number' ? tile.barSegments : 5;
+      state.liveMult = Math.floor((state.liveMult * 130) / 100);
+      const left = segs - 1;
+      if (left <= 0) {
+        tile.centerBar = 'none';
+        delete tile.barSegments;
+        if (master) {
+          master.centerBar = 'none';
+          delete master.barSegments;
+        }
+        addLog(`Chocolate Bar (${tile.pipA}-${tile.pipB} in hand): ×1.3 Multi! (Last piece eaten)`);
+      } else {
+        tile.barSegments = left;
+        if (master) master.barSegments = left;
+        addLog(`Chocolate Bar (${tile.pipA}-${tile.pipB} in hand): ×1.3 Multi! (${left}/5 left)`);
+      }
+      AudioFX.coin(true);
+      triggerShake(6);
+      if (baseNode) {
+        spawnBeamToElement(baseNode, '#eq-mult', '#d97706', 'comet');
+        spawnPopup(baseNode, left <= 0 ? 'CHOCO ×1.3 (EATEN!)' : `CHOCO ×1.3 (${left}/5)`, '#f59e0b');
+      }
+      updateScoreUI();
+      renderHand();
+      await new Promise(r => setTimeout(r, 190 / state.speed));
+    } else if (bar === 'rebar') {
+      state.livePips = Math.floor((state.livePips * 110) / 100);
+      AudioFX.coin(false);
+      triggerShake(5);
+      if (baseNode) {
+        spawnBeamToElement(baseNode, '#eq-pips', '#94a3b8', 'comet');
+        spawnPopup(baseNode, 'REBAR ×1.10 PIPS!', '#cbd5e1');
+      }
+      addLog(`Rebar (${tile.pipA}-${tile.pipB} in hand): ×1.10 Total Pips`);
+      updateScoreUI();
+      await new Promise(r => setTimeout(r, 180 / state.speed));
+    }
+  }
+}
+
 function handleEndOfRoundShatters() {
   const oddsMult = getOddsMultiplier();
   const shatterOdds = Math.min(1, 0.25 * oddsMult);
   for (const node of state.boardNodes) {
     if (node.enhancement === 'crystal' && Math.random() < shatterOdds) {
+      if (node.centerBar === 'rebar') {
+        addLog(`Rebar reinforced Crystal tile (${node.pipA}-${node.pipB}) — shatter prevented!`);
+        continue;
+      }
       state.masterBag = state.masterBag.filter(t => t.uid !== node.uid);
       if (typeof notifyTileOrCoinBroken === 'function') notifyTileOrCoinBroken(1);
       addLog(`Crystal tile (${node.pipA}-${node.pipB}) shattered permanently!`);

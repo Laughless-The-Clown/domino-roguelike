@@ -71,6 +71,7 @@ const COLLECTION_FILTERS = [
   { id: 'doubles',  label: 'Doubles' },
   { id: 'enhanced', label: 'Enhanced' },
   { id: 'painted',  label: 'Painted' },
+  { id: 'bars',     label: 'Center Bars' },
   { id: 'high',     label: 'High Pips (7-9)' },
   { id: 'standard', label: 'Standard' }
 ];
@@ -90,8 +91,9 @@ function getCollectionTileStats(tile) {
   const countsAsDouble = isPhysicalDouble || isCrown9;
   const hasEnh = !!tile.enhancement && tile.enhancement !== 'none';
   const hasPip = !!tile.pipType && tile.pipType !== 'none';
-  const modScore = (hasWild ? 2.5 : 0) + (hasEnh ? 2 : 0) + (hasPip ? 2 : 0) + (hasHighPip ? 1 : 0) + (countsAsDouble ? 0.5 : 0);
-  return { pA, pB, valA, valB, sum, sortSum, lo, hi, isPhysicalDouble, hasWild, hasHighPip, isCrown9, countsAsDouble, hasEnh, hasPip, modScore };
+  const hasBar = !!tile.centerBar && tile.centerBar !== 'none';
+  const modScore = (hasWild ? 2.5 : 0) + (hasEnh ? 2 : 0) + (hasPip ? 2 : 0) + (hasBar ? 2 : 0) + (hasHighPip ? 1 : 0) + (countsAsDouble ? 0.5 : 0);
+  return { pA, pB, valA, valB, sum, sortSum, lo, hi, isPhysicalDouble, hasWild, hasHighPip, isCrown9, countsAsDouble, hasEnh, hasPip, hasBar, modScore };
 }
 
 function getFilteredSortedCollection(sourceBag) {
@@ -105,8 +107,9 @@ function getFilteredSortedCollection(sourceBag) {
       case 'doubles':  return s.countsAsDouble;
       case 'enhanced': return s.hasEnh;
       case 'painted':  return s.hasPip;
+      case 'bars':     return s.hasBar;
       case 'high':     return s.hasHighPip;
-      case 'standard': return !s.hasEnh && !s.hasPip && !s.hasHighPip && !s.hasWild;
+      case 'standard': return !s.hasEnh && !s.hasPip && !s.hasBar && !s.hasHighPip && !s.hasWild;
       default:         return true;
     }
   });
@@ -326,7 +329,7 @@ function renderTileCollection() {
       if (s.pA === 8 || s.pB === 8) subParts.push('Heavy 8');
       if (s.pA === 9 || s.pB === 9) subParts.push('Crown 9');
     }
-    const subText = subParts.length ? subParts.join(' · ') : (s.hasEnh || s.hasPip ? 'Modified' : 'Standard');
+    const subText = subParts.length ? subParts.join(' · ') : (s.hasEnh || s.hasPip || s.hasBar ? 'Modified' : 'Standard');
     const subCls = s.hasHighPip ? 'hi' : (s.countsAsDouble ? 'dbl' : '');
 
     const meta = document.createElement('div');

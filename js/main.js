@@ -203,19 +203,27 @@ document.getElementById('btn-confirm-discard').onclick = () => {
   const count = state.selectedDiscardUids.length;
   if (count === 0 || state.discardsLeft <= 0) return;
   let removed = 0;
+  let crowbarBonus = 0;
   for (const uid of state.selectedDiscardUids) {
     const idx = state.hand.findIndex(t => t.uid === uid);
     if (idx >= 0) {
-      state.discardPile.push(state.hand.splice(idx, 1)[0]);
+      const discarded = state.hand.splice(idx, 1)[0];
+      if (discarded.centerBar === 'crowbar') crowbarBonus += 1;
+      state.discardPile.push(discarded);
       removed++;
     }
   }
   state.discardsLeft--;
   if (typeof notifyDiscardUsed === 'function') notifyDiscardUsed();
-  drawToHand(Math.min(getEffectiveHandSize(), state.hand.length + removed));
+  const baseTarget = Math.min(getEffectiveHandSize(), state.hand.length + removed);
+  drawToHand(baseTarget + crowbarBonus);
   state.discardMode = false;
   state.selectedDiscardUids = [];
-  addLog(`Discarded ${removed} tile(s) (no reshuffle). Bag left: ${state.bag.length}`);
+  if (crowbarBonus > 0) {
+    addLog(`Crowbar pried +${crowbarBonus} extra draw! Discarded ${removed} tile(s). Bag left: ${state.bag.length}`);
+  } else {
+    addLog(`Discarded ${removed} tile(s) (no reshuffle). Bag left: ${state.bag.length}`);
+  }
   autoSelectPlayable();
   renderAll();
   if (typeof RunSave !== 'undefined') RunSave.save('board');

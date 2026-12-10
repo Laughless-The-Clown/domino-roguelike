@@ -1047,6 +1047,46 @@
       "description": "+ / − pips: Top half (≤5) also connects to +1; bottom half (≥2) also connects to −1!"
     }
   ],
+  "centerBars": [
+    {
+      "id": "gold_bar",
+      "name": "Gold Bar",
+      "cost": 4,
+      "heldMoney": 1,
+      "description": "In-Hand: grants +$1 on Go! while held in your hand. Stacks with Materials & Pip Types."
+    },
+    {
+      "id": "crowbar",
+      "name": "Crowbar",
+      "cost": 4,
+      "discardExtraDraw": 1,
+      "description": "Discard: draw 2 tiles instead of 1 (+1 temporary hand size this turn). Stacks with Materials & Pip Types."
+    },
+    {
+      "id": "progress_bar",
+      "name": "Progress Bar",
+      "cost": 5,
+      "maxCharge": 3,
+      "maxPip": 9,
+      "description": "In-Hand: gains +1 charge each Go! held (0/3 → 3/3). At 3/3, next Go! discharges to permanently add +1 pip to a random side (up to 9)."
+    },
+    {
+      "id": "chocolate_bar",
+      "name": "Chocolate Bar",
+      "cost": 4,
+      "maxSegments": 5,
+      "heldXMult": 130,
+      "description": "In-Hand (5 segments): x1.3 Multi at the end of the wave while held; loses 1 segment each wave until eaten."
+    },
+    {
+      "id": "rebar",
+      "name": "Rebar",
+      "cost": 5,
+      "indestructible": true,
+      "heldXPips": 110,
+      "description": "Indestructible (cannot shatter). In-Hand: x1.10 total Pips at the end of the wave while held."
+    }
+  ],
   "specialTiles": [
     {
       "id": "crossroad",

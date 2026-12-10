@@ -5,6 +5,7 @@ let COIN_POOL = [];
 let COIN_MODIFIERS = [];
 let ENHANCEMENTS = [];
 let PIP_TYPES = [];
+let CENTER_BARS = [];
 let VOUCHERS = [];
 let STAMP_CARD_CONFIG = { stampsRequired: 6 };
 let SHOP_GAMBLES = [];
@@ -278,6 +279,13 @@ async function loadGameData() {
     kind: 'pipType',
     name: p.name.endsWith('Kit') ? p.name : `${p.name} Kit`,
     desc: p.description || p.desc || ''
+  }));
+
+  CENTER_BARS = (GAME_DATA.centerBars || []).map(b => ({
+    ...b,
+    kind: 'centerBar',
+    name: b.name.endsWith('Kit') ? b.name : `${b.name} Kit`,
+    desc: b.description || b.desc || ''
   }));
 
   VOUCHERS = (GAME_DATA.vouchers || []).map(v => ({

@@ -81,6 +81,9 @@ function showTileTooltip(tile, anchorEl) {
   const pipDef = tile.pipType && tile.pipType !== 'none'
     ? PIP_TYPES.find(p => p.id === tile.pipType)
     : null;
+  const barDef = tile.centerBar && tile.centerBar !== 'none'
+    ? CENTER_BARS.find(b => b.id === tile.centerBar)
+    : null;
 
   const highNotes = [];
   const [dispA, dispB] = getTilePips(tile);
@@ -95,22 +98,34 @@ function showTileTooltip(tile, anchorEl) {
     if (tile.pipA === 9 || tile.pipB === 9) highNotes.push({ tag: 'CROWN 9', desc: 'Counts as a Double for Coin triggers.' });
   }
 
-  if (!enhDef && !pipDef && highNotes.length === 0) return;
+  if (!enhDef && !pipDef && !barDef && highNotes.length === 0) return;
 
   const parts = [];
   if (enhDef) parts.push(enhDef.name.replace(/\s+Kit$/, ''));
   if (pipDef) parts.push(pipDef.name.replace(/\s+Kit$/, ''));
+  if (barDef) parts.push(barDef.name.replace(/\s+Kit$/, ''));
   const title = parts.length ? parts.join(' + ') : highNotes[0].tag;
-  const badge = (enhDef && pipDef) ? 'STACKED' : pipDef ? 'PIP TYPE' : enhDef ? 'ENHANCED' : 'SPECIAL PIP';
+  const modCount = (enhDef ? 1 : 0) + (pipDef ? 1 : 0) + (barDef ? 1 : 0);
+  const badge = modCount >= 2 ? 'STACKED' : barDef ? 'CENTER BAR' : pipDef ? 'PIP TYPE' : enhDef ? 'ENHANCED' : 'SPECIAL PIP';
+
+  let barDescText = barDef ? barDef.desc : '';
+  if (barDef && barDef.id === 'progress_bar') {
+    const ch = typeof tile.barCharge === 'number' ? tile.barCharge : 0;
+    barDescText = `[Charge ${ch}/3${ch >= 3 ? ' — READY!' : ''}] ${barDef.desc}`;
+  } else if (barDef && barDef.id === 'chocolate_bar') {
+    const segs = typeof tile.barSegments === 'number' ? tile.barSegments : 5;
+    barDescText = `[${segs}/5 segments left] ${barDef.desc}`;
+  }
 
   tt.innerHTML = `
     <div class="tt-head">
       <span class="tt-name">${dispA === -1 ? '★' : dispA}-${dispB === -1 ? '★' : dispB} · ${title}</span>
       <span class="tt-rarity">${badge}</span>
     </div>
-    ${enhDef ? `<div class="tt-side t" style="margin-bottom:${(pipDef || highNotes.length) ? '5px' : '0'};">${enhDef.desc}</div>` : ''}
-    ${pipDef ? `<div class="tt-side h" style="margin-bottom:${highNotes.length ? '5px' : '0'};">${pipDef.id === 'rainbow' ? '🌈' : '✦'} ${pipDef.desc}</div>` : ''}
-    ${highNotes.map(h => `<div class="tt-mod" style="margin-top:${(enhDef || pipDef) ? '4px' : '0'};">★ ${h.tag}: ${h.desc}</div>`).join('')}
+    ${enhDef ? `<div class="tt-side t" style="margin-bottom:${(pipDef || barDef || highNotes.length) ? '5px' : '0'};">${enhDef.desc}</div>` : ''}
+    ${pipDef ? `<div class="tt-side h" style="margin-bottom:${(barDef || highNotes.length) ? '5px' : '0'};">${pipDef.id === 'rainbow' ? '🌈' : '✦'} ${pipDef.desc}</div>` : ''}
+    ${barDef ? `<div class="tt-mod" style="margin-bottom:${highNotes.length ? '5px' : '0'};">▬ ${barDescText}</div>` : ''}
+    ${highNotes.map(h => `<div class="tt-mod" style="margin-top:${(enhDef || pipDef || barDef) ? '4px' : '0'};">★ ${h.tag}: ${h.desc}</div>`).join('')}
   `;
 
   tt.classList.remove('touch-pinned');
@@ -313,27 +328,105 @@ function drawMiniPipSVG(pip, darkBg = false, pipType = 'none', offsetIdx = 0, ma
   }).join('')}</svg>`;
 }
 
+function drawCenterBarSVG(tile, dark = false) {
+  const bar = tile?.centerBar || 'none';
+  if (bar === 'none') {
+    return `<div style="height:2px;width:100%;background:${dark ? '#525b6c' : '#c6baa2'};flex-shrink:0;"></div>`;
+  }
+  if (bar === 'gold_bar') {
+    return `<svg viewBox="0 0 56 12" width="100%" height="12" style="display:block;flex-shrink:0;overflow:visible;">
+      <rect x="2" y="2" width="52" height="8" rx="2.5" fill="#f5b800" stroke="#7c4a03" stroke-width="1.2"/>
+      <rect x="4" y="3.2" width="48" height="2.4" rx="1" fill="#fff2a6" opacity="0.85"/>
+      <circle cx="28" cy="6" r="5.3" fill="#ffd400" stroke="#7c4a03" stroke-width="1.2"/>
+      <text x="28" y="9.1" text-anchor="middle" font-size="8.6" font-weight="900" fill="#5c3200">$</text>
+    </svg>`;
+  }
+  if (bar === 'crowbar') {
+    return `<svg viewBox="0 0 56 12" width="100%" height="12" style="display:block;flex-shrink:0;overflow:visible;">
+      <path d="M4,9.5 C3,4 7,2.2 12,4.5 L47,4.5 L53,6.8 L47,8 L11,7.4 C8.8,7.4 7.6,8.2 7.2,10 Z" fill="#dc2626" stroke="#1e293b" stroke-width="1.15" stroke-linejoin="round"/>
+      <line x1="13" y1="5.7" x2="45" y2="5.7" stroke="#fca5a5" stroke-width="1.1" stroke-linecap="round"/>
+      <path d="M47,4.5 L53,6.8 L47,8 Z" fill="#cbd5e1" stroke="#1e293b" stroke-width="0.9"/>
+    </svg>`;
+  }
+  if (bar === 'progress_bar') {
+    const ch = typeof tile.barCharge === 'number' ? tile.barCharge : 0;
+    const full = ch >= 3;
+    const segs = [0, 1, 2].map(i => {
+      const filled = i < ch;
+      const fill = filled ? (full ? '#fde047' : '#22e58b') : '#1e293b';
+      const stroke = filled && full ? '#f59e0b' : '#0f172a';
+      return `<rect x="${4 + i * 16.5}" y="3" width="14.5" height="6" rx="1.5" fill="${fill}" stroke="${stroke}" stroke-width="0.8"/>`;
+    }).join('');
+    return `<svg viewBox="0 0 56 12" width="100%" height="12" style="display:block;flex-shrink:0;overflow:visible;">
+      <rect x="1.5" y="1.5" width="53" height="9" rx="3" fill="#0b1220" stroke="${full ? '#fde047' : '#38bdf8'}" stroke-width="1.2"/>
+      ${segs}
+    </svg>`;
+  }
+  if (bar === 'chocolate_bar') {
+    const left = typeof tile.barSegments === 'number' ? tile.barSegments : 5;
+    const pieces = [];
+    for (let i = 0; i < 5; i++) {
+      const x = 3 + i * 10.2;
+      if (i < left) {
+        pieces.push(`
+          <rect x="${x}" y="2" width="9.2" height="8" rx="1.3" fill="#5c2d16" stroke="#2c1308" stroke-width="0.9"/>
+          <rect x="${x + 1.5}" y="3.4" width="6.2" height="5.2" rx="0.7" fill="#7c3f20"/>
+          <line x1="${x + 1.8}" y1="3.8" x2="${x + 7.2}" y2="3.8" stroke="#a8623c" stroke-width="0.8"/>
+        `);
+      } else {
+        pieces.push(`<rect x="${x}" y="3" width="9.2" height="6" rx="1" fill="none" stroke="${dark ? '#475569' : '#c6baa2'}" stroke-width="0.7" stroke-dasharray="2 1.5" opacity="0.55"/>`);
+      }
+    }
+    return `<svg viewBox="0 0 56 12" width="100%" height="12" style="display:block;flex-shrink:0;overflow:visible;">${pieces.join('')}</svg>`;
+  }
+  if (bar === 'rebar') {
+    const ribs = [8, 14, 20, 26, 32, 38, 44, 50].map(x =>
+      `<line x1="${x - 2}" y1="2.2" x2="${x + 1.5}" y2="9.8" stroke="#334155" stroke-width="1.5" stroke-linecap="round"/>`
+    ).join('');
+    return `<svg viewBox="0 0 56 12" width="100%" height="12" style="display:block;flex-shrink:0;overflow:visible;">
+      <rect x="2" y="2.8" width="52" height="6.4" rx="2" fill="#94a3b8" stroke="#1e293b" stroke-width="1.2"/>
+      <line x1="4" y1="4.4" x2="52" y2="4.4" stroke="#e2e8f0" stroke-width="1.1"/>
+      ${ribs}
+    </svg>`;
+  }
+  return `<div style="height:2px;width:100%;background:${dark ? '#525b6c' : '#c6baa2'};flex-shrink:0;"></div>`;
+}
+
 function createHandTileDOM(tile, interactive = true) {
   const [pA, pB] = getTilePips(tile);
   const el = document.createElement('div');
   el.className = 'hand-tile';
   if (tile.enhancement && tile.enhancement !== 'none') el.classList.add(`enh-${tile.enhancement}`);
   const pipType = tile.pipType || 'none';
+  const barType = tile.centerBar || 'none';
   const dark = tile.enhancement === 'obsidian';
   const pipBadges = { gilded: '✦ GOLD', rainbow: '🌈', iron: '■ IRON', vampire: '🩸 VAMP', clover: '♣ CLOVER', math: '+/−' };
+  const barBadges = {
+    gold_bar: '$ BAR',
+    crowbar: 'CROWBAR',
+    progress_bar: `PROG ${typeof tile.barCharge === 'number' ? tile.barCharge : 0}/3`,
+    chocolate_bar: `CHOCO ${typeof tile.barSegments === 'number' ? tile.barSegments : 5}/5`,
+    rebar: 'REBAR'
+  };
   const tagParts = [];
   if (pA === -1 || pB === -1) tagParts.push('★ WILD');
   if (tile.enhancement && tile.enhancement !== 'none') tagParts.push(tile.enhancement.replace('_', ' ').toUpperCase());
   if (pipType !== 'none') tagParts.push(pipBadges[pipType] || pipType.toUpperCase());
+  if (barType !== 'none') tagParts.push(barBadges[barType] || barType.toUpperCase());
   const tag = tagParts.length ? `<div class="enh-tag">${tagParts.join(' · ')}</div>` : '';
   const mA = pipType === 'math' && pA >= 0 && pA <= 5 ? '+' : null;
   const mB = pipType === 'math' && pB >= 2 ? '-' : null;
   el.innerHTML = `
     ${tag}
-    <div style="flex:1;display:flex;align-items:center;justify-content:center;border-bottom:2px solid ${dark ? '#525b6c' : '#c6baa2'};">${drawMiniPipSVG(pA, dark, pipType, 0, mA)}</div>
+    <div style="flex:1;display:flex;align-items:center;justify-content:center;">${drawMiniPipSVG(pA, dark, pipType, 0, mA)}</div>
+    ${drawCenterBarSVG(tile, dark)}
     <div style="flex:1;display:flex;align-items:center;justify-content:center;">${drawMiniPipSVG(pB, dark, pipType, 3, mB)}</div>
   `;
   if (interactive) {
+    el.addEventListener('mouseenter', () => {
+      if (typeof MobilePlatform === 'undefined' || !MobilePlatform.isTouchInput()) showTileTooltip(tile, el);
+    });
+    el.addEventListener('mouseleave', hideCoinTooltip);
     if (state.discardMode) {
       if (state.selectedDiscardUids.includes(tile.uid)) el.classList.add('discard-sel');
       el.onclick = () => {

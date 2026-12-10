@@ -52,12 +52,28 @@ function occupyHalf(cx, cy, nodeId, pip) {
   }
 }
 
+function applyCenterBarToTile(tile, barId) {
+  if (!tile) return tile;
+  tile.centerBar = barId || 'none';
+  if (tile.centerBar === 'progress_bar') {
+    tile.barCharge = 0;
+    delete tile.barSegments;
+  } else if (tile.centerBar === 'chocolate_bar') {
+    tile.barSegments = 5;
+    delete tile.barCharge;
+  } else {
+    delete tile.barCharge;
+    delete tile.barSegments;
+  }
+  return tile;
+}
+
 function createDeck() {
   const deck = [];
   let uid = 1;
   for (let a = 0; a <= 6; a++) {
     for (let b = a; b <= 6; b++) {
-      deck.push({ uid: uid++, pipA: a, pipB: b, enhancement: 'none', pipType: 'none' });
+      deck.push({ uid: uid++, pipA: a, pipB: b, enhancement: 'none', pipType: 'none', centerBar: 'none' });
     }
   }
   return deck;
@@ -378,6 +394,9 @@ function startNodeEncounter(node) {
     id: 0, uid: baseTile.uid, pipA: bp, pipB: bp, isDouble: true, isBent: false,
     enhancement: baseTile.enhancement || 'none',
     pipType: baseTile.pipType || 'none',
+    centerBar: baseTile.centerBar || 'none',
+    barCharge: baseTile.barCharge,
+    barSegments: baseTile.barSegments,
     cells: [{ x: 0, y: -1, pip: bp }, { x: 0, y: 1, pip: bp }],
     neighbors: [], ring: 0
   };
@@ -555,6 +574,9 @@ function placeTileOnSocket(socketIdx) {
     isDouble: countsAsDouble, physicalDouble: chosen.isDouble, isBent, isOffPipBridge,
     enhancement: tile.enhancement || 'none',
     pipType: tile.pipType || 'none',
+    centerBar: tile.centerBar || 'none',
+    barCharge: tile.barCharge,
+    barSegments: tile.barSegments,
     cells: [chosen.c1, chosen.c2], neighbors: [socket.parentId], ring: 0,
     spawnAnim: 1.0, hitAnim: 0
   };

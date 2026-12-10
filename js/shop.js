@@ -74,7 +74,7 @@ function openShop() {
 function rollMainStock() {
   const rolledCoins = pickEligibleCoins(2);
   const mod = COIN_MODIFIERS[Math.floor(Math.random() * COIN_MODIFIERS.length)];
-  const kitPool = [...ENHANCEMENTS, ...PIP_TYPES];
+  const kitPool = [...ENHANCEMENTS, ...PIP_TYPES, ...CENTER_BARS];
   const enh = kitPool[Math.floor(Math.random() * kitPool.length)];
   state.shop.coins = rolledCoins.map(c => ({ ...c, sold: false }));
   state.shop.mod = { ...mod, sold: false };
@@ -109,6 +109,7 @@ function generateGrabBagTiles(bag) {
   const out = [];
   const enhIds = ['none', 'crystal', 'obsidian', 'rubber', 'charged', 'phantom'];
   const pipIds = ['gilded', 'rainbow', 'iron', 'vampire', 'clover', 'math'];
+  const barIds = ['gold_bar', 'crowbar', 'progress_bar', 'chocolate_bar', 'rebar'];
   for (let i = 0; i < bag.choices; i++) {
     let pipA, pipB, enh, pipType;
     if (bag.kind === 'quarry_bag') {
@@ -126,7 +127,10 @@ function generateGrabBagTiles(bag) {
       enh = Math.random() < 0.62 ? enhIds[1 + Math.floor(Math.random() * (enhIds.length - 1))] : 'none';
       pipType = Math.random() < 0.36 ? pipIds[Math.floor(Math.random() * pipIds.length)] : 'none';
     }
-    out.push({ uid: nextTileUid++, pipA, pipB, enhancement: enh, pipType });
+    const barId = Math.random() < 0.15 ? barIds[Math.floor(Math.random() * barIds.length)] : 'none';
+    const tile = { uid: nextTileUid++, pipA, pipB, enhancement: enh, pipType, centerBar: 'none' };
+    if (barId !== 'none') applyCenterBarToTile(tile, barId);
+    out.push(tile);
   }
   return out;
 }
@@ -159,7 +163,7 @@ function renderShop() {
           <button onclick="cancelShopView()">Back</button>
         </div>
       </div>
-      <div style="font-size:14px;color:var(--muted);text-align:center;">Pick 1 of these ${view.sample.length} tile${view.sample.length === 1 ? '' : 's'} from your bag to permanently ${view.enh.kind === 'pipType' ? 'paint' : 'enhance'} (${view.enh.desc}):</div>
+      <div style="font-size:14px;color:var(--muted);text-align:center;">Pick 1 of these ${view.sample.length} tile${view.sample.length === 1 ? '' : 's'} from your bag to permanently ${view.enh.kind === 'pipType' ? 'paint' : view.enh.kind === 'centerBar' ? 'fit with a bar' : 'enhance'} (${view.enh.desc}):</div>
       <div class="pack-reveal"><div class="pick-tiles" id="pick-row"></div></div>
     `;
     const row = document.getElementById('pick-row');
@@ -179,6 +183,7 @@ function renderShop() {
         const real = state.masterBag.find(m => m.uid === t.uid);
         if (real) {
           if (view.enh.kind === 'pipType') real.pipType = view.enh.id;
+          else if (view.enh.kind === 'centerBar') applyCenterBarToTile(real, view.enh.id);
           else real.enhancement = view.enh.id;
         }
         state.shop.activeModalView = null;
@@ -251,6 +256,7 @@ function renderShop() {
       const labels = [];
       if (t.enhancement && t.enhancement !== 'none') labels.push(t.enhancement.replace('_', ' '));
       if (t.pipType && t.pipType !== 'none') labels.push(`${t.pipType} pips`);
+      if (t.centerBar && t.centerBar !== 'none') labels.push(t.centerBar.replace('_', ' '));
       meta.innerHTML = `<strong>${t.pipA}-${t.pipB}</strong><br>${labels.length ? labels.join(' + ') : highNote}`;
       wrap.appendChild(meta);
       wrap.addEventListener('mouseenter', () => { if (typeof MobilePlatform === 'undefined' || !MobilePlatform.isTouchInput()) showTileTooltip(t, wrap); });
@@ -369,11 +375,11 @@ function renderShop() {
 
         <div class="shop-capsule enh-cap ${enh.sold ? 'is-sold' : ''}">
           <div class="price-sticker">${enh.sold ? 'SOLD' : '$' + enh.cost}</div>
-          <div class="cap-ribbon">${enh.kind === 'pipType' ? '★ PIP PAINT KIT ★' : '★ TILE ENHANCE KIT ★'}</div>
+          <div class="cap-ribbon">${enh.kind === 'pipType' ? '★ PIP PAINT KIT ★' : enh.kind === 'centerBar' ? '★ CENTER BAR KIT ★' : '★ TILE ENHANCE KIT ★'}</div>
           <div id="shop-enh-preview" style="transform:scale(0.86);margin:-8px 0;"></div>
           <div class="cap-title">${enh.name}</div>
           <div class="cap-desc">${enh.desc}</div>
-          <button class="purple" style="width:100%;margin-top:2px;" ${enh.sold || state.money < enh.cost || getEligibleEnhTiles(enh).length === 0 ? 'disabled' : ''} onclick="buyShopEnh()">${enh.sold ? 'Sold' : getEligibleEnhTiles(enh).length === 0 ? 'All Tiles Match' : (enh.kind === 'pipType' ? 'Paint Pips' : 'Enhance Tile') + ' · $' + enh.cost}</button>
+          <button class="purple" style="width:100%;margin-top:2px;" ${enh.sold || state.money < enh.cost || getEligibleEnhTiles(enh).length === 0 ? 'disabled' : ''} onclick="buyShopEnh()">${enh.sold ? 'Sold' : getEligibleEnhTiles(enh).length === 0 ? 'All Tiles Match' : (enh.kind === 'pipType' ? 'Paint Pips' : enh.kind === 'centerBar' ? 'Install Bar' : 'Enhance Tile') + ' · $' + enh.cost}</button>
         </div>
       </div>
 
@@ -413,8 +419,10 @@ function renderShop() {
   const previewEl = document.getElementById('shop-enh-preview');
   if (previewEl) {
     const sampleTile = enh.kind === 'pipType'
-      ? { uid: -1, pipA: 5, pipB: 6, enhancement: 'none', pipType: enh.id }
-      : { uid: -1, pipA: 5, pipB: 6, enhancement: enh.id, pipType: 'none' };
+      ? { uid: -1, pipA: 5, pipB: 6, enhancement: 'none', pipType: enh.id, centerBar: 'none' }
+      : enh.kind === 'centerBar'
+      ? applyCenterBarToTile({ uid: -1, pipA: 5, pipB: 6, enhancement: 'none', pipType: 'none' }, enh.id)
+      : { uid: -1, pipA: 5, pipB: 6, enhancement: enh.id, pipType: 'none', centerBar: 'none' };
     previewEl.appendChild(createHandTileDOM(sampleTile, false));
   }
   renderCoins();
@@ -447,6 +455,9 @@ function getEligibleEnhTiles(enh) {
   if (!enh) return [];
   if (enh.kind === 'pipType') {
     return state.masterBag.filter(t => (t.pipType || 'none') !== enh.id);
+  }
+  if (enh.kind === 'centerBar') {
+    return state.masterBag.filter(t => (t.centerBar || 'none') !== enh.id);
   }
   return state.masterBag.filter(t => (t.enhancement || 'none') !== enh.id);
 }
@@ -623,10 +634,11 @@ window.pickMintCoin = (idx) => {
 };
 
 window.buyChisel = () => {
-  if (state.shop.chiselUsed || state.money < 4 || state.masterBag.length <= 12) return;
+  const shatterable = state.masterBag.filter(t => t.centerBar !== 'rebar');
+  if (state.shop.chiselUsed || state.money < 4 || state.masterBag.length <= 12 || shatterable.length === 0) return;
   state.money -= 4;
   state.shop.chiselUsed = true;
-  state.shop.activeModalView = { type: 'chisel', sample: shuffle([...state.masterBag]).slice(0, 5) };
+  state.shop.activeModalView = { type: 'chisel', sample: shuffle([...shatterable]).slice(0, 5) };
   renderShop(); updateScoreUI();
 };
 
