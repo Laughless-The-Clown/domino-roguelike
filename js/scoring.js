@@ -285,6 +285,22 @@ async function fireWave() {
   animState.running = false;
   document.body.classList.remove('wave-active');
 
+  // The Hammer Boss: permanently shatters 1 random tile held in hand after Go!
+  if (state.activeBoss?.id === 'hammer' && Array.isArray(state.hand) && state.hand.length > 0) {
+    const hIdx = Math.floor(Math.random() * state.hand.length);
+    const victim = state.hand[hIdx];
+    if (victim.centerBar === 'rebar') {
+      addLog(`The Hammer struck ${victim.pipA}-${victim.pipB} in hand — Rebar prevented shatter!`);
+    } else {
+      state.hand.splice(hIdx, 1);
+      state.masterBag = state.masterBag.filter(t => t.uid !== victim.uid);
+      if (typeof notifyTileOrCoinBroken === 'function') notifyTileOrCoinBroken(1);
+      if (AudioFX.shatter) AudioFX.shatter();
+      triggerShake(10);
+      addLog(`The Hammer permanently shattered ${victim.pipA}-${victim.pipB} from your hand!`);
+    }
+  }
+
   if (state.roundScore >= state.targetScore) {
     handleEndOfRoundShatters();
     resolveNodeVictory();
@@ -293,6 +309,19 @@ async function fireWave() {
     openGameOver();
   } else {
     state.turn++;
+    if (state.activeBoss?.id === 'sand' && armEndNodes.length > 0) {
+      for (const ae of armEndNodes) {
+        if (!ae || ae.id === 0) continue;
+        const sx = (ae.cells[0].x + ae.cells[1].x) / 2;
+        const sy = (ae.cells[0].y + ae.cells[1].y) / 2;
+        spawnVectorBurst(sx, sy, '#fbbf24', 12, false);
+        spawnPopup(ae, '⌛ CRUMBLED!', '#fbbf24');
+      }
+      const crumbled = removeBoardArmEnds(armEndNodes);
+      if (crumbled.length > 0) {
+        addLog(`The Sand crumbled ${crumbled.length} Arm End tile${crumbled.length > 1 ? 's' : ''} off the board!`);
+      }
+    }
     if (state.activeBoss?.id === 'tarnish') {
       state.tarnishedCoinId = pickTarnishedCoinId(state.tarnishedCoinId);
     }
@@ -872,12 +901,19 @@ async function triggerHeldCenterBars(baseNode) {
           await new Promise(r => setTimeout(r, 260 / state.speed));
         } else {
           const pick = candidates[Math.floor(Math.random() * candidates.length)];
-          tile[pick] += 1;
-          tile.barCharge = 0;
+          const realNext = Math.min(9, (master ? master[pick] : tile[pick]) + 1);
           if (master) {
-            master[pick] = tile[pick];
+            master[pick] = realNext;
             master.barCharge = 0;
           }
+          if (state.activeBoss?.id === 'hollow' && (realNext === 5 || realNext === 6)) {
+            tile[pick === 'pipA' ? 'hollowOrigA' : 'hollowOrigB'] = realNext;
+            tile[pick] = 0;
+          } else {
+            tile[pick] = realNext;
+            delete tile[pick === 'pipA' ? 'hollowOrigA' : 'hollowOrigB'];
+          }
+          tile.barCharge = 0;
           AudioFX.coin(true);
           triggerShake(6);
           if (baseNode) {

@@ -1182,9 +1182,14 @@
       "description": "Scoring wave stops completely after Step 3."
     },
     {
-      "id": "tremor",
-      "name": "The Tremor",
-      "description": "Terminal tiles shatter after Wave 1 and Wave 2 scoring."
+      "id": "sand",
+      "name": "The Sand",
+      "description": "Arm End tiles crumble off the board after each wave (temporary)."
+    },
+    {
+      "id": "hammer",
+      "name": "The Hammer",
+      "description": "Permanently shatters 1 random tile held in your hand after Go!."
     },
     {
       "id": "tarnish",
@@ -1194,7 +1199,7 @@
     {
       "id": "hollow",
       "name": "The Hollow",
-      "description": "All 5 and 6 pips are debuffed to 0 (Blanks) this node."
+      "description": "All 5 and 6 pips fade out and count as 0 (Blanks) for everything this node."
     },
     {
       "id": "anchor",

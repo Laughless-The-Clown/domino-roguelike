@@ -282,7 +282,11 @@ window.sellCoin = (idx) => {
   renderCoins(); renderShop(); updateScoreUI();
 };
 
-function drawMiniPipSVG(pip, darkBg = false, pipType = 'none', offsetIdx = 0, mathMode = null) {
+function drawMiniPipSVG(pip, darkBg = false, pipType = 'none', offsetIdx = 0, mathMode = null, hollowOrig = 0) {
+  if (hollowOrig > 0 && pip === 0) {
+    const inner = drawMiniPipSVG(hollowOrig, darkBg, 'none', offsetIdx, null, 0);
+    return `<div style="opacity:0.17;filter:grayscale(1);display:flex;align-items:center;justify-content:center;">${inner}</div>`;
+  }
   const col = darkBg ? '#f3f4f6' : (pip >= 7 ? '#b91c1c' : '#1b2430');
   if (pip === -1) {
     const starCol = pipType === 'gilded' ? '#ffd400' : pipType === 'rainbow' ? '#ff2ea6' : pipType === 'clover' ? '#00e676' : '#c77dff';
@@ -430,8 +434,8 @@ function createHandTileDOM(tile, interactive = true) {
   const mB = ptB === 'math' && pB >= 2 ? '-' : null;
   el.innerHTML = `
     ${tag}
-    <div style="flex:1;min-height:0;display:flex;align-items:center;justify-content:center;">${drawMiniPipSVG(pA, dark, ptA, 0, mA)}</div>
-    <div style="flex:1;min-height:0;display:flex;align-items:center;justify-content:center;">${drawMiniPipSVG(pB, dark, ptB, 3, mB)}</div>
+    <div style="flex:1;min-height:0;display:flex;align-items:center;justify-content:center;">${drawMiniPipSVG(pA, dark, ptA, 0, mA, tile.hollowOrigA || 0)}</div>
+    <div style="flex:1;min-height:0;display:flex;align-items:center;justify-content:center;">${drawMiniPipSVG(pB, dark, ptB, 3, mB, tile.hollowOrigB || 0)}</div>
     <div class="center-bar-layer" style="position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);pointer-events:none;z-index:2;display:flex;align-items:center;justify-content:center;">${drawCenterBarSVG(tile, dark)}</div>
   `;
   if (interactive) {

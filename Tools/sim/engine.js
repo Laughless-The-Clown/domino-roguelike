@@ -166,6 +166,7 @@ function createHeadlessEngine(opts = {}) {
       tileHasPipType,
       tileHasAnyPipType,
       applyCenterBarToTile,
+      removeBoardArmEnds,
       createMasterForgeSession,
       loadGameData,
       startNewRun,
@@ -1027,9 +1028,16 @@ function createHeadlessEngine(opts = {}) {
               if (master) { master.centerBar = 'none'; delete master.barCharge; }
             } else {
               const pick = cands[Math.floor(mathProxy.random() * cands.length)];
-              tile[pick] += 1;
+              const realNext = Math.min(9, (master ? master[pick] : tile[pick]) + 1);
+              if (master) { master[pick] = realNext; master.barCharge = 0; }
+              if (st.activeBoss?.id === 'hollow' && (realNext === 5 || realNext === 6)) {
+                tile[pick === 'pipA' ? 'hollowOrigA' : 'hollowOrigB'] = realNext;
+                tile[pick] = 0;
+              } else {
+                tile[pick] = realNext;
+                delete tile[pick === 'pipA' ? 'hollowOrigA' : 'hollowOrigB'];
+              }
               tile.barCharge = 0;
-              if (master) { master[pick] = tile[pick]; master.barCharge = 0; }
             }
           }
         } else if (bar === 'chocolate_bar') {
@@ -1111,6 +1119,17 @@ function createHeadlessEngine(opts = {}) {
       }
     };
 
+    // The Hammer Boss: permanently shatters 1 random tile held in hand after Go!
+    if (st.activeBoss?.id === 'hammer' && Array.isArray(st.hand) && st.hand.length > 0) {
+      const hIdx = Math.floor(mathProxy.random() * st.hand.length);
+      const victim = st.hand[hIdx];
+      if (victim.centerBar !== 'rebar') {
+        st.hand.splice(hIdx, 1);
+        st.masterBag = st.masterBag.filter(t => t.uid !== victim.uid);
+        ctx.__sim.notifyTileOrCoinBroken(1);
+      }
+    }
+
     if (st.roundScore >= st.targetScore) {
       handleShatters();
       ctx.__sim.resolveNodeVictory();
@@ -1120,6 +1139,9 @@ function createHeadlessEngine(opts = {}) {
       outcome = 'defeat';
     } else {
       st.turn++;
+      if (st.activeBoss?.id === 'sand' && armEndNodes.length > 0) {
+        ctx.__sim.removeBoardArmEnds(armEndNodes);
+      }
       if (st.activeBoss?.id === 'tarnish') {
         st.tarnishedCoinId = ctx.__sim.pickTarnishedCoinId(st.tarnishedCoinId);
       }

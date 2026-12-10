@@ -304,7 +304,7 @@ async function loadGameData() {
   }));
 
   // Keep Boss Blinds supported by current runtime rules
-  const supportedBosses = new Set(['bottleneck', 'tarnish', 'anchor', 'dampener']);
+  const supportedBosses = new Set(['bottleneck', 'sand', 'hammer', 'tarnish', 'hollow', 'anchor', 'dampener']);
   BOSS_BLINDS = (GAME_DATA.bossBlinds || [])
     .filter(b => supportedBosses.has(b.id))
     .map(b => ({ ...b, desc: b.description || b.desc || '' }));

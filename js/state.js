@@ -372,6 +372,43 @@ function pickTarnishedCoinId(avoidId = null) {
   return pool[Math.floor(Math.random() * pool.length)].instanceId;
 }
 
+function applyHollowToTile(t) {
+  if (!t) return t;
+  if (t.pipA === 5 || t.pipA === 6) { t.hollowOrigA = t.pipA; t.pipA = 0; }
+  if (t.pipB === 5 || t.pipB === 6) { t.hollowOrigB = t.pipB; t.pipB = 0; }
+  return t;
+}
+
+function removeBoardArmEnds(armEndNodes) {
+  const removeIds = new Set((armEndNodes || []).filter(n => n && n.id !== 0).map(n => n.id));
+  if (removeIds.size === 0) return [];
+  const removed = state.boardNodes.filter(n => removeIds.has(n.id));
+  const kept = state.boardNodes.filter(n => !removeIds.has(n.id));
+  const idMap = new Map();
+  kept.forEach((n, idx) => idMap.set(n.id, idx));
+  for (const n of kept) {
+    n.id = idMap.get(n.id);
+    n.neighbors = (n.neighbors || [])
+      .filter(nb => !removeIds.has(nb) && idMap.has(nb))
+      .map(nb => idMap.get(nb));
+  }
+  state.boardNodes = kept;
+  state.subGrid = new Map();
+  for (const n of kept) {
+    for (const c of (n.cells || [])) occupyHalf(c.x, c.y, n.id, c.pip);
+  }
+  const rebuilt = [];
+  for (const n of kept) {
+    for (const s of (n.outSockets || [])) {
+      if (isHalfFree(s.x, s.y) && !rebuilt.some(x => x.x === s.x && x.y === s.y)) {
+        rebuilt.push({ ...s, parentId: n.id });
+      }
+    }
+  }
+  state.openSockets = rebuilt;
+  return removed;
+}
+
 function startNodeEncounter(node) {
   state.activeNode = node;
   state.nodeStartMoney = state.money;
@@ -413,13 +450,25 @@ function startNodeEncounter(node) {
   const pool = state.masterBag.map(t => ({ ...t }));
   const baseIdx = pool.findIndex(t => t.pipA === bp && t.pipB === bp);
   const baseTile = baseIdx >= 0 ? pool.splice(baseIdx, 1)[0] : { uid: 999, pipA: bp, pipB: bp, enhancement: 'none', pipType: 'none' };
+  if (state.activeBoss?.id === 'hollow') {
+    for (const t of pool) applyHollowToTile(t);
+    applyHollowToTile(baseTile);
+  }
   state.bag = shuffle(pool);
   state.discardPile = [];
   state.hand = [];
 
   const [basePtA, basePtB] = getTilePipTypes(baseTile);
+  const basePipA = baseTile.pipA;
+  const basePipB = baseTile.pipB;
+  const baseSockets = [
+    { parentId: 0, x:  2, y:  0, dir: 0, reqPip: basePipA },
+    { parentId: 0, x: -2, y:  0, dir: 2, reqPip: basePipA },
+    { parentId: 0, x:  0, y: -3, dir: 1, reqPip: basePipA },
+    { parentId: 0, x:  0, y:  3, dir: 3, reqPip: basePipB }
+  ];
   const baseNode = {
-    id: 0, uid: baseTile.uid, pipA: bp, pipB: bp, isDouble: true, isBent: false,
+    id: 0, uid: baseTile.uid, pipA: basePipA, pipB: basePipB, isDouble: true, isBent: false,
     enhancement: baseTile.enhancement || 'none',
     pipType: baseTile.pipType || 'none',
     pipTypeA: basePtA,
@@ -427,19 +476,18 @@ function startNodeEncounter(node) {
     centerBar: baseTile.centerBar || 'none',
     barCharge: baseTile.barCharge,
     barSegments: baseTile.barSegments,
-    cells: [{ x: 0, y: -1, pip: bp, pipType: basePtA }, { x: 0, y: 1, pip: bp, pipType: basePtB }],
+    cells: [
+      { x: 0, y: -1, pip: basePipA, pipType: basePtA, hollowOrig: baseTile.hollowOrigA || 0 },
+      { x: 0, y: 1, pip: basePipB, pipType: basePtB, hollowOrig: baseTile.hollowOrigB || 0 }
+    ],
+    outSockets: baseSockets.map(s => ({ ...s })),
     neighbors: [], ring: 0
   };
   state.boardNodes.push(baseNode);
-  occupyHalf(0, -1, 0, bp);
-  occupyHalf(0, 1, 0, bp);
+  occupyHalf(0, -1, 0, basePipA);
+  occupyHalf(0, 1, 0, basePipB);
 
-  state.openSockets = [
-    { parentId: 0, x:  2, y:  0, dir: 0, reqPip: bp },
-    { parentId: 0, x: -2, y:  0, dir: 2, reqPip: bp },
-    { parentId: 0, x:  0, y: -3, dir: 1, reqPip: bp },
-    { parentId: 0, x:  0, y:  3, dir: 3, reqPip: bp }
-  ];
+  state.openSockets = baseSockets;
 
   drawToHand(getEffectiveHandSize());
   ensureOpeningHandPlayable();
@@ -523,12 +571,14 @@ function getLegalPlacements(tile, socket) {
   const isDouble = (pA === pB && pA >= 0);
   const allowSplit = isDouble && state.activeAnomaly?.id !== 'monolith';
 
+  const hA = tile.hollowOrigA || 0;
+  const hB = tile.hollowOrigB || 0;
   if (allowSplit) {
     if (!pipsMatchWithMath(pA, socket.reqPip, mA, reqM) && !pipsMatchWithMath(pB, socket.reqPip, mB, reqM)) return [];
     const perpDir = (socket.dir + 1) % 4;
     const pVec = DIRS[perpDir];
-    const c1 = { x: socket.x + pVec.dx, y: socket.y + pVec.dy, pip: pA, mathMode: mA, pipType: ptA };
-    const c2 = { x: socket.x - pVec.dx, y: socket.y - pVec.dy, pip: pB, mathMode: mB, pipType: ptB };
+    const c1 = { x: socket.x + pVec.dx, y: socket.y + pVec.dy, pip: pA, mathMode: mA, pipType: ptA, hollowOrig: hA };
+    const c2 = { x: socket.x - pVec.dx, y: socket.y - pVec.dy, pip: pB, mathMode: mB, pipType: ptB, hollowOrig: hB };
     if (isHalfFree(c1.x, c1.y) && isHalfFree(c2.x, c2.y)) {
       return [{ c1, c2, dir: socket.dir, perpDir, isDouble: true, isCenteredT: true }];
     }
@@ -536,16 +586,16 @@ function getLegalPlacements(tile, socket) {
   }
 
   const orientations = [];
-  if (pipsMatchWithMath(pA, socket.reqPip, mA, reqM)) orientations.push({ near: pA, far: pB, nearM: mA, farM: mB, nearPT: ptA, farPT: ptB });
-  if ((pA !== pB || mA !== mB || ptA !== ptB) && pipsMatchWithMath(pB, socket.reqPip, mB, reqM)) orientations.push({ near: pB, far: pA, nearM: mB, farM: mA, nearPT: ptB, farPT: ptA });
+  if (pipsMatchWithMath(pA, socket.reqPip, mA, reqM)) orientations.push({ near: pA, far: pB, nearM: mA, farM: mB, nearPT: ptA, farPT: ptB, nearH: hA, farH: hB });
+  if ((pA !== pB || mA !== mB || ptA !== ptB || hA !== hB) && pipsMatchWithMath(pB, socket.reqPip, mB, reqM)) orientations.push({ near: pB, far: pA, nearM: mB, farM: mA, nearPT: ptB, farPT: ptA, nearH: hB, farH: hA });
   if (orientations.length === 0) return [];
 
   const dirList = [socket.dir, (socket.dir + 1) % 4, (socket.dir + 3) % 4];
   const results = [];
   for (const ori of orientations) {
     for (const d of dirList) {
-      const c1 = { x: socket.x, y: socket.y, pip: ori.near, mathMode: ori.nearM, pipType: ori.nearPT };
-      const c2 = { x: socket.x + 2 * DIRS[d].dx, y: socket.y + 2 * DIRS[d].dy, pip: ori.far, mathMode: ori.farM, pipType: ori.farPT };
+      const c1 = { x: socket.x, y: socket.y, pip: ori.near, mathMode: ori.nearM, pipType: ori.nearPT, hollowOrig: ori.nearH };
+      const c2 = { x: socket.x + 2 * DIRS[d].dx, y: socket.y + 2 * DIRS[d].dy, pip: ori.far, mathMode: ori.farM, pipType: ori.farPT, hollowOrig: ori.farH };
       if (isHalfFree(c1.x, c1.y) && isHalfFree(c2.x, c2.y)) {
         results.push({ c1, c2, dir: d, isDouble, isCenteredT: false });
       }
@@ -609,7 +659,7 @@ function placeTileOnSocket(socketIdx) {
     centerBar: tile.centerBar || 'none',
     barCharge: tile.barCharge,
     barSegments: tile.barSegments,
-    cells: [chosen.c1, chosen.c2], neighbors: [socket.parentId], ring: 0,
+    cells: [chosen.c1, chosen.c2], outSockets: [], neighbors: [socket.parentId], ring: 0,
     spawnAnim: 1.0, hitAnim: 0
   };
 
@@ -631,6 +681,7 @@ function placeTileOnSocket(socketIdx) {
   );
 
   const addSock = (x, y, dir, reqPip, reqMath = null) => {
+    node.outSockets.push({ parentId: newId, x, y, dir, reqPip, reqMath });
     if (isHalfFree(x, y) && !state.openSockets.some(s => s.x === x && s.y === y)) {
       state.openSockets.push({ parentId: newId, x, y, dir, reqPip, reqMath });
     }

@@ -968,12 +968,19 @@ function drawDominoOnCanvas(c1, c2, enhancement = 'none', alpha = 1, glowColor =
 
   const pt1 = c1.pipType || pipType || 'none';
   const pt2 = c2.pipType || pipType || 'none';
-  drawCanvasPips(p1.x, p1.y, c1.pip, halfPx, enhancement === 'obsidian', pt1, 0, c1.mathMode || null);
-  drawCanvasPips(p2.x, p2.y, c2.pip, halfPx, enhancement === 'obsidian', pt2, 3, c2.mathMode || null);
+  drawCanvasPips(p1.x, p1.y, c1.pip, halfPx, enhancement === 'obsidian', pt1, 0, c1.mathMode || null, c1.hollowOrig || 0);
+  drawCanvasPips(p2.x, p2.y, c2.pip, halfPx, enhancement === 'obsidian', pt2, 3, c2.mathMode || null, c2.hollowOrig || 0);
   ctx.restore();
 }
 
-function drawCanvasPips(cx, cy, pip, sz, dark, pipType = 'none', offsetIdx = 0, mathMode = null) {
+function drawCanvasPips(cx, cy, pip, sz, dark, pipType = 'none', offsetIdx = 0, mathMode = null, hollowOrig = 0) {
+  if (hollowOrig > 0 && pip === 0) {
+    ctx.save();
+    ctx.globalAlpha *= 0.16;
+    drawCanvasPips(cx, cy, hollowOrig, sz, dark, 'none', offsetIdx, null, 0);
+    ctx.restore();
+    return;
+  }
   if (pip === -1) {
     ctx.fillStyle = pipType === 'gilded' ? '#ffd400' : pipType === 'rainbow' ? '#ff2ea6' : pipType === 'clover' ? '#00e676' : '#c77dff';
     ctx.font = `bold ${Math.round(sz * 0.45)}px sans-serif`;
