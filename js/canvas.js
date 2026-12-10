@@ -861,15 +861,32 @@ function drawDominoOnCanvas(c1, c2, enhancement = 'none', alpha = 1, glowColor =
       ctx.textBaseline = 'middle';
       ctx.fillText('$', 0, 0.5);
     } else if (centerBar === 'crowbar') {
+      const lw = Math.max(1, 1.15 * camera.zoom);
+      ctx.lineWidth = lw;
+      ctx.strokeStyle = '#0f172a';
+      // Red forged shaft + curved J-hook gooseneck on left
       ctx.fillStyle = '#dc2626';
-      ctx.strokeStyle = '#1e293b';
-      ctx.lineWidth = Math.max(1, 1.2 * camera.zoom);
       ctx.beginPath();
-      ctx.roundRect(x0 + barThick * 0.3, y0 + barThick * 0.15, barLen - barThick * 0.5, barThick * 0.7, barThick * 0.3);
+      ctx.moveTo(x0 + barLen * 0.22, y0 - barThick * 0.35);
+      ctx.quadraticCurveTo(x0, y0 - barThick * 0.35, x0, y0 + barThick * 0.5);
+      ctx.quadraticCurveTo(x0, y0 + barThick * 1.1, x0 + barLen * 0.16, y0 + barThick * 1.05);
+      ctx.lineTo(x0 + barLen * 0.78, y0 + barThick * 0.9);
+      ctx.lineTo(x0 + barLen * 0.78, y0 + barThick * 0.35);
+      ctx.lineTo(x0 + barLen * 0.17, y0 + barThick * 0.5);
+      ctx.quadraticCurveTo(x0 + barLen * 0.08, y0 + barThick * 0.45, x0 + barLen * 0.08, y0 + barThick * 0.2);
+      ctx.quadraticCurveTo(x0 + barLen * 0.1, y0 + barThick * 0.02, x0 + barLen * 0.2, y0 + barThick * 0.05);
+      ctx.closePath();
       ctx.fill();
       ctx.stroke();
+      // Bare steel angled chisel tip on right
+      ctx.fillStyle = '#cbd5e1';
       ctx.beginPath();
-      ctx.arc(x0 + barThick * 0.45, y0 + barThick * 0.65, barThick * 0.45, Math.PI, Math.PI * 2);
+      ctx.moveTo(x0 + barLen * 0.77, y0 + barThick * 0.35);
+      ctx.lineTo(x0 + barLen, y0 + barThick * 0.1);
+      ctx.lineTo(x0 + barLen, y0 + barThick * 0.5);
+      ctx.lineTo(x0 + barLen * 0.77, y0 + barThick * 0.9);
+      ctx.closePath();
+      ctx.fill();
       ctx.stroke();
     } else if (centerBar === 'progress_bar') {
       const ch = typeof barMeta?.barCharge === 'number' ? barMeta.barCharge : 0;
@@ -888,21 +905,32 @@ function drawDominoOnCanvas(c1, c2, enhancement = 'none', alpha = 1, glowColor =
         ctx.fillRect(x0 + gap + i * (segW + gap), y0 + barThick * 0.2, segW, barThick * 0.6);
       }
     } else if (centerBar === 'chocolate_bar') {
-      const left = typeof barMeta?.barSegments === 'number' ? barMeta.barSegments : 5;
-      const gap = 1.4 * camera.zoom;
-      const segW = (barLen - gap * 6) / 5;
-      for (let i = 0; i < 5; i++) {
-        const sx = x0 + gap + i * (segW + gap);
-        if (i < left) {
-          ctx.fillStyle = '#6b3419';
-          ctx.strokeStyle = '#2c1308';
-          ctx.lineWidth = Math.max(0.8, 1 * camera.zoom);
-          ctx.fillRect(sx, y0, segW, barThick);
-          ctx.strokeRect(sx, y0, segW, barThick);
-        } else {
-          ctx.strokeStyle = 'rgba(148,163,184,0.45)';
-          ctx.lineWidth = 0.8;
-          ctx.strokeRect(sx, y0 + barThick * 0.15, segW, barThick * 0.7);
+      const left = Math.max(0, Math.min(5, typeof barMeta?.barSegments === 'number' ? barMeta.barSegments : 5));
+      const segW = barLen / 5;
+      const solidW = left * segW;
+      if (left < 5) {
+        ctx.strokeStyle = 'rgba(148,163,184,0.45)';
+        ctx.lineWidth = 0.8;
+        ctx.strokeRect(x0 + solidW, y0 + barThick * 0.1, (5 - left) * segW, barThick * 0.8);
+      }
+      if (left > 0) {
+        ctx.fillStyle = '#522612';
+        ctx.strokeStyle = '#261006';
+        ctx.lineWidth = Math.max(0.9, 1.1 * camera.zoom);
+        ctx.beginPath();
+        ctx.roundRect(x0, y0, solidW, barThick, Math.max(1.5, barThick * 0.2));
+        ctx.fill();
+        ctx.stroke();
+        for (let i = 0; i < left; i++) {
+          const sx = x0 + i * segW;
+          if (i > 0) {
+            ctx.beginPath();
+            ctx.moveTo(sx, y0);
+            ctx.lineTo(sx, y0 + barThick);
+            ctx.stroke();
+          }
+          ctx.fillStyle = '#7c3f20';
+          ctx.fillRect(sx + segW * 0.16, y0 + barThick * 0.2, segW * 0.68, barThick * 0.6);
         }
       }
     } else if (centerBar === 'rebar') {

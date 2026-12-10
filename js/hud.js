@@ -342,10 +342,11 @@ function drawCenterBarSVG(tile, dark = false) {
     </svg>`;
   }
   if (bar === 'crowbar') {
-    return `<svg viewBox="0 0 56 12" width="100%" height="12" style="display:block;flex-shrink:0;overflow:visible;">
-      <path d="M4,9.5 C3,4 7,2.2 12,4.5 L47,4.5 L53,6.8 L47,8 L11,7.4 C8.8,7.4 7.6,8.2 7.2,10 Z" fill="#dc2626" stroke="#1e293b" stroke-width="1.15" stroke-linejoin="round"/>
-      <line x1="13" y1="5.7" x2="45" y2="5.7" stroke="#fca5a5" stroke-width="1.1" stroke-linecap="round"/>
-      <path d="M47,4.5 L53,6.8 L47,8 Z" fill="#cbd5e1" stroke="#1e293b" stroke-width="0.9"/>
+    return `<svg viewBox="0 0 56 14" width="100%" height="14" style="display:block;flex-shrink:0;overflow:visible;">
+      <path d="M13.5,1.4 C7.2,0.8 3.2,3.4 3.2,7.0 C3.2,10.2 6.2,11.6 10.4,11.4 L43.5,10.2 L43.5,6.2 L10.8,7.4 C8.4,7.5 7.2,6.9 7.2,5.8 C7.2,4.6 9.0,4.0 12.2,4.4 Z" fill="#dc2626" stroke="#0f172a" stroke-width="1.15" stroke-linejoin="round"/>
+      <path d="M13.5,1.4 L16.8,2.2 L14.6,3.4 L16.2,4.8 L12.2,4.4 C10.6,4.2 9.8,4.2 9.2,4.4 L10.4,1.6 C11.4,1.3 12.4,1.3 13.5,1.4 Z" fill="#cbd5e1" stroke="#0f172a" stroke-width="1.0" stroke-linejoin="round"/>
+      <path d="M43.0,6.2 L52.6,4.6 L53.4,7.0 L43.0,10.2 Z" fill="#cbd5e1" stroke="#0f172a" stroke-width="1.05" stroke-linejoin="round"/>
+      <line x1="12" y1="8.1" x2="41.5" y2="7.2" stroke="#fca5a5" stroke-width="1.1" stroke-linecap="round"/>
     </svg>`;
   }
   if (bar === 'progress_bar') {
@@ -363,21 +364,31 @@ function drawCenterBarSVG(tile, dark = false) {
     </svg>`;
   }
   if (bar === 'chocolate_bar') {
-    const left = typeof tile.barSegments === 'number' ? tile.barSegments : 5;
-    const pieces = [];
-    for (let i = 0; i < 5; i++) {
-      const x = 3 + i * 10.2;
-      if (i < left) {
-        pieces.push(`
-          <rect x="${x}" y="2" width="9.2" height="8" rx="1.3" fill="#5c2d16" stroke="#2c1308" stroke-width="0.9"/>
-          <rect x="${x + 1.5}" y="3.4" width="6.2" height="5.2" rx="0.7" fill="#7c3f20"/>
-          <line x1="${x + 1.8}" y1="3.8" x2="${x + 7.2}" y2="3.8" stroke="#a8623c" stroke-width="0.8"/>
-        `);
-      } else {
-        pieces.push(`<rect x="${x}" y="3" width="9.2" height="6" rx="1" fill="none" stroke="${dark ? '#475569' : '#c6baa2'}" stroke-width="0.7" stroke-dasharray="2 1.5" opacity="0.55"/>`);
+    const left = Math.max(0, Math.min(5, typeof tile.barSegments === 'number' ? tile.barSegments : 5));
+    const segW = 10;
+    const xStart = 3;
+    const barW = left * segW;
+    const eatenGhost = left < 5
+      ? `<rect x="${xStart + barW}" y="2.2" width="${(5 - left) * segW}" height="8.6" rx="1" fill="none" stroke="${dark ? '#475569' : '#c6baa2'}" stroke-width="0.8" stroke-dasharray="2 1.8" opacity="0.55"/>`
+      : '';
+    let grooves = '';
+    let bevels = '';
+    for (let i = 0; i < left; i++) {
+      const sx = xStart + i * segW;
+      if (i > 0) {
+        grooves += `<line x1="${sx}" y1="2.2" x2="${sx}" y2="10.8" stroke="#261006" stroke-width="1.2"/>`;
       }
+      bevels += `
+        <rect x="${sx + 1.6}" y="3.5" width="6.8" height="6.0" rx="0.8" fill="#7c3f20" stroke="#3b190b" stroke-width="0.7"/>
+        <line x1="${sx + 2.1}" y1="4.1" x2="${sx + 7.9}" y2="4.1" stroke="#b06a42" stroke-width="0.9" stroke-linecap="round"/>
+      `;
     }
-    return `<svg viewBox="0 0 56 12" width="100%" height="12" style="display:block;flex-shrink:0;overflow:visible;">${pieces.join('')}</svg>`;
+    const solidBar = left > 0 ? `
+      <rect x="${xStart}" y="2" width="${barW}" height="9" rx="1.6" fill="#522612" stroke="#261006" stroke-width="1.2"/>
+      ${bevels}
+      ${grooves}
+    ` : '';
+    return `<svg viewBox="0 0 56 13" width="100%" height="13" style="display:block;flex-shrink:0;overflow:visible;">${eatenGhost}${solidBar}</svg>`;
   }
   if (bar === 'rebar') {
     const ribs = [8, 14, 20, 26, 32, 38, 44, 50].map(x =>
