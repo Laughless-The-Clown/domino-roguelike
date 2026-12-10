@@ -32,8 +32,8 @@ function getEffectiveRerollBase() {
   return (state.rerollBaseCost || 4) + pen;
 }
 
-// Front-loaded per-sector base target curve (Option B) + 3.60x Boss gatekeeper
-const SECTOR_BASE_TARGETS = [1350, 5200, 15000, 38000, 95000, 230000, 560000, 1350000];
+// Front-loaded per-sector base target curve (raised base to curb 1-shots) + 3.60x Boss gatekeeper
+const SECTOR_BASE_TARGETS = [2000, 7500, 22000, 52000, 125000, 300000, 700000, 1650000];
 
 function computeNodeTarget(sector, sectorDepthIdx, mult = 1.0, isBoss = false) {
   const sIdx = Math.max(1, sector || 1);
