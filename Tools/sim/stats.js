@@ -74,12 +74,14 @@ class BalanceTelemetry {
     this.pips = new Map();
     // Per-enhancement aggregates
     this.enhancements = new Map();
-    for (const id of ['none', 'obsidian', 'crystal', 'bounce', 'charged', 'phantom']) {
+    for (const id of ['none', 'obsidian', 'crystal', 'rubber', 'charged', 'phantom']) {
       this.enhancements.set(id, {
         id, acquired: 0, placed: 0, wavesScored: 0, shatters: 0,
         sumEffScore: 0, sumScoreSharePct: 0, runsOwned: 0, runsWon: 0, sumSector: 0
       });
     }
+    // Per-sector difficulty telemetry
+    this.sectors = new Map();
     // Per-pipType aggregates
     this.pipTypes = new Map();
     for (const id of ['none', 'gilded', 'rainbow', 'iron', 'vampire', 'clover', 'math']) {
@@ -125,12 +127,26 @@ class BalanceTelemetry {
     return r;
   }
 
+  _getSectorRec(sec) {
+    let r = this.sectors.get(sec);
+    if (!r) {
+      r = {
+        sector: sec, runsReached: 0, nodesEntered: 0, nodesWon: 0,
+        bossEntered: 0, bossWon: 0, oneShotWins: 0, sumTurnsOnWin: 0,
+        overkillRatios: [], sumTarget: 0, sumWinScore: 0
+      };
+      this.sectors.set(sec, r);
+    }
+    return r;
+  }
+
   beginRun() {
     this._run = {
       coinsOwned: new Map(),      // coinId -> { acquiredAtNode }
       modsUsed: new Map(),        // modId -> { acquiredAtNode }
       enhsOwned: new Set(),
       pipTypesOwned: new Set(),
+      sectorsVisited: new Set(),
       peakWaveScore: 0,
       nodesCleared: 0,
       discardsThisNode: 0
@@ -231,6 +247,27 @@ class BalanceTelemetry {
 
   recordNodeComplete(st, won) {
     if (!this._run) return;
+    const secRec = this._getSectorRec(st.sector || 1);
+    if (!this._run.sectorsVisited.has(st.sector || 1)) {
+      this._run.sectorsVisited.add(st.sector || 1);
+      secRec.runsReached++;
+    }
+    secRec.nodesEntered++;
+    secRec.sumTarget += (st.targetScore || 0);
+    const isBoss = st.activeNode?.type === 'boss';
+    if (isBoss) secRec.bossEntered++;
+    if (won) {
+      secRec.nodesWon++;
+      if (isBoss) secRec.bossWon++;
+      const turnsUsed = st.turn || 1;
+      secRec.sumTurnsOnWin += turnsUsed;
+      if (turnsUsed === 1) secRec.oneShotWins++;
+      secRec.sumWinScore += (st.roundScore || 0);
+      if (st.targetScore > 0) {
+        secRec.overkillRatios.push((st.roundScore || 0) / st.targetScore);
+      }
+    }
+
     const hasScrappy = (st.coins || []).some(c => c.id === 'scrappy_slug');
     const sBucket = hasScrappy ? this.behavior.discardsWithScrappy : this.behavior.discardsWithoutScrappy;
     sBucket.nodes++;
@@ -592,8 +629,32 @@ class BalanceTelemetry {
       discardsPerNodeWithoutScrappy: b.discardsWithoutScrappy.nodes > 0 ? b.discardsWithoutScrappy.disc / b.discardsWithoutScrappy.nodes : 0
     };
 
+    const sectorRows = [...this.sectors.values()]
+      .sort((a, b) => a.sector - b.sector)
+      .map(s => {
+        const sortedRatios = [...s.overkillRatios].sort((a, b) => a - b);
+        const medOverkill = sortedRatios.length ? sortedRatios[Math.floor(sortedRatios.length / 2)] : 0;
+        const p90Overkill = sortedRatios.length ? sortedRatios[Math.floor(sortedRatios.length * 0.9)] : 0;
+        return {
+          sector: s.sector,
+          runsReached: s.runsReached,
+          deaths: this.deathsBySector.get(s.sector) || 0,
+          deathRatePct: s.runsReached > 0 ? ((this.deathsBySector.get(s.sector) || 0) / s.runsReached) * 100 : 0,
+          nodesEntered: s.nodesEntered,
+          nodeClearPct: s.nodesEntered > 0 ? (s.nodesWon / s.nodesEntered) * 100 : 0,
+          bossEntered: s.bossEntered,
+          bossClearPct: s.bossEntered > 0 ? (s.bossWon / s.bossEntered) * 100 : 0,
+          oneShotPct: s.nodesWon > 0 ? (s.oneShotWins / s.nodesWon) * 100 : 0,
+          avgTurns: s.nodesWon > 0 ? s.sumTurnsOnWin / s.nodesWon : 0,
+          avgTarget: s.nodesEntered > 0 ? s.sumTarget / s.nodesEntered : 0,
+          medOverkill,
+          p90Overkill
+        };
+      });
+
     return {
       overall,
+      sectorRows,
       rarityStats,
       synergyProof,
       deathsBySector: Object.fromEntries([...this.deathsBySector.entries()].sort((a, b) => a[0] - b[0])),
@@ -637,6 +698,27 @@ function formatConsoleReport(summary, elapsedMs) {
   out.push(`Deaths by Sector: ${JSON.stringify(summary.deathsBySector)} | By Node: ${JSON.stringify(summary.deathsByNodeType)}`);
   if (Object.keys(summary.deathsByBoss).length > 0) {
     out.push(`Boss Kills (Player Deaths): ${JSON.stringify(summary.deathsByBoss)}`);
+  }
+
+  if (summary.sectorRows && summary.sectorRows.length > 0) {
+    out.push('\n--- PER-SECTOR DIFFICULTY & PACING BREAKDOWN ---');
+    out.push(formatTable(
+      ['Sec', 'Runs', 'Deaths', 'Die%', 'NodeClr%', 'BossClr%', '1-Shot%', 'AvgTurns', 'AvgTarget', 'MedOverkill', 'P90Overkill'],
+      summary.sectorRows.map(s => [
+        `S${s.sector}`,
+        s.runsReached,
+        s.deaths,
+        `${s.deathRatePct.toFixed(1)}%`,
+        `${s.nodeClearPct.toFixed(1)}%`,
+        s.bossEntered > 0 ? `${s.bossClearPct.toFixed(1)}%` : '-',
+        `${s.oneShotPct.toFixed(1)}%`,
+        s.avgTurns.toFixed(2),
+        Math.round(s.avgTarget).toLocaleString(),
+        `${s.medOverkill.toFixed(2)}x`,
+        `${s.p90Overkill.toFixed(2)}x`
+      ]),
+      ['l', 'r', 'r', 'r', 'r', 'r', 'r', 'r', 'r', 'r', 'r']
+    ));
   }
 
   out.push('\n--- AI SYNERGY PROOF (Does the bot play to its Coins?) ---');

@@ -319,7 +319,7 @@ function scoreTileForDraft(tile, st, opts = {}) {
   if (a === 8 || b === 8) val += 9;
   if (a === 9 || b === 9) val += 12;
 
-  const enhScore = { crystal: 24, phantom: 18, charged: 13, bounce: isRainbowStrat ? 15 : 11, obsidian: isRainbowStrat ? 4 : 11 }[tile.enhancement] || 0;
+  const enhScore = { crystal: 24, phantom: 18, charged: 13, rubber: isRainbowStrat ? 16 : 13, obsidian: isRainbowStrat ? 4 : 11 }[tile.enhancement] || 0;
   const pipScore = {
     iron: 16, clover: 16,
     rainbow: isRainbowStrat ? (48 + bagStats.rainbowCount * 5) : (12 + bagStats.rainbowCount * 3),
@@ -378,8 +378,8 @@ function pickBestTileForUpgrade(sample, upg, st, opts = {}) {
       if (t.pipA === t.pipB) sc -= 14;
       if (t.pipType === 'rainbow') sc -= 12;
     }
-    // Prefer putting Iron / Bounce on non-double high-pip tiles
-    if (upg.id === 'iron' || upg.id === 'bounce') {
+    // Prefer putting Iron / Rubber on non-double high-pip tiles
+    if (upg.id === 'iron' || upg.id === 'rubber') {
       if (t.pipA !== t.pipB) sc += 5;
     }
     // Prefer putting Clover on tiles that match multiple coins
@@ -415,7 +415,7 @@ function scoreKitValue(kit, st, opts = {}) {
     rainbow: isRainbowStrat ? 65 : (12 + bagStats.rainbowCount * 3.5),
     gilded: (st.sector || 1) <= 3 ? 16 : 9,
     charged: 12 + (st.coins?.length || 0) * 1.4,
-    vampire: 11, bounce: isRainbowStrat ? 14 : 10, math: 9,
+    vampire: 11, rubber: isRainbowStrat ? 15 : 12, math: 9,
     obsidian: (st.sector || 1) <= 2 ? 13 : 6
   }[kit.id] || 8;
   // In Rainbow strategy, skip other pipType kits so we don't dilute or overwrite Rainbow paint!

@@ -197,7 +197,7 @@ function evaluateExpectedWave(sim) {
       lastProbH[coinIdx] = pH;
     }
 
-    if (node?.pipType === 'clover' && !(pH === 1 && pT === 1)) {
+    if (sim.tileHasPipType(node, 'clover') && !(pH === 1 && pT === 1)) {
       const cloverOdds = Math.min(1, 0.5 * oddsMultEV);
       pH = pH + cloverOdds * (1 - pH);
       pT = pT + cloverOdds * (1 - pT);
@@ -239,17 +239,19 @@ function evaluateExpectedWave(sim) {
   function scoreTileEV(node, parentNode = null) {
     const p = (node.pipA > 0 ? node.pipA : 0) + (node.pipB > 0 ? node.pipB : 0);
     livePips += p;
-    if (node.pipType === 'gilded' || node.enhancement === 'gold_inlaid') {
+    if (sim.tileHasPipType(node, 'gilded') || node.enhancement === 'gold_inlaid') {
       expMoney += 2;
-    } else if (node.pipType === 'rainbow') {
-      const connectedRainbow = node.neighbors.some(nbId => st.boardNodes[nbId]?.pipType === 'rainbow');
+    }
+    if (sim.tileHasPipType(node, 'rainbow')) {
+      const connectedRainbow = node.neighbors.some(nbId => sim.tileHasPipType(st.boardNodes[nbId], 'rainbow'));
       if (connectedRainbow) {
         waveRainbowChain++;
         liveMult += 300 * waveRainbowChain;
       } else {
         liveMult += 100;
       }
-    } else if (node.pipType === 'vampire' && parentNode) {
+    }
+    if (sim.tileHasPipType(node, 'vampire') && parentNode) {
       const vp = (parentNode.pipA > 0 ? parentNode.pipA : 0) + (parentNode.pipB > 0 ? parentNode.pipB : 0);
       if (vp > 0) livePips += vp;
     }
@@ -290,7 +292,7 @@ function evaluateExpectedWave(sim) {
         match = trig.pips.includes(node.pipA) || trig.pips.includes(node.pipB);
       } else if (trig.type === 'PIP_OR_PIP_TYPE') {
         const pipHit = Array.isArray(trig.pips) && (trig.pips.includes(node.pipA) || trig.pips.includes(node.pipB));
-        const typeHit = !!trig.pipType && node.pipType === trig.pipType;
+        const typeHit = !!trig.pipType && sim.tileHasPipType(node, trig.pipType);
         match = pipHit || typeHit;
       } else if (trig.type === 'PIP_PARITY' && Array.isArray(trig.pips)) {
         match = trig.pips.includes(node.pipA) || trig.pips.includes(node.pipB);
@@ -303,7 +305,9 @@ function evaluateExpectedWave(sim) {
       } else if (trig.type === 'BENT_TILE') {
         match = !!node.isBent;
       } else if (trig.type === 'ENHANCED_TILE') {
-        match = (!!node.enhancement && node.enhancement !== 'none') || (!!node.pipType && node.pipType !== 'none');
+        match = (!!node.enhancement && node.enhancement !== 'none')
+          || sim.tileHasAnyPipType(node)
+          || (!!node.centerBar && node.centerBar !== 'none');
       } else if (trig.type === 'TILE_PIP_SUM_MIN') {
         match = pipSum >= (trig.minSum || 10);
       } else if (trig.type === 'PIP_SUM_EQ') {
@@ -417,14 +421,35 @@ function evaluateExpectedWave(sim) {
       }
 
       let children = 0;
+      const triggerLoopEdgeEV = (fromNode, toId) => {
+        const fromId = fromNode.id;
+        const edgeKey = fromId < toId ? `${fromId}:${toId}` : `${toId}:${fromId}`;
+        if (!seenLoopEdges.has(edgeKey)) {
+          seenLoopEdges.add(edgeKey);
+          liveMult *= 2;
+          triggerEventCoinsEV('LOOP', fromNode, ring);
+        }
+      };
+
       for (const nb of node.neighbors) {
         if (nb === parent.get(id)) continue;
         if (visited.has(nb)) {
-          const edgeKey = id < nb ? `${id}:${nb}` : `${nb}:${id}`;
-          if (!seenLoopEdges.has(edgeKey)) {
-            seenLoopEdges.add(edgeKey);
-            liveMult *= 2;
-            triggerEventCoinsEV('LOOP', node, ring);
+          triggerLoopEdgeEV(node, nb);
+        } else if (node.enhancement === 'rubber') {
+          visited.add(nb);
+          parent.set(nb, id);
+          children++;
+          const skipped = st.boardNodes[nb];
+          nodeRings.set(nb, ring + 1);
+          for (const grandNb of skipped.neighbors) {
+            if (grandNb === id) continue;
+            if (visited.has(grandNb)) {
+              triggerLoopEdgeEV(skipped, grandNb);
+            } else {
+              visited.add(grandNb);
+              parent.set(grandNb, nb);
+              nextFrontier.push(grandNb);
+            }
           }
         } else {
           visited.add(nb);
@@ -436,14 +461,20 @@ function evaluateExpectedWave(sim) {
 
       if (children === 0 && id !== 0) {
         armEndNodes.push(node);
-        if (node.pipType === 'iron') liveMult *= 1.35;
+        if (sim.tileHasPipType(node, 'iron')) liveMult *= 1.35;
         if (node.cells[1].pip === 8) liveMult += 300;
         triggerEventCoinsEV('ARM_END', node, ring);
-        if (node.enhancement === 'bounce' && parent.get(id) >= 0) {
-          const prev = st.boardNodes[parent.get(id)];
-          const prevParent = parent.get(prev.id) >= 0 ? st.boardNodes[parent.get(prev.id)] : null;
-          scoreTileEV(prev, prevParent);
-          triggerTileCoinsEV(prev, nodeRings.get(prev.id), { parentNode: prevParent });
+        if (node.enhancement === 'rubber' && parent.get(id) >= 0) {
+          let currNode = node;
+          for (let step = 1; step <= 2; step++) {
+            const prevId = parent.get(currNode.id);
+            if (prevId === undefined || prevId < 0) break;
+            const prev = st.boardNodes[prevId];
+            const prevParent = parent.get(prev.id) >= 0 ? st.boardNodes[parent.get(prev.id)] : null;
+            scoreTileEV(prev, prevParent);
+            triggerTileCoinsEV(prev, nodeRings.get(prev.id), { parentNode: prevParent });
+            currNode = prev;
+          }
         }
       }
     }
@@ -464,6 +495,16 @@ function evaluateExpectedWave(sim) {
   triggerEventCoinsEV('WAVE_END', base0, maxRing, { armEndCount: armEndNodes.length, maxRing });
   if (st.turn === (st.maxTurns || 3)) {
     triggerEventCoinsEV('TURN_3', base0, maxRing);
+  }
+
+  // End-of-wave In-Hand Center Bar EV
+  if (Array.isArray(st.hand) && st.hand.length > 0) {
+    for (const tile of st.hand) {
+      const bar = tile.centerBar || 'none';
+      if (bar === 'gold_bar') expMoney += 1;
+      else if (bar === 'chocolate_bar') liveMult *= 1.30;
+      else if (bar === 'rebar') livePips *= 1.10;
+    }
   }
 
   const expectedScore = (livePips * liveMult) / 100;
@@ -505,11 +546,13 @@ async function verifyScoringParity(createHeadlessEngine, trials = 40) {
         const mod = mods[(t + i * 3) % mods.length];
         st.coins.push(eng.sim.cloneCoin(tpl, mod));
       }
-      const enhs = ['none', 'obsidian', 'crystal', 'bounce', 'charged', 'phantom'];
+      const enhs = ['none', 'obsidian', 'crystal', 'rubber', 'charged', 'phantom'];
       const pips = ['none', 'gilded', 'rainbow', 'iron', 'vampire', 'clover', 'math'];
+      const bars = ['none', 'gold_bar', 'crowbar', 'progress_bar', 'chocolate_bar', 'rebar'];
       for (let i = 0; i < st.hand.length; i++) {
         st.hand[i].enhancement = enhs[(t + i) % enhs.length];
         st.hand[i].pipType = pips[(t + i * 2) % pips.length];
+        st.hand[i].centerBar = bars[(t + i * 3) % bars.length];
       }
       for (let step = 0; step < 5; step++) {
         let placed = false;

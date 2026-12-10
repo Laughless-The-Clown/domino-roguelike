@@ -245,6 +245,9 @@ function createHeadlessEngine(opts = {}) {
       isDouble: countsAsDouble, physicalDouble: chosen.isDouble, isBent, isOffPipBridge,
       enhancement: tile.enhancement || 'none',
       pipType: tile.pipType || 'none',
+      pipTypeA: tile.pipTypeA || tile.pipType || 'none',
+      pipTypeB: tile.pipTypeB || tile.pipType || 'none',
+      centerBar: tile.centerBar || 'none',
       cells: [chosen.c1, chosen.c2], neighbors: [socket.parentId], ring: 0
     };
 
@@ -453,7 +456,9 @@ function createHeadlessEngine(opts = {}) {
         }
 
         if (paintedNode) {
-          paintedNode.pipType = targetType;
+          ctx.__sim.setTilePipTypes(paintedNode, targetType, targetType);
+          if (paintedNode.cells?.[0]) paintedNode.cells[0].pipType = targetType;
+          if (paintedNode.cells?.[1]) paintedNode.cells[1].pipType = targetType;
         } else {
           st.livePips += 15;
           if (acc) acc.pips += 15;
@@ -486,7 +491,7 @@ function createHeadlessEngine(opts = {}) {
           : (coin.triggerDef?.baseStoredXMult || 125);
         const before = st.liveMult;
         st.liveMult = Math.floor((st.liveMult * xm) / 100);
-        if (acc && before > 0) acc.xMult *= (st.liveMult / before);
+        if (acc && before > 0) acc.xMultProd *= (st.liveMult / before);
       }
       if (effect.applyHalfStoredXMult) {
         const xm = (typeof coin.storedXMult === 'number' && coin.storedXMult > 0)
@@ -495,7 +500,7 @@ function createHeadlessEngine(opts = {}) {
         const half = Math.max(110, 100 + Math.floor((xm - 100) / 2));
         const before = st.liveMult;
         st.liveMult = Math.floor((st.liveMult * half) / 100);
-        if (acc && before > 0) acc.xMult *= (st.liveMult / before);
+        if (acc && before > 0) acc.xMultProd *= (st.liveMult / before);
       }
       if (effect.doublePipGrowthThisTurn && opts.stepGrowthTriggered) {
         const extra = coin.triggerDef?.permanentAddPipsPerTrigger || 4;
@@ -513,7 +518,7 @@ function createHeadlessEngine(opts = {}) {
         const totalX = (effect.baseXMult || 110) + curses * effect.addXMultPerCurse;
         const before = st.liveMult;
         st.liveMult = Math.floor((st.liveMult * totalX) / 100);
-        if (acc && before > 0) acc.xMult *= (st.liveMult / before);
+        if (acc && before > 0) acc.xMultProd *= (st.liveMult / before);
       }
       if (effect.addMultPerCurse) {
         const curses = Array.isArray(st.curses) ? st.curses.length : 0;
@@ -899,15 +904,37 @@ function createHeadlessEngine(opts = {}) {
         }
 
         let children = 0;
+        const triggerLoopEdgeSync = (fromNode, toId) => {
+          const fromId = fromNode.id;
+          const edgeKey = fromId < toId ? `${fromId}:${toId}` : `${toId}:${fromId}`;
+          if (!seenLoopEdges.has(edgeKey)) {
+            seenLoopEdges.add(edgeKey);
+            st.liveMult = Math.floor((st.liveMult * 200) / 100);
+            getTileAcc(fromNode).loopCount++;
+            triggerCoinsForEventSync('LOOP', fromNode, ring, coinsUsedThisTurn);
+          }
+        };
+
         for (const nb of node.neighbors) {
           if (nb === parent.get(id)) continue;
           if (visited.has(nb)) {
-            const edgeKey = id < nb ? `${id}:${nb}` : `${nb}:${id}`;
-            if (!seenLoopEdges.has(edgeKey)) {
-              seenLoopEdges.add(edgeKey);
-              st.liveMult = Math.floor((st.liveMult * 200) / 100);
-              tAcc.loopCount++;
-              triggerCoinsForEventSync('LOOP', node, ring, coinsUsedThisTurn);
+            triggerLoopEdgeSync(node, nb);
+          } else if (node.enhancement === 'rubber') {
+            // Mid-chain Rubber tile: bounces OVER the next tile (skipping it, even if Obsidian!)
+            visited.add(nb);
+            parent.set(nb, id);
+            children++;
+            const skipped = st.boardNodes[nb];
+            skipped.ring = ring + 1;
+            for (const grandNb of skipped.neighbors) {
+              if (grandNb === id) continue;
+              if (visited.has(grandNb)) {
+                triggerLoopEdgeSync(skipped, grandNb);
+              } else {
+                visited.add(grandNb);
+                parent.set(grandNb, nb);
+                nextFrontier.push(grandNb);
+              }
             }
           } else {
             visited.add(nb);
@@ -930,17 +957,24 @@ function createHeadlessEngine(opts = {}) {
             tAcc.heavy8Mult += 300;
           }
           triggerCoinsForEventSync('ARM_END', node, ring, coinsUsedThisTurn);
-          if (node.enhancement === 'bounce' && parent.get(id) >= 0) {
-            const prev = st.boardNodes[parent.get(id)];
-            const prevParent = parent.get(prev.id) >= 0 ? st.boardNodes[parent.get(prev.id)] : null;
-            const p0 = st.livePips, m0 = st.liveMult;
-            scoreTileSync(prev, coinsUsedThisTurn, prevParent);
-            tAcc.enhPips += Math.max(0, st.livePips - p0);
-            if (st.liveMult > m0) {
-              if (prev.enhancement === 'crystal') tAcc.enhXMult *= (st.liveMult / Math.max(1, m0));
-              else tAcc.enhMult += (st.liveMult - m0);
+          if (node.enhancement === 'rubber' && parent.get(id) >= 0) {
+            // Arm-End Rubber tile: reflects the wave back up to 2 tiles!
+            let currNode = node;
+            for (let step = 1; step <= 2; step++) {
+              const prevId = parent.get(currNode.id);
+              if (prevId === undefined || prevId < 0) break;
+              const prev = st.boardNodes[prevId];
+              const prevParent = parent.get(prev.id) >= 0 ? st.boardNodes[parent.get(prev.id)] : null;
+              const p0 = st.livePips, m0 = st.liveMult;
+              scoreTileSync(prev, coinsUsedThisTurn, prevParent);
+              tAcc.enhPips += Math.max(0, st.livePips - p0);
+              if (st.liveMult > m0) {
+                if (prev.enhancement === 'crystal') tAcc.enhXMult *= (st.liveMult / Math.max(1, m0));
+                else tAcc.enhMult += (st.liveMult - m0);
+              }
+              triggerCoinsForTileSync(prev, prev.ring, coinsUsedThisTurn, { parentNode: prevParent });
+              currNode = prev;
             }
-            triggerCoinsForTileSync(prev, prev.ring, coinsUsedThisTurn, { parentNode: prevParent });
           }
         }
       }

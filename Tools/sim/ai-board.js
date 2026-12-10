@@ -62,7 +62,7 @@ function tileHandSynergyScore(tile, profile, st) {
   }
 
   if (tile.enhancement && tile.enhancement !== 'none') {
-    const enhVal = { crystal: 18, phantom: 14, charged: 11, bounce: 10, obsidian: 11 }[tile.enhancement] || 6;
+    const enhVal = { crystal: 18, phantom: 14, charged: 11, rubber: 12, obsidian: 11 }[tile.enhancement] || 6;
     score += enhVal + (profile.wantsEnhanced ? 9 : 0);
   }
   if (tile.pipType && tile.pipType !== 'none') {
@@ -313,7 +313,7 @@ function chooseBestPlacement(engine, profile, mode) {
           );
           if (handHasConnectableRainbow) u += remainingTarget * 0.10;
         }
-      } else if (profile.wantsRainbow && tile.enhancement === 'bounce') {
+      } else if (profile.wantsRainbow && tile.enhancement === 'rubber') {
         // Bouncing onto a Rainbow parent re-scores the Rainbow chain!
         const parentIsRainbow = st.boardNodes[st.openSockets[socketIdx]?.parentId]?.pipType === 'rainbow';
         if (parentIsRainbow) u += remainingTarget * 0.08;
