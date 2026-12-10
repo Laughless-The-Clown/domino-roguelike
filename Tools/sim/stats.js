@@ -82,6 +82,8 @@ class BalanceTelemetry {
     }
     // Per-sector difficulty telemetry
     this.sectors = new Map();
+    // Per-boss encounter telemetry
+    this.bosses = new Map();
     // Per-pipType aggregates
     this.pipTypes = new Map();
     for (const id of ['none', 'gilded', 'rainbow', 'iron', 'vampire', 'clover', 'math']) {
@@ -123,6 +125,22 @@ class BalanceTelemetry {
     if (!r) {
       r = { key, pip, drawn: 0, placed: 0, discarded: 0, wavesScored: 0, sumCoinTriggers: 0 };
       this.pips.set(key, r);
+    }
+    return r;
+  }
+
+  _getBossRec(boss) {
+    const id = boss?.id || 'unknown';
+    let r = this.bosses.get(id);
+    if (!r) {
+      r = {
+        id,
+        name: boss?.name || id,
+        fights: 0, wins: 0, deaths: 0,
+        oneShotWins: 0, sumTurnsOnWin: 0, sumSector: 0,
+        overkillRatios: []
+      };
+      this.bosses.set(id, r);
     }
     return r;
   }
@@ -255,7 +273,21 @@ class BalanceTelemetry {
     secRec.nodesEntered++;
     secRec.sumTarget += (st.targetScore || 0);
     const isBoss = st.activeNode?.type === 'boss';
-    if (isBoss) secRec.bossEntered++;
+    if (isBoss) {
+      secRec.bossEntered++;
+      const bRec = this._getBossRec(st.activeBoss);
+      bRec.fights++;
+      bRec.sumSector += (st.sector || 1);
+      if (won) {
+        bRec.wins++;
+        const turnsUsed = st.turn || 1;
+        bRec.sumTurnsOnWin += turnsUsed;
+        if (turnsUsed === 1) bRec.oneShotWins++;
+        if (st.targetScore > 0) bRec.overkillRatios.push((st.roundScore || 0) / st.targetScore);
+      } else {
+        bRec.deaths++;
+      }
+    }
     if (won) {
       secRec.nodesWon++;
       if (isBoss) secRec.bossWon++;
@@ -652,9 +684,32 @@ class BalanceTelemetry {
         };
       });
 
+    const bossRows = [...this.bosses.values()]
+      .map(b => {
+        const sortedRatios = [...b.overkillRatios].sort((a, b2) => a - b2);
+        const medOverkill = sortedRatios.length ? sortedRatios[Math.floor(sortedRatios.length / 2)] : 0;
+        const p90Overkill = sortedRatios.length ? sortedRatios[Math.floor(sortedRatios.length * 0.9)] : 0;
+        return {
+          id: b.id,
+          name: b.name,
+          fights: b.fights,
+          wins: b.wins,
+          deaths: b.deaths,
+          clearPct: b.fights > 0 ? (b.wins / b.fights) * 100 : 0,
+          diePct: b.fights > 0 ? (b.deaths / b.fights) * 100 : 0,
+          oneShotPct: b.wins > 0 ? (b.oneShotWins / b.wins) * 100 : 0,
+          avgTurns: b.wins > 0 ? b.sumTurnsOnWin / b.wins : 0,
+          avgSector: b.fights > 0 ? b.sumSector / b.fights : 0,
+          medOverkill,
+          p90Overkill
+        };
+      })
+      .sort((a, b) => b.diePct - a.diePct || b.avgTurns - a.avgTurns);
+
     return {
       overall,
       sectorRows,
+      bossRows,
       rarityStats,
       synergyProof,
       deathsBySector: Object.fromEntries([...this.deathsBySector.entries()].sort((a, b) => a[0] - b[0])),
@@ -718,6 +773,26 @@ function formatConsoleReport(summary, elapsedMs) {
         `${s.p90Overkill.toFixed(2)}x`
       ]),
       ['l', 'r', 'r', 'r', 'r', 'r', 'r', 'r', 'r', 'r', 'r']
+    ));
+  }
+
+  if (summary.bossRows && summary.bossRows.length > 0) {
+    out.push('\n--- PER-BOSS DIFFICULTY BREAKDOWN (Sorted by Player Death %) ---');
+    out.push(formatTable(
+      ['Boss', 'Fights', 'Deaths', 'Die%', 'Clr%', '1-Shot%', 'AvgTurns', 'AvgSec', 'MedOverkill', 'P90Overkill'],
+      summary.bossRows.map(b => [
+        b.name,
+        b.fights,
+        b.deaths,
+        `${b.diePct.toFixed(1)}%`,
+        `${b.clearPct.toFixed(1)}%`,
+        `${b.oneShotPct.toFixed(1)}%`,
+        b.avgTurns.toFixed(2),
+        b.avgSector.toFixed(2),
+        `${b.medOverkill.toFixed(2)}x`,
+        `${b.p90Overkill.toFixed(2)}x`
+      ]),
+      ['l', 'r', 'r', 'r', 'r', 'r', 'r', 'r', 'r', 'r']
     ));
   }
 
