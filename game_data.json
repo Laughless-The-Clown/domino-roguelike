@@ -1,0 +1,1408 @@
+{
+  "meta": {
+    "title": "Domino Roguelike",
+    "version": "1.1.0",
+    "math": {
+      "multScale": 100,
+      "baseMult": 100,
+      "ringDepthBonusPerRing": 100,
+      "doubleBonusMult": 200,
+      "closedLoopXMult": 200
+    },
+    "roundRules": {
+      "turnsPerRound": 3,
+      "handSize": 7,
+      "maxPlacementsPerTurn": 5,
+      "discardsPerRound": 2,
+      "maxTilesPerDiscard": 3,
+      "reshuffleDiscardMidRound": false,
+      "baseTilePips": [
+        3,
+        3
+      ],
+      "guaranteePlayableOpeningHand": true
+    },
+    "economy": {
+      "startingMoney": 4,
+      "maxCoinSlots": 5,
+      "blindPayouts": {
+        "small": 3,
+        "big": 4,
+        "boss": 5
+      },
+      "earlyClearBonusPerUnusedTurn": 2,
+      "interestBankedStep": 10,
+      "interestCap": 5,
+      "rerollBaseCost": 4,
+      "rerollIncrement": 1,
+      "chiselCost": 4,
+      "sellRefundRatio": 0.5,
+      "shopRules": {
+        "allowDuplicateCoinsDefault": false,
+        "maxCoinCopiesDefault": 1,
+        "maxCoinCopiesWithDoubleMint": 2,
+        "preventDuplicatesWithinSameShopRoll": true,
+        "preventDuplicatesWithinSamePack": true
+      }
+    }
+  },
+  "anteTargets": [
+    {
+      "ante": 1,
+      "small": 1000,
+      "big": 1500,
+      "boss": 2000
+    },
+    {
+      "ante": 2,
+      "small": 3000,
+      "big": 4500,
+      "boss": 6000
+    },
+    {
+      "ante": 3,
+      "small": 8500,
+      "big": 12500,
+      "boss": 17000
+    },
+    {
+      "ante": 4,
+      "small": 25000,
+      "big": 37500,
+      "boss": 50000
+    },
+    {
+      "ante": 5,
+      "small": 75000,
+      "big": 110000,
+      "boss": 150000
+    },
+    {
+      "ante": 6,
+      "small": 220000,
+      "big": 330000,
+      "boss": 450000
+    },
+    {
+      "ante": 7,
+      "small": 650000,
+      "big": 950000,
+      "boss": 1300000
+    },
+    {
+      "ante": 8,
+      "small": 1800000,
+      "big": 2700000,
+      "boss": 3600000
+    }
+  ],
+  "coins": [
+    {
+      "id": "copper_penny",
+      "name": "Copper Penny",
+      "rarity": "Common",
+      "cost": 4,
+      "trigger": {
+        "type": "PIP_MATCH",
+        "pips": [
+          1,
+          2
+        ]
+      },
+      "heads": {
+        "label": "+2 Multi",
+        "addMult": 200
+      },
+      "tails": {
+        "label": "+12 Pips",
+        "addPips": 12
+      }
+    },
+    {
+      "id": "merchants_florin",
+      "name": "Merchant's Florin",
+      "rarity": "Common",
+      "cost": 4,
+      "trigger": {
+        "type": "ARM_END"
+      },
+      "heads": {
+        "label": "+15 Pips",
+        "addPips": 15
+      },
+      "tails": {
+        "label": "+$1",
+        "addMoney": 1
+      }
+    },
+    {
+      "id": "masons_token",
+      "name": "Mason's Token",
+      "rarity": "Common",
+      "cost": 4,
+      "trigger": {
+        "type": "RING_MIN",
+        "minRing": 3
+      },
+      "heads": {
+        "label": "+25 Pips",
+        "addPips": 25
+      },
+      "tails": {
+        "label": "+3 Multi",
+        "addMult": 300
+      }
+    },
+    {
+      "id": "split_pip_shilling",
+      "name": "Split-Pip Shilling",
+      "rarity": "Common",
+      "cost": 4,
+      "trigger": {
+        "type": "DOUBLE"
+      },
+      "heads": {
+        "label": "+4 Multi",
+        "addMult": 400
+      },
+      "tails": {
+        "label": "+20 Pips & Re-score",
+        "addPips": 20,
+        "rescoreTile": true
+      }
+    },
+    {
+      "id": "oddity_half_penny",
+      "name": "Oddity Half-Penny",
+      "rarity": "Common",
+      "cost": 4,
+      "trigger": {
+        "type": "PIP_PARITY",
+        "parity": "odd",
+        "pips": [
+          1,
+          3,
+          5,
+          7,
+          9
+        ]
+      },
+      "heads": {
+        "label": "+2 Multi",
+        "addMult": 200
+      },
+      "tails": {
+        "label": "+14 Pips",
+        "addPips": 14
+      }
+    },
+    {
+      "id": "even_keel_farthing",
+      "name": "Even-Keel Farthing",
+      "rarity": "Common",
+      "cost": 4,
+      "trigger": {
+        "type": "PIP_PARITY",
+        "parity": "even_nonzero",
+        "pips": [
+          2,
+          4,
+          6,
+          8
+        ]
+      },
+      "heads": {
+        "label": "+14 Pips",
+        "addPips": 14
+      },
+      "tails": {
+        "label": "+2 Multi",
+        "addMult": 200
+      }
+    },
+    {
+      "id": "cornerstone_cent",
+      "name": "Cornerstone Cent",
+      "rarity": "Uncommon",
+      "cost": 6,
+      "trigger": {
+        "type": "BENT_TILE"
+      },
+      "heads": {
+        "label": "+20 Pips",
+        "addPips": 20
+      },
+      "tails": {
+        "label": "+3 Multi",
+        "addMult": 300
+      }
+    },
+    {
+      "id": "foundry_bit",
+      "name": "Foundry Bit",
+      "rarity": "Uncommon",
+      "cost": 6,
+      "trigger": {
+        "type": "RING_RANGE",
+        "minRing": 1,
+        "maxRing": 2
+      },
+      "heads": {
+        "label": "+3 Multi",
+        "addMult": 300
+      },
+      "tails": {
+        "label": "+18 Pips",
+        "addPips": 18
+      }
+    },
+    {
+      "id": "tinkers_washer",
+      "name": "Tinker's Washer",
+      "rarity": "Common",
+      "cost": 5,
+      "trigger": {
+        "type": "FULL_HAND_PLAYED",
+        "minPlacements": 5,
+        "oncePerTurn": true
+      },
+      "heads": {
+        "label": "+$3",
+        "addMoney": 3
+      },
+      "tails": {
+        "label": "+6 Multi",
+        "addMult": 600
+      }
+    },
+    {
+      "id": "scrappy_slug",
+      "name": "Scrappy Slug",
+      "rarity": "Common",
+      "cost": 5,
+      "trigger": {
+        "type": "ON_WAVE_FIRE_PER_UNUSED_DISCARD",
+        "oncePerTurn": true
+      },
+      "heads": {
+        "label": "+3 Multi per unused Discard",
+        "addMultPerUnit": 300
+      },
+      "tails": {
+        "label": "+25 Pips per unused Discard",
+        "addPipsPerUnit": 25
+      }
+    },
+    {
+      "id": "blanket_ducat",
+      "name": "Blanket Ducat",
+      "rarity": "Uncommon",
+      "cost": 6,
+      "trigger": {
+        "type": "PIP_MATCH",
+        "pips": [
+          0
+        ]
+      },
+      "heads": {
+        "label": "+40 Pips",
+        "addPips": 40
+      },
+      "tails": {
+        "label": "+6 Multi",
+        "addMult": 600
+      }
+    },
+    {
+      "id": "nickel_of_fives",
+      "name": "Nickel of Fives",
+      "rarity": "Uncommon",
+      "cost": 6,
+      "trigger": {
+        "type": "PIP_SUM_EQ",
+        "sum": 5
+      },
+      "heads": {
+        "label": "x1.5 Multi",
+        "xMult": 150
+      },
+      "tails": {
+        "label": "+5 Multi & +$3",
+        "addMult": 500,
+        "addMoney": 3
+      }
+    },
+    {
+      "id": "first_step_penny",
+      "name": "First-Step Penny",
+      "rarity": "Common",
+      "cost": 5,
+      "trigger": {
+        "type": "FIRST_STEP_RETRIGGER",
+        "ring": 1
+      },
+      "heads": {
+        "label": "Retrigger Step 1 tile & its Coins",
+        "retriggerTileFull": true
+      },
+      "tails": {
+        "label": "+15 Pips & +2 Multi",
+        "addPips": 15,
+        "addMult": 200
+      }
+    },
+    {
+      "id": "midway_groat",
+      "name": "Midway Groat",
+      "rarity": "Uncommon",
+      "cost": 6,
+      "trigger": {
+        "type": "PIP_MATCH",
+        "pips": [
+          3,
+          4
+        ]
+      },
+      "heads": {
+        "label": "+28 Pips",
+        "addPips": 28
+      },
+      "tails": {
+        "label": "+4 Multi",
+        "addMult": 400
+      }
+    },
+    {
+      "id": "tails_up_mark",
+      "name": "Tails-Up Mark",
+      "rarity": "Rare",
+      "cost": 8,
+      "trigger": {
+        "type": "OTHER_COIN_TAILS"
+      },
+      "heads": {
+        "label": "+20 Pips & +$1",
+        "addPips": 20,
+        "addMoney": 1
+      },
+      "tails": {
+        "label": "+4 Multi",
+        "addMult": 400
+      }
+    },
+    {
+      "id": "sprawlers_compass",
+      "name": "Sprawler's Compass",
+      "rarity": "Common",
+      "cost": 5,
+      "trigger": {
+        "type": "MIN_ARM_ENDS",
+        "minArmEnds": 4,
+        "oncePerTurn": true
+      },
+      "heads": {
+        "label": "x1.5 Multi",
+        "xMult": 150
+      },
+      "tails": {
+        "label": "+10 Multi & +$2",
+        "addMult": 1000,
+        "addMoney": 2
+      }
+    },
+    {
+      "id": "alchemists_seal",
+      "name": "Alchemist's Seal",
+      "rarity": "Rare",
+      "cost": 8,
+      "trigger": {
+        "type": "ENHANCED_TILE"
+      },
+      "heads": {
+        "label": "+35 Pips",
+        "addPips": 35
+      },
+      "tails": {
+        "label": "x1.25 Multi",
+        "xMult": 125
+      }
+    },
+    {
+      "id": "ledger_token",
+      "name": "Ledger Token",
+      "rarity": "Common",
+      "cost": 5,
+      "trigger": {
+        "type": "ON_WAVE_FIRE",
+        "oncePerTurn": true
+      },
+      "heads": {
+        "label": "+1 Multi per $5 banked",
+        "addMultPerFiveBanked": 100
+      },
+      "tails": {
+        "label": "+$2",
+        "addMoney": 2
+      }
+    },
+    {
+      "id": "high_rollers_doubloon",
+      "name": "High-Roller's Doubloon",
+      "rarity": "Rare",
+      "cost": 8,
+      "trigger": {
+        "type": "PIP_MATCH",
+        "pips": [
+          6
+        ]
+      },
+      "heads": {
+        "label": "+18 Pips",
+        "addPips": 18
+      },
+      "tails": {
+        "label": "x1.25 Multi",
+        "xMult": 125
+      }
+    },
+    {
+      "id": "prism_crown",
+      "name": "Prism Crown",
+      "rarity": "Rare",
+      "cost": 8,
+      "trigger": {
+        "type": "DOUBLE"
+      },
+      "heads": {
+        "label": "+8 Multi",
+        "addMult": 800
+      },
+      "tails": {
+        "label": "x1.5 Multi",
+        "xMult": 150
+      }
+    },
+    {
+      "id": "ouroboros_medallion",
+      "name": "Ouroboros Medallion",
+      "rarity": "Rare",
+      "cost": 8,
+      "trigger": {
+        "type": "TURN_3_OR_LOOP"
+      },
+      "heads": {
+        "label": "x2.5 Multi",
+        "xMult": 250
+      },
+      "tails": {
+        "label": "x1.5 Multi & +50 Pips",
+        "xMult": 150,
+        "addPips": 50
+      }
+    },
+    {
+      "id": "titans_crown",
+      "name": "Titan's Crown",
+      "rarity": "Rare",
+      "cost": 8,
+      "trigger": {
+        "type": "TILE_PIP_SUM_MIN",
+        "minSum": 10
+      },
+      "heads": {
+        "label": "+40 Pips & +4 Multi",
+        "addPips": 40,
+        "addMult": 400
+      },
+      "tails": {
+        "label": "x1.4 Multi",
+        "xMult": 140
+      }
+    },
+    {
+      "id": "minters_stamp",
+      "name": "Minter's Stamp",
+      "rarity": "Rare",
+      "cost": 8,
+      "trigger": {
+        "type": "ON_WAVE_FIRE_PER_MODIFIED_COIN",
+        "oncePerTurn": true
+      },
+      "heads": {
+        "label": "x1.25 Multi per Modified Coin",
+        "xMultPerUnit": 125
+      },
+      "tails": {
+        "label": "+5 Multi & +25 Pips per Modified Coin",
+        "addMultPerUnit": 500,
+        "addPipsPerUnit": 25
+      }
+    },
+    {
+      "id": "forge_medallion",
+      "name": "Forge Medallion",
+      "rarity": "Rare",
+      "cost": 8,
+      "trigger": {
+        "type": "SCALING_LOOP_OR_TURN_3",
+        "baseStoredMult": 200,
+        "permanentAddMultPerTrigger": 200
+      },
+      "heads": {
+        "label": "+2 Multi & double growth this wave",
+        "applyStoredMult": true,
+        "doubleGrowthThisTurn": true
+      },
+      "tails": {
+        "label": "+2 & x1.25 Multi",
+        "applyStoredMult": true,
+        "xMult": 125
+      }
+    },
+    {
+      "id": "unicorn_coin",
+      "name": "Unicorn's Magic Penny",
+      "rarity": "Uncommon",
+      "cost": 6,
+      "trigger": {
+        "type": "PIP_OR_PIP_TYPE",
+        "pips": [
+          1
+        ],
+        "pipType": "rainbow"
+      },
+      "heads": {
+        "label": "x1.1 Multi",
+        "xMult": 110
+      },
+      "tails": {
+        "label": "Paint tile or adjacent Rainbow (this node)",
+        "paintPipType": "rainbow",
+        "spreadAdjacent": true,
+        "overwritePipType": true
+      }
+    },
+    {
+      "id": "tuning_tuppence",
+      "name": "Tuning Tuppence",
+      "rarity": "Uncommon",
+      "cost": 6,
+      "trigger": {
+        "type": "SCALING_SHATTER",
+        "baseStoredXMult": 125,
+        "permanentAddXMultPerBreak": 25,
+        "oncePerTurn": true
+      },
+      "heads": {
+        "label": "x1.25 Multi (+0.25x per shatter/chisel)",
+        "applyStoredXMult": true
+      },
+      "tails": {
+        "label": "Half xMult & +$3",
+        "applyHalfStoredXMult": true,
+        "addMoney": 3
+      }
+    },
+    {
+      "id": "keepers_koin",
+      "name": "Keeper's Koin",
+      "rarity": "Uncommon",
+      "cost": 6,
+      "trigger": {
+        "type": "SCALING_NO_DISCARD",
+        "baseStoredMult": 200,
+        "permanentAddMultPerWave": 200,
+        "oncePerTurn": true
+      },
+      "heads": {
+        "label": "+2 Multi (+2/wave without Discard; resets on Discard)",
+        "applyStoredMult": true
+      },
+      "tails": {
+        "label": "+20 Pips (10x stored Multi)",
+        "applyStoredMultAsPips": 10
+      }
+    },
+    {
+      "id": "acidic_austral",
+      "name": "Acidic Austral",
+      "rarity": "Rare",
+      "cost": 8,
+      "trigger": {
+        "type": "SCALING_DISSOLVE_ENH",
+        "baseStoredXMult": 115,
+        "permanentAddXMultPerDissolve": 25,
+        "oncePerTurn": true
+      },
+      "heads": {
+        "label": "Permanently dissolve 1 tile enhancement, add +0.25x & apply x1.15 Multi",
+        "dissolveEnhancement": true,
+        "applyStoredXMult": true
+      },
+      "tails": {
+        "label": "Apply x1.15 Multi safely (no dissolve)",
+        "applyStoredXMult": true
+      }
+    },
+    {
+      "id": "marathon",
+      "name": "Marathon Quarter",
+      "rarity": "Common",
+      "cost": 5,
+      "trigger": {
+        "type": "SCALING_STEP_MIN",
+        "minRing": 4,
+        "baseStoredPips": 12,
+        "permanentAddPipsPerTrigger": 4,
+        "oncePerTurn": true
+      },
+      "heads": {
+        "label": "+12 Pips (+4 perm on Step 4+)",
+        "applyStoredPips": true
+      },
+      "tails": {
+        "label": "+2 Multi & double Step 4+ growth",
+        "addMult": 200,
+        "doublePipGrowthThisTurn": true
+      }
+    },
+    {
+      "id": "devils_penny",
+      "name": "Devil's Penny",
+      "rarity": "Uncommon",
+      "cost": 6,
+      "trigger": {
+        "type": "ON_WAVE_FIRE_PER_CURSE",
+        "oncePerTurn": true
+      },
+      "heads": {
+        "label": "x1.10 + x0.35 Multi per Curse",
+        "baseXMult": 110,
+        "addXMultPerCurse": 35
+      },
+      "tails": {
+        "label": "+6 Multi per Curse (min +2M) & +$2",
+        "addMultPerCurse": 600,
+        "minMult": 200,
+        "addMoney": 2
+      }
+    },
+    {
+      "id": "copycat_coin",
+      "name": "Copycat Coin",
+      "rarity": "Rare",
+      "cost": 8,
+      "trigger": {
+        "type": "COPY_RIGHT_COIN"
+      },
+      "heads": {
+        "label": "Copies Heads of Coin to its right",
+        "fallbackAddPips": 20
+      },
+      "tails": {
+        "label": "Copies Tails of Coin to its right",
+        "fallbackAddMult": 200
+      }
+    },
+    {
+      "id": "sevenpence",
+      "name": "Sevenpence",
+      "rarity": "Rare",
+      "cost": 8,
+      "trigger": {
+        "type": "PIP_SUM_EQ",
+        "sum": 7
+      },
+      "heads": {
+        "label": "+3 Multi (Sum-7 tiles count as Doubles!)",
+        "addMult": 300
+      },
+      "tails": {
+        "label": "+25 Pips (Sum-7 tiles count as Doubles!)",
+        "addPips": 25
+      }
+    },
+    {
+      "id": "maths_mite",
+      "name": "Maths Mite",
+      "rarity": "Uncommon",
+      "cost": 6,
+      "trigger": {
+        "type": "OFF_PIP_BRIDGE"
+      },
+      "heads": {
+        "label": "+18 Pips (All tiles connect ±1!)",
+        "addPips": 18
+      },
+      "tails": {
+        "label": "+3 Multi (All tiles connect ±1!)",
+        "addMult": 300
+      }
+    },
+    {
+      "id": "ringmasters_token",
+      "name": "Ringmaster's Token",
+      "rarity": "Rare",
+      "cost": 8,
+      "trigger": {
+        "type": "LOOP"
+      },
+      "heads": {
+        "label": "+$3 (Any side-touch forms a Loop!)",
+        "addMoney": 3
+      },
+      "tails": {
+        "label": "+5 Multi (Any side-touch forms a Loop!)",
+        "addMult": 500
+      }
+    },
+    {
+      "id": "fates_farthing",
+      "name": "Fate's Farthing",
+      "rarity": "Uncommon",
+      "cost": 6,
+      "trigger": {
+        "type": "ON_WAVE_FIRE",
+        "oncePerTurn": true
+      },
+      "heads": {
+        "label": "+25 Pips (Doubles all wave/shatter odds!)",
+        "addPips": 25
+      },
+      "tails": {
+        "label": "+3 Multi (Doubles all wave/shatter odds!)",
+        "addMult": 300
+      }
+    },
+    {
+      "id": "lantern_loonie",
+      "name": "Lantern Loonie",
+      "rarity": "Common",
+      "cost": 4,
+      "trigger": {
+        "type": "ON_WAVE_FIRE",
+        "oncePerTurn": true
+      },
+      "heads": {
+        "label": "+20 Pips (+1 Map Vision while equipped!)",
+        "addPips": 20
+      },
+      "tails": {
+        "label": "+2 Multi & +$1 (+1 Map Vision while equipped!)",
+        "addMult": 200,
+        "addMoney": 1
+      }
+    },
+    {
+      "id": "hoarders_crown",
+      "name": "Hoarder's Crown",
+      "rarity": "Uncommon",
+      "cost": 6,
+      "trigger": {
+        "type": "ON_WAVE_FIRE_PER_HELD_DOUBLE",
+        "oncePerTurn": true
+      },
+      "heads": {
+        "label": "x1.25 Multi per Double held in hand",
+        "xMultPerUnit": 125
+      },
+      "tails": {
+        "label": "+25 Pips per Double held in hand",
+        "addPipsPerUnit": 25
+      }
+    },
+    {
+      "id": "reserve_shilling",
+      "name": "Reserve Shilling",
+      "rarity": "Common",
+      "cost": 4,
+      "trigger": {
+        "type": "ON_WAVE_FIRE_HELD_HAND",
+        "oncePerTurn": true
+      },
+      "heads": {
+        "label": "+1 Multi per pip of lowest held tile",
+        "addMultPerLowestHeldPip": 100
+      },
+      "tails": {
+        "label": "+5 Pips per pip of lowest held tile",
+        "addPipsPerLowestHeldPip": 5
+      }
+    },
+    {
+      "id": "tin_foil_penny",
+      "name": "Tin Foil Penny",
+      "rarity": "Common",
+      "cost": 3,
+      "trigger": {
+        "type": "DECAYING_WAVE_FIRE",
+        "baseStoredMult": 600,
+        "baseStoredPips": 40,
+        "decayMultPerNode": 100,
+        "decayPipsPerNode": 8,
+        "oncePerTurn": true
+      },
+      "heads": {
+        "label": "+6 Multi (-1 Multi per node until melted)",
+        "applyStoredMult": true
+      },
+      "tails": {
+        "label": "+40 Pips (-8 Pips per node until melted)",
+        "applyStoredPips": true
+      }
+    },
+    {
+      "id": "counterfeit_sovereign",
+      "name": "Counterfeit Sovereign",
+      "rarity": "Common",
+      "cost": 3,
+      "trigger": {
+        "type": "ON_WAVE_FIRE",
+        "tarnishChance": 0.1667,
+        "unlocksFlag": "unlockedTrueSovereign",
+        "oncePerTurn": true
+      },
+      "heads": {
+        "label": "+$4 (1-in-6 chance to tarnish after node)",
+        "addMoney": 4
+      },
+      "tails": {
+        "label": "+5 Multi (1-in-6 chance to tarnish after node)",
+        "addMult": 500
+      }
+    },
+    {
+      "id": "true_sovereign",
+      "name": "True Sovereign",
+      "rarity": "Rare",
+      "cost": 8,
+      "requiresRunFlag": "unlockedTrueSovereign",
+      "trigger": {
+        "type": "ON_WAVE_FIRE",
+        "oncePerTurn": true
+      },
+      "heads": {
+        "label": "x2.5 Multi",
+        "xMult": 250
+      },
+      "tails": {
+        "label": "+$8",
+        "addMoney": 8
+      }
+    },
+    {
+      "id": "twin_bell_shilling",
+      "name": "Twin-Bell Shilling",
+      "rarity": "Rare",
+      "cost": 8,
+      "trigger": {
+        "type": "DOUBLE_RETRIGGER"
+      },
+      "heads": {
+        "label": "Retrigger Double & its Coins",
+        "retriggerTileFull": true
+      },
+      "tails": {
+        "label": "x1.25 Multi",
+        "xMult": 125
+      }
+    }
+  ],
+  "coinModifiers": [
+    {
+      "id": "weighted",
+      "name": "Weighted (Heads)",
+      "cost": 4,
+      "headsChance": 0.75,
+      "description": "Shifts flip odds to 75/25 in favor of Heads."
+    },
+    {
+      "id": "weighted_tails",
+      "name": "Weighted (Tails)",
+      "cost": 4,
+      "headsChance": 0.25,
+      "description": "Shifts flip odds to 75/25 in favor of Tails."
+    },
+    {
+      "id": "double_headed",
+      "name": "Double-Headed",
+      "cost": 7,
+      "headsChance": 1.0,
+      "description": "Copies Heads effect onto both sides (100% Heads)."
+    },
+    {
+      "id": "double_tailed",
+      "name": "Double-Tailed",
+      "cost": 7,
+      "headsChance": 0.0,
+      "description": "Copies Tails effect onto both sides (100% Tails)."
+    },
+    {
+      "id": "magnetic",
+      "name": "Magnetic",
+      "cost": 5,
+      "copyLeftCoin": true,
+      "description": "Lands on the same face as the Coin immediately to its left."
+    },
+    {
+      "id": "polarized",
+      "name": "Polarized",
+      "cost": 5,
+      "invertLeftCoin": true,
+      "description": "Lands on the opposite face of the Coin immediately to its left."
+    },
+    {
+      "id": "cracked",
+      "name": "Cracked",
+      "cost": 4,
+      "triggerBoth": true,
+      "shatterChance": 0.25,
+      "description": "Triggers both Heads and Tails; 1-in-4 chance to shatter after node."
+    }
+  ],
+  "tileEnhancements": [
+    {
+      "id": "obsidian",
+      "name": "Obsidian",
+      "cost": 4,
+      "addPips": 40,
+      "addMult": 400,
+      "stopsWave": true,
+      "description": "+40 Pips & +4 Multi, but stops the wave from continuing past it."
+    },
+    {
+      "id": "crystal",
+      "name": "Crystal",
+      "cost": 5,
+      "xMult": 150,
+      "shatterChance": 0.25,
+      "description": "x1.5 Multi when hit; 1-in-4 chance to shatter permanently after Wave 3."
+    },
+    {
+      "id": "rubber",
+      "name": "Rubber",
+      "cost": 5,
+      "reflectsAtArmEnd": true,
+      "reflectDistance": 2,
+      "skipsNextInChain": true,
+      "description": "Arm End: bounces wave back 2 tiles (re-scoring & retriggering Coins). Mid-chain: bounces over and skips the next tile (even Obsidian!)."
+    },
+    {
+      "id": "charged",
+      "name": "Charged",
+      "cost": 5,
+      "triggersRandomCoin": true,
+      "description": "Forces a random Coin in your loadout to flip immediately when hit."
+    },
+    {
+      "id": "phantom",
+      "name": "Phantom",
+      "cost": 5,
+      "freePlacement": true,
+      "description": "Free Placement: placing this tile does not cost one of your Placements this wave."
+    }
+  ],
+  "pipTypes": [
+    {
+      "id": "gilded",
+      "name": "Gilded Pips",
+      "cost": 4,
+      "addMoneyOnHit": 2,
+      "description": "Golden pips: +$2 whenever the scoring wave passes through. Stacks with tile types."
+    },
+    {
+      "id": "rainbow",
+      "name": "Rainbow Pips",
+      "cost": 5,
+      "connectedMultStep": 300,
+      "soloMult": 100,
+      "description": "Prismatic pips: +1 Multi solo, or builds +3/+6/+9 Multi per connected Rainbow tile scored! Stacks with tile types."
+    },
+    {
+      "id": "iron",
+      "name": "Iron Pips",
+      "cost": 5,
+      "armEndXMult": 135,
+      "description": "Square steel bolts: grants x1.35 Multi when this tile is an Arm End. Stacks with tile types."
+    },
+    {
+      "id": "vampire",
+      "name": "Vampire Pips",
+      "cost": 5,
+      "copyParentPips": true,
+      "description": "Crimson-ringed pips: copies its parent tile's pip value as Bonus Pips when scored. Stacks with tile types."
+    },
+    {
+      "id": "clover",
+      "name": "Clover Pips",
+      "cost": 5,
+      "luckyBothChance": 0.5,
+      "description": "Emerald ♣ pips: any Coin triggered by this tile has a 50% chance to trigger BOTH Heads & Tails safely!"
+    },
+    {
+      "id": "math",
+      "name": "Math Pips",
+      "cost": 4,
+      "plusMinusMatching": true,
+      "description": "+ / − pips: Top half (≤5) also connects to +1; bottom half (≥2) also connects to −1!"
+    }
+  ],
+  "centerBars": [
+    {
+      "id": "gold_bar",
+      "name": "Gold Bar",
+      "cost": 4,
+      "heldMoney": 1,
+      "description": "In-Hand: grants +$1 on Go! while held in your hand. Stacks with Materials & Pip Types."
+    },
+    {
+      "id": "crowbar",
+      "name": "Crowbar",
+      "cost": 4,
+      "discardExtraDraw": 1,
+      "description": "Discard: draw 2 tiles instead of 1 (+1 temporary hand size this turn). Stacks with Materials & Pip Types."
+    },
+    {
+      "id": "progress_bar",
+      "name": "Progress Bar",
+      "cost": 5,
+      "maxCharge": 3,
+      "maxPip": 9,
+      "description": "In-Hand: gains +1 charge each Go! held (0/3 → 3/3). At 3/3, next Go! discharges to permanently add +1 pip to a random side (up to 9)."
+    },
+    {
+      "id": "chocolate_bar",
+      "name": "Chocolate Bar",
+      "cost": 4,
+      "maxSegments": 5,
+      "heldXMult": 130,
+      "description": "In-Hand (5 segments): x1.3 Multi at the end of the wave while held; loses 1 segment each wave until eaten."
+    },
+    {
+      "id": "rebar",
+      "name": "Rebar",
+      "cost": 5,
+      "indestructible": true,
+      "heldXPips": 110,
+      "description": "Indestructible (cannot shatter). In-Hand: x1.10 total Pips at the end of the wave while held."
+    }
+  ],
+  "specialTiles": [
+    {
+      "id": "crossroad",
+      "name": "Crossroad",
+      "footprint": [
+        2,
+        2
+      ],
+      "pips": [
+        -1,
+        -1
+      ],
+      "sockets": 4,
+      "description": "4-way Wild hub that splits one arm into three branches."
+    },
+    {
+      "id": "double_seven",
+      "name": "Double-Seven",
+      "footprint": [
+        4,
+        2
+      ],
+      "pips": [
+        7,
+        7
+      ],
+      "isDouble": true,
+      "connectsTo": [
+        6,
+        7,
+        -1
+      ],
+      "description": "14 Base Pips, Prism Double, connects to 6, 7, or Wild."
+    },
+    {
+      "id": "overpass",
+      "name": "Overpass",
+      "footprint": [
+        6,
+        2
+      ],
+      "layerSpan": 1,
+      "description": "Bridges across an existing Layer 0 arm without graph collision."
+    },
+    {
+      "id": "siphon",
+      "name": "Siphon",
+      "footprint": [
+        4,
+        2
+      ],
+      "pips": [
+        0,
+        0
+      ],
+      "copiesAdjacentPips": true,
+      "description": "Copies the total pip value of all directly adjacent tiles."
+    }
+  ],
+  "highPipRules": {
+    "7": {
+      "name": "Lucky",
+      "connectsTo": [
+        6,
+        7,
+        -1
+      ],
+      "bonus": "Bridges cleanly from 6s."
+    },
+    "8": {
+      "name": "Heavy",
+      "connectsTo": [
+        8,
+        -1
+      ],
+      "armEndBonusMult": 300,
+      "bonus": "+3 Multi when exposed at an Arm End."
+    },
+    "9": {
+      "name": "Crown",
+      "connectsTo": [
+        9,
+        -1
+      ],
+      "countsAsDouble": true,
+      "bonus": "Counts as a Double for Coin triggers even with a lower pip."
+    }
+  },
+  "bossBlinds": [
+    {
+      "id": "bottleneck",
+      "name": "The Bottleneck",
+      "description": "Scoring wave stops completely after Step 3."
+    },
+    {
+      "id": "sand",
+      "name": "The Sand",
+      "description": "Arm End tiles crumble off the board after each wave (temporary)."
+    },
+    {
+      "id": "sledge",
+      "name": "The Sledge",
+      "description": "Permanently shatters ALL tiles left in your hand after Go!."
+    },
+    {
+      "id": "tarnish",
+      "name": "The Tarnish",
+      "description": "Disables 1 random Coin each wave."
+    },
+    {
+      "id": "hollow",
+      "name": "The Hollow",
+      "description": "All 5 and 6 pips fade out and count as 0 (Blanks) for everything this node."
+    },
+    {
+      "id": "anchor",
+      "name": "The Anchor",
+      "description": "Max 3 tile placements per wave instead of 5."
+    },
+    {
+      "id": "dampener",
+      "name": "The Dampener",
+      "description": "Scoring wave loses escalating Multi each Step past Step 1 (-2, -3, -4...)."
+    }
+  ],
+  "starterDecks": [
+    {
+      "id": "double_6",
+      "name": "Standard Double-6",
+      "maxPip": 6,
+      "handSize": 7,
+      "placementsPerTurn": 5,
+      "discardsPerRound": 2,
+      "turnsPerRound": 3,
+      "targetMultiplier": 1.0
+    },
+    {
+      "id": "double_9",
+      "name": "The Double-9 Set",
+      "maxPip": 9,
+      "handSize": 9,
+      "placementsPerTurn": 6,
+      "discardsPerRound": 3,
+      "turnsPerRound": 3,
+      "targetMultiplier": 1.25
+    },
+    {
+      "id": "blank_slate",
+      "name": "The Blank Slate",
+      "maxPip": 6,
+      "replacePipsWithBlank": [
+        1,
+        2
+      ],
+      "startingCoins": [
+        "blanket_ducat"
+      ],
+      "zeroDoubleMult": 300,
+      "targetMultiplier": 1.0
+    },
+    {
+      "id": "mint_deck",
+      "name": "The Mint Deck",
+      "maxPip": 6,
+      "coinSlotDelta": 1,
+      "shopPreModifiedChance": 0.5,
+      "turnsPerRound": 2,
+      "targetMultiplier": 1.0
+    },
+    {
+      "id": "prism_deck",
+      "name": "The Prism Deck",
+      "maxPip": 6,
+      "startingSpecialTiles": [
+        "crossroad",
+        "crossroad"
+      ],
+      "doubleBonusMult": 300,
+      "closedLoopXMult": 300,
+      "coinSlotDelta": -1,
+      "ringDepthBonusPerRing": 0,
+      "targetMultiplier": 1.0
+    }
+  ],
+  "stampCard": {
+    "stampsRequired": 6
+  },
+  "shopGambles": [
+    {
+      "id": "double_or_nothing",
+      "name": "Double or Nothing",
+      "icon": "🎲",
+      "cost": 6,
+      "mode": "pick_stake",
+      "tag": "CASH FLIP",
+      "desc": "Stake 10%, 50%, or 100% of your bank on a 50/50 flip to double it or lose it."
+    },
+    {
+      "id": "wild_pip_roulette",
+      "name": "Wild Pip Roulette",
+      "icon": "★",
+      "cost": 8,
+      "mode": "pick_wild",
+      "tag": "50/50 HALF",
+      "desc": "Inspect 5 tiles & pick 1: 50/50 which half turns Wild (★). Back out = no stamp!"
+    },
+    {
+      "id": "clone_or_shatter",
+      "name": "Clone or Shatter",
+      "icon": "⚔",
+      "cost": 8,
+      "mode": "pick_clone",
+      "tag": "DUPE / BREAK",
+      "desc": "Pick 1 of 5 tiles: 50% gain an exact copy, 50% shatter it forever."
+    },
+    {
+      "id": "anchor_shift",
+      "name": "Anchor Shift",
+      "icon": "⚓",
+      "cost": 7,
+      "mode": "instant",
+      "tag": "BASE TILE",
+      "desc": "50% your Starting Base Tile gains +1/+1 pips, 50% it loses -1/-1 pips."
+    },
+    {
+      "id": "high_low_double",
+      "name": "High-Low Double",
+      "icon": "❖",
+      "cost": 7,
+      "mode": "instant",
+      "tag": "MAKE DOUBLE",
+      "desc": "Random non-double tile becomes a Double: 50% matches higher pip, 50% lower pip."
+    },
+    {
+      "id": "pip_surge",
+      "name": "Pip Surge",
+      "icon": "⚡",
+      "cost": 7,
+      "mode": "instant",
+      "tag": "+2 / -2 PIPS",
+      "desc": "Random tile half: 50% gains +2 pips (up to 9!), 50% loses -2 pips (min 0)."
+    },
+    {
+      "id": "mint_or_crack",
+      "name": "Mint or Crack",
+      "icon": "🪙",
+      "cost": 9,
+      "mode": "instant",
+      "tag": "COIN MOD",
+      "desc": "Random owned Coin: 50% gains a strong Modifier, 50% turns Cracked (both sides, 25% shatter)."
+    },
+    {
+      "id": "quarry_gamble",
+      "name": "Quarry Gamble",
+      "icon": "💎",
+      "cost": 6,
+      "mode": "instant",
+      "tag": "BAG ADD",
+      "desc": "50% add a rare High-Pip (7/8/9) or Double-7 tile, 50% add a 0-0 Blank tile."
+    },
+    {
+      "id": "phantom_or_obsidian",
+      "name": "Phantom or Obsidian",
+      "icon": "👻",
+      "cost": 8,
+      "mode": "instant",
+      "tag": "TILE FORGE",
+      "desc": "Random tile: 50% becomes Phantom (free place!), 50% becomes Obsidian (+40 Pips/+4M, stops wave)."
+    },
+    {
+      "id": "curse_broker",
+      "name": "Curse Broker",
+      "icon": "☠",
+      "cost": 10,
+      "mode": "instant",
+      "tag": "HIGH STAKES",
+      "desc": "50% cleanse 1 Curse (or +$14 if uncursed), 50% take 1 Curse + $4 hush money."
+    }
+  ],
+  "vouchers": [
+    {
+      "id": "deep_pockets",
+      "name": "Deep Pockets",
+      "cost": 10,
+      "effect": "Raises Interest cap from $5 to $10 ($100 banked)."
+    },
+    {
+      "id": "extra_hand",
+      "name": "Extra Hand",
+      "cost": 10,
+      "effect": "Draw up to 8 tiles per wave instead of 7."
+    },
+    {
+      "id": "loaded_table",
+      "name": "Loaded Table",
+      "cost": 10,
+      "effect": "Shop rerolls start at $2 instead of $4."
+    },
+    {
+      "id": "coin_purse",
+      "name": "Coin Purse",
+      "cost": 10,
+      "effect": "+1 Coin Slot permanently."
+    },
+    {
+      "id": "sleight_of_hand",
+      "name": "Sleight of Hand",
+      "cost": 10,
+      "effect": "+1 Discard per Node permanently."
+    },
+    {
+      "id": "double_mint",
+      "name": "Double Mint",
+      "cost": 10,
+      "maxCoinCopies": 2,
+      "effect": "Owned Coins can appear again in the Shop and Mint Grab Bags (up to 2 copies per Coin)."
+    }
+  ]
+}
