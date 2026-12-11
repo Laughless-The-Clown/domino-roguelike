@@ -33,19 +33,18 @@ function getEffectiveRerollBase() {
 }
 
 // Front-loaded per-sector base target curve (tuned for ~2.1-2.4 avg turns) + 3.60x Boss gatekeeper
-const SECTOR_BASE_TARGETS = [2800, 12500, 38000, 95000, 225000, 520000, 1150000, 2500000];
+// Sector 1 uses a gentler 2,000 base with a smooth ramp from 1,450 Origin so early nodes aren't a wall for new players
+const SECTOR_BASE_TARGETS = [2000, 12500, 38000, 95000, 225000, 520000, 1150000, 2500000];
 
 function computeNodeTarget(sector, sectorDepthIdx, mult = 1.0, isBoss = false) {
   const sIdx = Math.max(1, sector || 1);
-  // Sector 1 Origin (0 coins, before first shop) uses a fair 2,100 warm-up target
-  if (sIdx === 1 && !sectorDepthIdx && !isBoss && Math.abs(mult - 1.0) < 0.001) {
-    return 2100;
-  }
   const baseTarget = sIdx <= SECTOR_BASE_TARGETS.length
     ? SECTOR_BASE_TARGETS[sIdx - 1]
     : SECTOR_BASE_TARGETS[SECTOR_BASE_TARGETS.length - 1] * Math.pow(2.4, sIdx - SECTOR_BASE_TARGETS.length);
   const bossFlag = isBoss || Math.abs(mult - 1.72) < 0.001;
-  const stepScale = bossFlag ? (1 + 0.04 * sectorDepthIdx) : (1 + 0.08 * sectorDepthIdx);
+  const stepScale = bossFlag
+    ? (1 + 0.04 * sectorDepthIdx)
+    : (sIdx === 1 ? (0.72 + 0.12 * sectorDepthIdx) : (1 + 0.08 * sectorDepthIdx));
   const effectiveMult = bossFlag ? 3.60 : mult;
   const raw = baseTarget * stepScale * effectiveMult;
   return Math.round(raw / 50) * 50;
