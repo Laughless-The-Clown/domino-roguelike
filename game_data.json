@@ -635,7 +635,7 @@
         "oncePerTurn": true
       },
       "heads": {
-        "label": "Dissolve 1 board Enhancement (+0.25x perm) & apply x1.15 Multi",
+        "label": "Permanently dissolve 1 tile enhancement, add +0.25x & apply x1.15 Multi",
         "dissolveEnhancement": true,
         "applyStoredXMult": true
       },

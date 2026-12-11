@@ -219,7 +219,7 @@ function getCoinSideLabel(coin, side) {
       return `x${(half / 100).toFixed(2)} Multi & +$3`;
     }
     const xStr = `x${(raw / 100).toFixed(2)}`;
-    if (eff.dissolveEnhancement) return `Dissolve 1 Enhancement (+0.25x) & ${xStr} Multi`;
+    if (eff.dissolveEnhancement) return `Permanently dissolve 1 tile enhancement, add +0.25x & apply ${xStr} Multi`;
     if (coin.triggerDef?.type === 'SCALING_SHATTER') return `${xStr} Multi (+0.25x per shatter/chisel)`;
     return `Apply ${xStr} Multi safely`;
   }
