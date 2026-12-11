@@ -233,23 +233,6 @@ async function fireWave() {
     addLog(`Step Depth (${maxRing}): +${maxRing} Multi`);
   }
 
-  // All-Fives Terminal Bonus
-  const fivesSum = getExposedArmEndSum();
-  if (fivesSum > 0 && fivesSum % 5 === 0) {
-    state.liveMult += 500;
-    animState.comboCount += 2;
-    triggerShake(11);
-    if (base0) {
-      spawnEffectStamp('all_fives_star', (base0.cells[0].x + base0.cells[1].x) / 2, (base0.cells[0].y + base0.cells[1].y) / 2, { color: '#b8ff1a', life: 40 });
-      spawnBeamToElement(base0, '#eq-mult', '#b8ff1a', 'comet');
-      spawnCollageShape('nested_star', base0, { score: Math.max(110, state.livePips * 5) });
-    }
-    showBanner(`★ ALL-FIVES (${fivesSum}) +5 MULTI! ★`, 'linear-gradient(90deg, #b8ff1a, #00e5ff)', '#080b12');
-    addLog(`All-Fives Terminal (${fivesSum}): +5 Multi`);
-    updateScoreUI();
-    await triggerCoinsForEvent('ALL_FIVES', base0, maxRing, coinsUsedThisTurn);
-  }
-
   // End-of-wave Coin Triggers
   await triggerCoinsForEvent('WAVE_END', base0, maxRing, coinsUsedThisTurn, {
     armEndCount: armEndNodes.length,
@@ -538,11 +521,10 @@ async function triggerCoinsForEvent(evt, node, ring, usedSet, ctx = {}) {
     if (isCopyFallback) {
       if (evt === 'WAVE_END') match = true;
     } else if (evt === 'ARM_END' && trig.type === 'ARM_END') match = true;
-    else if (evt === 'ALL_FIVES' && trig.type === 'ALL_FIVES') match = true;
     else if (evt === 'LONGEST_ARM_END' && trig.type === 'LONGEST_ARM_END') match = true;
     else if (evt === 'LOOP' && trig.type === 'LOOP') match = true;
     else if ((evt === 'LOOP' || evt === 'TURN_3') && trig.type === 'TURN_3_OR_LOOP') match = true;
-    else if ((evt === 'LOOP' || evt === 'TURN_3') && (trig.type === 'SCALING_LOOP_OR_TURN_3' || trig.type === 'SCALING_LOOP' || trig.type === 'SCALING_ALL_FIVES_OR_LOOP')) {
+    else if ((evt === 'LOOP' || evt === 'TURN_3') && (trig.type === 'SCALING_LOOP_OR_TURN_3' || trig.type === 'SCALING_LOOP')) {
       const storeCoin = effCoin;
       if (typeof storeCoin.storedMult !== 'number' || storeCoin.storedMult === 0) {
         storeCoin.storedMult = trig.baseStoredMult || 200;

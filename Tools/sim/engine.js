@@ -181,7 +181,6 @@ function createHeadlessEngine(opts = {}) {
       getTilePips,
       pipsMatch,
       pipsMatchWithMath,
-      getExposedArmEndSum,
       placeTileOnSocket,
       cloneCoin,
       getHeadsChanceForModifier,
@@ -812,11 +811,10 @@ function createHeadlessEngine(opts = {}) {
         if (isCopyFallback) {
           if (evt === 'WAVE_END') match = true;
         } else if (evt === 'ARM_END' && trig.type === 'ARM_END') match = true;
-        else if (evt === 'ALL_FIVES' && trig.type === 'ALL_FIVES') match = true;
         else if (evt === 'LONGEST_ARM_END' && trig.type === 'LONGEST_ARM_END') match = true;
         else if (evt === 'LOOP' && trig.type === 'LOOP') match = true;
         else if ((evt === 'LOOP' || evt === 'TURN_3') && trig.type === 'TURN_3_OR_LOOP') match = true;
-        else if ((evt === 'LOOP' || evt === 'TURN_3') && (trig.type === 'SCALING_LOOP_OR_TURN_3' || trig.type === 'SCALING_LOOP' || trig.type === 'SCALING_ALL_FIVES_OR_LOOP')) {
+        else if ((evt === 'LOOP' || evt === 'TURN_3') && (trig.type === 'SCALING_LOOP_OR_TURN_3' || trig.type === 'SCALING_LOOP')) {
           const storeCoin = effCoin;
           if (typeof storeCoin.storedMult !== 'number' || storeCoin.storedMult === 0) {
             storeCoin.storedMult = trig.baseStoredMult || 200;
@@ -991,13 +989,6 @@ function createHeadlessEngine(opts = {}) {
       st.liveMult += maxRing * 100;
     }
 
-    const fivesSum = ctx.__sim.getExposedArmEndSum();
-    const allFivesHit = fivesSum > 0 && fivesSum % 5 === 0;
-    if (allFivesHit) {
-      st.liveMult += 500;
-      triggerCoinsForEventSync('ALL_FIVES', base0, maxRing, coinsUsedThisTurn);
-    }
-
     triggerCoinsForEventSync('WAVE_END', base0, maxRing, coinsUsedThisTurn, { armEndCount: armEndNodes.length, maxRing });
 
     if (st.turn === (st.maxTurns || 3)) {
@@ -1071,7 +1062,6 @@ function createHeadlessEngine(opts = {}) {
         targetScore: st.targetScore,
         maxRing,
         loopsTriggered: seenLoopEdges.size,
-        allFivesHit,
         armEndCount: armEndNodes.length,
         ownedCoins: st.coins,
         coinWave,
@@ -1169,7 +1159,6 @@ function createHeadlessEngine(opts = {}) {
       liveMult: st.liveMult,
       maxRing,
       loopsTriggered: seenLoopEdges.size,
-      allFivesHit,
       armEndCount: armEndNodes.length,
       outcome,
       shatters

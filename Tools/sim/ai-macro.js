@@ -9,6 +9,7 @@ function getBagStats(st) {
   let doubles = 0;
   let enhancedOrPainted = 0;
   let highSum10 = 0;
+  let sumCounts = {};
   let rainbowCount = 0;
 
   for (const t of bag) {
@@ -20,10 +21,12 @@ function getBagStats(st) {
     for (const p of seen) pipTileCount[p]++;
     if ((a === b && a >= 0) || a === 9 || b === 9) doubles++;
     if ((t.enhancement && t.enhancement !== 'none') || (t.pipType && t.pipType !== 'none')) enhancedOrPainted++;
-    if (((a > 0 ? a : 0) + (b > 0 ? b : 0)) >= 10) highSum10++;
+    const s = (a > 0 ? a : 0) + (b > 0 ? b : 0);
+    if (s >= 10) highSum10++;
+    sumCounts[s] = (sumCounts[s] || 0) + 1;
     if (t.pipType === 'rainbow') rainbowCount++;
   }
-  return { total, pipTileCount, doubles, enhancedOrPainted, highSum10, rainbowCount };
+  return { total, pipTileCount, doubles, enhancedOrPainted, highSum10, sumCounts, rainbowCount };
 }
 
 // Evaluate one side (heads or tails) of a coin at the current sector
@@ -118,8 +121,11 @@ function estimateCoinTriggersPerWave(coin, st, bagStats) {
       return 0.85;
     case 'ON_WAVE_FIRE_PER_UNUSED_DISCARD':
       return 0.95; // Saves 2 discards -> unitCount ~2 handled in side eval
-    case 'ALL_FIVES':
-      return 0.85;
+    case 'PIP_SUM_EQ': {
+      const targetSum = trig.sum ?? 7;
+      const cnt = (bagStats.sumCounts && bagStats.sumCounts[targetSum]) || 0;
+      return Math.max(0.5, avgBoardTiles * frac(cnt) * 1.35);
+    }
     case 'FIRST_STEP_RETRIGGER':
       return 2.0;
     case 'DOUBLE_RETRIGGER':
@@ -151,7 +157,6 @@ function estimateCoinTriggersPerWave(coin, st, bagStats) {
     }
     case 'SCALING_LOOP_OR_TURN_3':
     case 'SCALING_LOOP':
-    case 'SCALING_ALL_FIVES_OR_LOOP':
       return 1.2;
     default:
       return 1.0;

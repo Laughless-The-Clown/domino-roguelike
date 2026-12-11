@@ -727,15 +727,3 @@ function placeTileOnSocket(socketIdx) {
   renderAll();
   if (typeof RunSave !== 'undefined') RunSave.save('board');
 }
-
-function getExposedArmEndSum() {
-  let sum = 0;
-  for (const n of state.boardNodes) {
-    if (n.id === 0) continue;
-    if (n.neighbors.length <= 1) {
-      const p = n.cells[1].pip;
-      if (p > 0) sum += p;
-    }
-  }
-  return sum;
-}

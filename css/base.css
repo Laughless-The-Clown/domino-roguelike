@@ -169,8 +169,6 @@
   }
   .mini-pill strong { font-size: 13.5px; color: #fff; font-variant-numeric: tabular-nums; }
   .mini-pill.money strong { color: #ffe24a; }
-  .mini-pill.fives-ok { background: #c6ff00; color: #080b12; }
-  .mini-pill.fives-ok strong { color: #080b12; }
 
   /* =========================================================
      PHYSICAL 3D METALLIC COINS & TOP-CENTER COIN RAIL

@@ -149,7 +149,6 @@ function formatCoinTrigger(trig) {
     case 'BENT_TILE': return '90° Bent Tile';
     case 'FULL_HAND_PLAYED': return `All ${trig.minPlacements || 5} Placed (1/W)`;
     case 'ON_WAVE_FIRE_PER_UNUSED_DISCARD': return 'Go! / Unused Discard';
-    case 'ALL_FIVES': return 'All-Fives';
     case 'FIRST_STEP_RETRIGGER': return 'Step 1 Tile';
     case 'DOUBLE_RETRIGGER': return 'Double Tile';
     case 'ON_WAVE_FIRE_PER_HELD_DOUBLE': return 'Go! / Double in Hand';
@@ -163,15 +162,14 @@ function formatCoinTrigger(trig) {
     case 'TILE_PIP_SUM_MIN': return `Pip Sum ≥ ${trig.minSum || 10}`;
     case 'ON_WAVE_FIRE_PER_MODIFIED_COIN': return 'Go! / Mod Coin';
     case 'SCALING_LOOP_OR_TURN_3':
-    case 'SCALING_LOOP':
-    case 'SCALING_ALL_FIVES_OR_LOOP': return 'Loop +2 / Wave 3';
+    case 'SCALING_LOOP': return 'Loop +2 / Wave 3';
     case 'SCALING_SHATTER': return 'Go! (Grows on Shatter/Chisel)';
     case 'SCALING_NO_DISCARD': return 'Go! (No-Discard Streak)';
     case 'SCALING_DISSOLVE_ENH': return 'Go! (Dissolve Enhancement)';
     case 'SCALING_STEP_MIN': return `Go! (Grows on Step ${trig.minRing || 4}+)`;
     case 'ON_WAVE_FIRE_PER_CURSE': return 'Go! / Curse Carried';
     case 'COPY_RIGHT_COIN': return 'Copies Coin to Right';
-    case 'PIP_SUM_EQ': return `Pip Sum = ${trig.sum || 7} (Doubles!)`;
+    case 'PIP_SUM_EQ': return trig.sum === 7 ? 'Pip Sum = 7 (Doubles!)' : `Pip Sum = ${trig.sum ?? 5}`;
     case 'OFF_PIP_BRIDGE': return '±1 Bridge Tile';
     case 'LOOP': return 'Closed Loop';
     default: return trig.type;

@@ -43,8 +43,6 @@ class BalanceTelemetry {
       bendWithoutCornerstone: { bent: 0, total: 0 },
       loopsWithLoopCoin: { loops: 0, waves: 0 },
       loopsWithoutLoopCoin: { loops: 0, waves: 0 },
-      fivesWithNickel: { hits: 0, waves: 0 },
-      fivesWithoutNickel: { hits: 0, waves: 0 },
       armEndsWithSprawler: { sum: 0, waves: 0 },
       armEndsWithoutSprawler: { sum: 0, waves: 0 },
       discardsWithScrappy: { disc: 0, nodes: 0 },
@@ -366,7 +364,7 @@ class BalanceTelemetry {
     }
   }
 
-  recordWave({ turnScore, livePips, liveMult, loopsTriggered, allFivesHit, armEndCount, ownedCoins, coinWave, tileWave }) {
+  recordWave({ turnScore, livePips, liveMult, loopsTriggered, armEndCount, ownedCoins, coinWave, tileWave }) {
     this.totalWaves++;
     if (this._run && turnScore > this._run.peakWaveScore) {
       this._run.peakWaveScore = turnScore;
@@ -379,9 +377,6 @@ class BalanceTelemetry {
     const hasLoopCoin = ownedIds.has('ouroboros_medallion') || ownedIds.has('forge_medallion');
     const lb = hasLoopCoin ? this.behavior.loopsWithLoopCoin : this.behavior.loopsWithoutLoopCoin;
     lb.waves++; lb.loops += loopsTriggered;
-
-    const fb = ownedIds.has('nickel_of_fives') ? this.behavior.fivesWithNickel : this.behavior.fivesWithoutNickel;
-    fb.waves++; if (allFivesHit) fb.hits++;
 
     const ab = ownedIds.has('sprawlers_compass') ? this.behavior.armEndsWithSprawler : this.behavior.armEndsWithoutSprawler;
     ab.waves++; ab.sum += armEndCount;
@@ -699,8 +694,6 @@ class BalanceTelemetry {
       bendRateWithoutCornerstonePct: b.bendWithoutCornerstone.total > 0 ? (b.bendWithoutCornerstone.bent / b.bendWithoutCornerstone.total) * 100 : 0,
       loopsPerWaveWithLoopCoin: b.loopsWithLoopCoin.waves > 0 ? b.loopsWithLoopCoin.loops / b.loopsWithLoopCoin.waves : 0,
       loopsPerWaveWithoutLoopCoin: b.loopsWithoutLoopCoin.waves > 0 ? b.loopsWithoutLoopCoin.loops / b.loopsWithoutLoopCoin.waves : 0,
-      allFivesRateWithNickelPct: b.fivesWithNickel.waves > 0 ? (b.fivesWithNickel.hits / b.fivesWithNickel.waves) * 100 : 0,
-      allFivesRateWithoutNickelPct: b.fivesWithoutNickel.waves > 0 ? (b.fivesWithoutNickel.hits / b.fivesWithoutNickel.waves) * 100 : 0,
       armEndsWithSprawler: b.armEndsWithSprawler.waves > 0 ? b.armEndsWithSprawler.sum / b.armEndsWithSprawler.waves : 0,
       armEndsWithoutSprawler: b.armEndsWithoutSprawler.waves > 0 ? b.armEndsWithoutSprawler.sum / b.armEndsWithoutSprawler.waves : 0,
       discardsPerNodeWithScrappy: b.discardsWithScrappy.nodes > 0 ? b.discardsWithScrappy.disc / b.discardsWithScrappy.nodes : 0,
@@ -891,7 +884,6 @@ function formatConsoleReport(summary, elapsedMs) {
 
   out.push('\n--- AI SYNERGY PROOF (Does the bot play to its Coins?) ---');
   out.push(`  90° Bend Rate:       ${sp.bendRateWithCornerstonePct.toFixed(1)}% WITH Cornerstone Cent  vs  ${sp.bendRateWithoutCornerstonePct.toFixed(1)}% without`);
-  out.push(`  All-Fives Hit Rate:  ${sp.allFivesRateWithNickelPct.toFixed(1)}% WITH Nickel of Fives   vs  ${sp.allFivesRateWithoutNickelPct.toFixed(1)}% without`);
   out.push(`  Closed Loops / Wave: ${sp.loopsPerWaveWithLoopCoin.toFixed(2)} WITH Loop Coins       vs  ${sp.loopsPerWaveWithoutLoopCoin.toFixed(2)} without`);
   out.push(`  Arm Ends / Wave:     ${sp.armEndsWithSprawler.toFixed(2)} WITH Sprawler Compass vs  ${sp.armEndsWithoutSprawler.toFixed(2)} without`);
   out.push(`  Discards / Node:     ${sp.discardsPerNodeWithScrappy.toFixed(2)} WITH Scrappy Slug     vs  ${sp.discardsPerNodeWithoutScrappy.toFixed(2)} without`);

@@ -1233,11 +1233,6 @@ function drawBoard() {
       ctx.beginPath();
       ctx.arc(0, 0, (18 + prog * 48) * camera.zoom, 0, Math.PI * 2);
       ctx.stroke();
-    } else if (st.kind === 'all_fives_star') {
-      // Giant Spinning Acid-Lime 5-Point Star (+5 Mult All-Fives)
-      const rad = (40 + prog * 140) * camera.zoom;
-      drawVectorStar(pt.x, pt.y, rad, rad * 0.44, 5, prog * 3.2, 'rgba(184,255,26,0.28)', '#b8ff1a', 5);
-      drawVectorStar(pt.x, pt.y, rad * 0.65, rad * 0.28, 5, -prog * 4.5, 'rgba(0,229,255,0.25)', '#ffffff', 3);
     } else if (st.kind === 'crystal_prism') {
       // Prismatic Cyan/White 4-Point Diamond Flare (Crystal x1.5)
       const rad = (24 + prog * 88) * camera.zoom;

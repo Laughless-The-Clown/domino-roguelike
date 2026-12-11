@@ -340,11 +340,10 @@ function evaluateExpectedWave(sim) {
       if (isCopyFallback) {
         if (evt === 'WAVE_END') match = true;
       } else if (evt === 'ARM_END' && trig.type === 'ARM_END') match = true;
-      else if (evt === 'ALL_FIVES' && trig.type === 'ALL_FIVES') match = true;
       else if (evt === 'LONGEST_ARM_END' && trig.type === 'LONGEST_ARM_END') match = true;
       else if (evt === 'LOOP' && trig.type === 'LOOP') match = true;
       else if ((evt === 'LOOP' || evt === 'TURN_3') && trig.type === 'TURN_3_OR_LOOP') match = true;
-      else if ((evt === 'LOOP' || evt === 'TURN_3') && (trig.type === 'SCALING_LOOP_OR_TURN_3' || trig.type === 'SCALING_LOOP' || trig.type === 'SCALING_ALL_FIVES_OR_LOOP')) {
+      else if ((evt === 'LOOP' || evt === 'TURN_3') && (trig.type === 'SCALING_LOOP_OR_TURN_3' || trig.type === 'SCALING_LOOP')) {
         if (evt === 'LOOP') {
           coinForgeTriggers = 1;
           forgeLoops++;
@@ -486,13 +485,6 @@ function evaluateExpectedWave(sim) {
   const base0 = st.boardNodes[0];
   if (maxRing > 0) liveMult += maxRing * 100;
 
-  const fivesSum = sim.getExposedArmEndSum();
-  const allFivesHit = fivesSum > 0 && fivesSum % 5 === 0;
-  if (allFivesHit) {
-    liveMult += 500;
-    triggerEventCoinsEV('ALL_FIVES', base0, maxRing);
-  }
-
   triggerEventCoinsEV('WAVE_END', base0, maxRing, { armEndCount: armEndNodes.length, maxRing });
   if (st.turn === (st.maxTurns || 3)) {
     triggerEventCoinsEV('TURN_3', base0, maxRing);
@@ -516,8 +508,6 @@ function evaluateExpectedWave(sim) {
     expMoney,
     maxRing,
     loopsCount: seenLoopEdges.size,
-    allFivesHit,
-    fivesSum,
     armEndCount: armEndNodes.length,
     unicornPaints,
     forgeLoops,

@@ -26,7 +26,6 @@ Store multipliers in fixed-point hundredths (100 = 1.00x, 150 = 1.50x) to avoid 
 | :--- | :--- | :--- |
 | Step Depth | +1 Mult per Step reached by longest arm | Rewards building long chains early |
 | Doubles (Prisms) | +2 Mult + splits into 3 open sockets | Snaps perpendicular to incoming arm |
-| All-Fives Terminal | +5 Mult if exposed arm-end pips sum to a multiple of 5 | Classic dominoes math puzzle |
 | Closed Loop (Side-Touch) | ×2 Mult per distinct Loop | Triggers when a placed tile lands orthogonally adjacent to any non-parent tile with a matching pip (or Wild) |
 
 ### Ante Target Scaling (Antes 1–8)
@@ -71,7 +70,7 @@ Every Coin has no dead sides, and the 24-Coin roster is split evenly between Hea
 | Tinker's Washer | Common | $5 | Placed all 5 tiles this turn (1/turn) | +$3 | +6 Mult |
 | Scrappy Slug | Common | $5 | Go! (per unused Discard) | +3 Mult each | +25 Pips each |
 | Blanket Ducat | Uncommon | $6 | Blank (0) | +40 Pips | +6 Mult |
-| Nickel of Fives | Uncommon | $6 | All-Fives | ×1.5 Mult | +5 Mult & +$3 |
+| Nickel of Fives | Uncommon | $6 | Pip Sum = 5 (0-5, 1-4, 2-3) | ×1.5 Mult | +5 Mult & +$3 |
 | Echo Sovereign | Uncommon | $6 | Longest Arm End (1/turn) | Retrigger Terminal ×2 | Retrigger Base Tile ×2 |
 | Midway Groat | Uncommon | $6 | 3 or 4 pip | +28 Pips | +4 Mult |
 | Tails-Up Mark | Uncommon | $6 | Another Coin lands on Tails | +20 Pips & +$1 | +4 Mult |
@@ -177,6 +176,6 @@ Every Coin has no dead sides, and the 24-Coin roster is split evenly between Hea
 
 - Domino Visuals: Classic ivory/bone rounded tiles with crisp center divider line and standard die-face pip dots (0–6).
 
-- Screen Frame: Top Bar (5–6 Coin Tray), Left Sidebar (Ante/Boss Banner, Target Bar, live Pips × Mult, Turn/Placements/Discards/Bag counters, $ Money, All-Fives badge), Center Canvas (70%+ viewport, auto-framing camera + pan/zoom), Bottom Tray (7-tile hand with playable-tile auto-highlight, Rotate R, Discard Mode, Go!, Speed toggle).
+- Screen Frame: Top Bar (5–6 Coin Tray), Left Sidebar (Ante/Boss Banner, Target Bar, live Pips × Mult, Turn/Placements/Discards/Bag counters, $ Money), Center Canvas (70%+ viewport, auto-framing camera + pan/zoom), Bottom Tray (7-tile hand with playable-tile auto-highlight, Rotate R, Discard Mode, Go!, Speed toggle).
 
 - Wave Feedback: Step-by-Step expanding shockwave, pentatonic marimba/kalimba chords climbing per Step, ivory clacks on placement, neon magenta circuit highlight on Side-Touch Loops, and 3D-style Coin flips in the Top Tray.

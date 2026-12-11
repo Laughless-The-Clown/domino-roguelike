@@ -35,7 +35,8 @@ function analyzeLoadout(st, isCoinDisabled, strategy = 'default') {
     wantsDoubles: (has('split_pip_shilling') || has('prism_crown') || st.activeAnomaly?.id === 'heavy_gravity') && st.activeAnomaly?.id !== 'monolith',
     wantsLoops: has('ouroboros_medallion') || has('forge_medallion'),
     hasForge: has('forge_medallion'),
-    wantsAllFives: has('nickel_of_fives'),
+    wantsSum5: has('nickel_of_fives'),
+    wantsSum7: has('sevenpence'),
     wantsUnicorn: has('unicorn_coin'),
     wantsRainbow: rainbowStrategy || has('unicorn_coin') || (st.masterBag || []).filter(t => t.pipType === 'rainbow').length >= 3,
     wantsEnhanced: has('alchemists_seal'),
@@ -55,6 +56,8 @@ function tileHandSynergyScore(tile, profile, st) {
 
   const pipSum = (pA > 0 ? pA : 0) + (pB > 0 ? pB : 0);
   if (pipSum >= 10 && profile.activeCoins.some(c => c.id === 'titans_crown')) score += 12;
+  if (pipSum === 5 && profile.wantsSum5) score += 14;
+  if (pipSum === 7 && profile.wantsSum7) score += 14;
 
   const isDouble = (pA === pB && pA >= 0) || pA === 9 || pB === 9;
   if (isDouble && st.activeAnomaly?.id !== 'monolith') {
