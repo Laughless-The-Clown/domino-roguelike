@@ -331,7 +331,8 @@ function drawLoopTreasures(g, map, vis, t) {
     const p = mapWorldToScreen(lp.cx, lp.cy);
     const doneCount = lp.nodeIds.filter(id => map.nodes[id].conquered).length;
     const frac = doneCount / Math.max(1, lp.nodeIds.length);
-    const rarity = lp.treasure?.rarity || 'common';
+    const tr = typeof getTreasureDef === 'function' ? getTreasureDef(lp.treasure) : lp.treasure;
+    const rarity = tr?.rarity || 'common';
     const pulse = 1 + Math.sin(t * (rarity === 'rare' ? 4.4 : 3.5)) * (rarity === 'rare' ? 0.08 : 0.05);
     const r = Math.max(11, (rarity === 'rare' ? 21 : 19) * z);
     const isColoredDist = lp.lineId && lp.lineId !== 'white' && lp.lineId !== 'red';
@@ -382,10 +383,64 @@ function drawLoopTreasures(g, map, vis, t) {
       g.stroke();
     }
 
-    g.fillStyle = lp.claimed ? '#c6ff00' : rarity === 'rare' ? '#ff9ef8' : rarity === 'uncommon' ? '#66fff0' : '#ffd400';
-    g.font = `900 ${Math.max(9.5, Math.round(13.5 * z))}px sans-serif`;
-    g.textAlign = 'center'; g.textBaseline = 'middle';
-    g.fillText(lp.claimed ? '✓' : lp.treasure.icon, 0, z >= 0.52 ? -2.2 * z : 0);
+    const iconColor = lp.claimed ? '#c6ff00' : rarity === 'rare' ? '#ff9ef8' : rarity === 'uncommon' ? '#66fff0' : '#ffd400';
+    if (!lp.claimed && tr?.id === 'forge') {
+      const iy = z >= 0.52 ? -3.0 * z : 0;
+      const ir = Math.max(4.6, 6.2 * z);
+      g.save();
+      g.translate(0, iy);
+      // Vinyl record disc
+      g.beginPath();
+      g.arc(0, 0, ir * 0.68, 0, Math.PI * 2);
+      g.fillStyle = '#0c1324';
+      g.fill();
+      g.strokeStyle = iconColor;
+      g.lineWidth = Math.max(0.9, 1.15 * z);
+      g.stroke();
+      // Groove ring
+      g.beginPath();
+      g.arc(0, 0, ir * 0.45, 0, Math.PI * 2);
+      g.strokeStyle = 'rgba(255, 212, 0, 0.45)';
+      g.lineWidth = Math.max(0.6, 0.75 * z);
+      g.stroke();
+      // Record center label + spindle hole
+      g.beginPath();
+      g.arc(0, 0, ir * 0.26, 0, Math.PI * 2);
+      g.fillStyle = iconColor;
+      g.fill();
+      g.beginPath();
+      g.arc(0, 0, ir * 0.1, 0, Math.PI * 2);
+      g.fillStyle = '#0c1324';
+      g.fill();
+      // Two curved clockwise remix arrows around the record
+      const ar = ir * 1.08;
+      const ah = Math.max(2.1, 2.8 * z);
+      g.strokeStyle = iconColor;
+      g.fillStyle = iconColor;
+      g.lineWidth = Math.max(1.2, 1.55 * z);
+      g.lineCap = 'round';
+      for (const baseAng of [-Math.PI * 0.78, Math.PI * 0.22]) {
+        const endAng = baseAng + Math.PI * 0.58;
+        g.beginPath();
+        g.arc(0, 0, ar, baseAng, endAng);
+        g.stroke();
+        const tipX = Math.cos(endAng) * ar;
+        const tipY = Math.sin(endAng) * ar;
+        const tan = endAng + Math.PI / 2;
+        g.beginPath();
+        g.moveTo(tipX + Math.cos(tan) * ah * 0.85, tipY + Math.sin(tan) * ah * 0.85);
+        g.lineTo(tipX + Math.cos(tan + 2.35) * ah * 0.85, tipY + Math.sin(tan + 2.35) * ah * 0.85);
+        g.lineTo(tipX + Math.cos(tan - 2.35) * ah * 0.85, tipY + Math.sin(tan - 2.35) * ah * 0.85);
+        g.closePath();
+        g.fill();
+      }
+      g.restore();
+    } else {
+      g.fillStyle = iconColor;
+      g.font = `900 ${Math.max(9.5, Math.round(13.5 * z))}px sans-serif`;
+      g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.fillText(lp.claimed ? '✓' : (tr?.icon || ''), 0, z >= 0.52 ? -2.2 * z : 0);
+    }
 
     if (z >= 0.52) {
       g.font = `900 ${Math.max(7.5, Math.round(8.4 * z))}px "Trebuchet MS", sans-serif`;

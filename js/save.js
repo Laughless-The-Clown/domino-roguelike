@@ -137,6 +137,15 @@ const RunSave = (() => {
         if (linked) state.activeNode = linked;
       }
 
+      // Refresh loop treasure metadata from live TREASURE_DEFS (so updated names/icons/descriptions apply to saved runs)
+      if (state.map && Array.isArray(state.map.loops) && typeof TREASURE_DEFS !== 'undefined') {
+        for (const lp of state.map.loops) {
+          if (lp?.treasure?.id && TREASURE_DEFS[lp.treasure.id]) {
+            lp.treasure = TREASURE_DEFS[lp.treasure.id];
+          }
+        }
+      }
+
       // Rebuild state.subGrid Map deterministically from state.boardNodes
       const migrateEnh = (arr) => {
         if (!Array.isArray(arr)) return;

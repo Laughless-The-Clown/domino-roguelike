@@ -720,7 +720,7 @@ window.openMasterForgeScreen = () => {
   const modal = document.getElementById('modal-body');
   modal.innerHTML = `
     <div class="shop-top-header">
-      <div class="shop-title">⚒ TILE FORGE${total > 1 ? ` (${idx + 1}/${total})` : ''}</div>
+      <div class="shop-title">${typeof getTreasureIconHtml === 'function' ? getTreasureIconHtml({ id: 'forge' }, 22) : '💿'} TILE REMIX${total > 1 ? ` (${idx + 1}/${total})` : ''}</div>
       <div class="shop-right-bar">
         <button class="collection-btn" onclick="openTileCollection()">▦ TILES <span class="coll-count-pill">${state.masterBag.length}</span></button>
         <button onclick="skipCurrentForgeUpgrade()">${remaining > 1 ? 'Skip' : 'Skip & Return'}</button>

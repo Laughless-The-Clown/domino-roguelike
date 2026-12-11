@@ -291,12 +291,14 @@ function resolveNodeVictory() {
   for (const lp of state.map.loops) {
     if (!lp.claimed && lp.nodeIds.every(id => state.map.nodes[id].conquered)) {
       lp.claimed = true;
-      const result = applyTreasureReward(lp.treasure);
+      const tr = typeof getTreasureDef === 'function' ? getTreasureDef(lp.treasure) : lp.treasure;
+      const trIconHtml = typeof getTreasureIconHtml === 'function' ? getTreasureIconHtml(tr, 16) : (tr?.icon || '');
+      const result = applyTreasureReward(tr);
       const msg = typeof result === 'string' ? result : result.text;
       unlockedRewards.push({
-        title: `${lp.treasure.icon} LOOP TREASURE: ${lp.treasure.name.toUpperCase()}`,
+        title: `${trIconHtml} LOOP TREASURE: ${tr.name.toUpperCase()}`,
         detail: msg,
-        isForge: lp.treasure.id === 'forge'
+        isForge: tr.id === 'forge'
       });
       if (result && typeof result === 'object' && result.stampCompletedReward) {
         const sr = result.stampCompletedReward;
@@ -391,8 +393,8 @@ window.openPayoutScreen = (skipTally = false) => {
               <div style="font-size:14px;font-weight:900;color:#ffe24a;">${r.title}</div>
               <div style="font-size:13px;font-weight:800;color:#fff;">${detailText}</div>
               ${forgeRemaining > 0
-                ? `<button class="gold" style="margin-top:8px;padding:10px 18px;font-size:13px;" onclick="openMasterForgeScreen()">⚒ OPEN TILE FORGE${forgeRemaining > 1 ? ` (${forgeRemaining})` : ''}</button>`
-                : `<div style="margin-top:6px;font-size:11.5px;font-weight:900;color:#c6ff00;letter-spacing:0.05em;">✓ TILE FORGE COMPLETE</div>`
+                ? `<button class="gold" style="margin-top:8px;padding:10px 18px;font-size:13px;" onclick="openMasterForgeScreen()">${typeof getTreasureIconHtml === 'function' ? getTreasureIconHtml({ id: 'forge' }, 16) : '💿'} OPEN TILE REMIX${forgeRemaining > 1 ? ` (${forgeRemaining})` : ''}</button>`
+                : `<div style="margin-top:6px;font-size:11.5px;font-weight:900;color:#c6ff00;letter-spacing:0.05em;">✓ TILE REMIX COMPLETE</div>`
               }
             </div>
           `;
@@ -661,7 +663,9 @@ function updateNodeBriefing(animatePop = false) {
         </div>
       `;
     }
-    const rarity = lp.treasure?.rarity || 'common';
+    const tr = typeof getTreasureDef === 'function' ? getTreasureDef(lp.treasure) : lp.treasure;
+    const trIconHtml = typeof getTreasureIconHtml === 'function' ? getTreasureIconHtml(tr, 20) : (tr?.icon || '');
+    const rarity = tr?.rarity || 'common';
     const pillCls = rarity === 'rare' ? 'treasure-rare' : rarity === 'uncommon' ? 'treasure-uncommon' : 'boss';
     const pillLabel = rarity === 'rare' ? 'RARE VAULT' : rarity === 'uncommon' ? 'UNCOMMON VAULT' : 'LOOP VAULT';
     card.innerHTML = `
@@ -669,8 +673,8 @@ function updateNodeBriefing(animatePop = false) {
         <span class="nb-type-pill ${pillCls}">${pillLabel}</span>
         <span style="font-size:10.5px;font-weight:900;color:${lp.claimed ? '#c6ff00' : '#ffd400'};">${lp.claimed ? 'CLAIMED ✓' : `${doneCount}/${lp.nodeIds.length} STOPS`}</span>
       </div>
-      <div class="nb-name">${lp.treasure.icon} ${lp.treasure.name}</div>
-      <div class="nb-rule boss">${lp.treasure.desc}</div>
+      <div class="nb-name">${trIconHtml} ${tr.name}</div>
+      <div class="nb-rule boss">${tr.desc}</div>
       ${distHtml}
       <div style="font-size:11px;font-weight:800;color:var(--muted);">
         ${lp.claimed ? 'Reward already collected.' : `Clear all ${lp.nodeIds.length} stations around this loop to claim.`}

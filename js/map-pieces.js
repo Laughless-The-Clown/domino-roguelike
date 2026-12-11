@@ -31,10 +31,33 @@ const TREASURE_DEFS = {
   sanctuary:        { id: 'sanctuary',        rarity: 'common',   icon: '✦', name: 'Sanctuary Decurse', desc: 'Cleanse 1 active Curse (or +$12 if uncursed)!' },
   stamp_vault:      { id: 'stamp_vault',      rarity: 'common',   icon: '★', name: 'Stamp Vault',       desc: '+1 Free Stamp on your Sector Stamp Card + $6 (or +$12 if card is full)!' },
   vault_coin:       { id: 'vault_coin',       rarity: 'common',   icon: '🪙', name: 'Mint Vault',        desc: 'Free Rare Pre-Modified Coin (or +$12 if full)!' },
-  forge:            { id: 'forge',            rarity: 'common',   icon: '⚒', name: 'Tile Remix',        desc: 'Remix 2 tiles together into something new!' },
+  forge:            { id: 'forge',            rarity: 'common',   icon: '💿', name: 'Tile Remix',        desc: 'Remix 2 tiles together into something new!' },
   extra_stamp_card: { id: 'extra_stamp_card', rarity: 'uncommon', icon: '🎫', name: 'Bonus Stamp Card',  desc: 'Gain a new Stamp Card! Replaces a filled card, or sits waiting behind an unfinished card (persists across sectors).' },
   anchor_boost:     { id: 'anchor_boost',     rarity: 'rare',     icon: '💎', name: 'Anchor Upgrade',    desc: 'Permanently upgrade your starting center tile by +1/+1 (up to 7-7 Lucky Anchor; +$18 if already maxed)!' }
 };
+
+function getTreasureDef(tr) {
+  if (!tr) return null;
+  return (tr.id && TREASURE_DEFS[tr.id]) ? TREASURE_DEFS[tr.id] : tr;
+}
+
+function getTreasureIconHtml(tr, size = 18) {
+  const def = getTreasureDef(tr);
+  if (!def) return '';
+  if (def.id === 'forge') {
+    return `<svg class="treasure-svg-icon" width="${size}" height="${size}" viewBox="0 0 24 24" aria-hidden="true" style="display:inline-block;vertical-align:-0.2em;flex-shrink:0;">` +
+      `<circle cx="12" cy="12" r="6.2" fill="#101728" stroke="#ffd400" stroke-width="1.3"/>` +
+      `<circle cx="12" cy="12" r="4.1" fill="none" stroke="rgba(255,212,0,0.45)" stroke-width="0.8"/>` +
+      `<circle cx="12" cy="12" r="2.3" fill="#ffd400"/>` +
+      `<circle cx="12" cy="12" r="0.85" fill="#101728"/>` +
+      `<path d="M5.4 6.8 A9.1 9.1 0 0 1 18.8 6.4" fill="none" stroke="#ffd400" stroke-width="1.9" stroke-linecap="round"/>` +
+      `<polygon points="20.6,8.2 16.5,7.3 19.3,4.2" fill="#ffd400"/>` +
+      `<path d="M18.6 17.2 A9.1 9.1 0 0 1 5.2 17.6" fill="none" stroke="#ffd400" stroke-width="1.9" stroke-linecap="round"/>` +
+      `<polygon points="3.4,15.8 7.5,16.7 4.7,19.8" fill="#ffd400"/>` +
+      `</svg>`;
+  }
+  return def.icon || '';
+}
 
 // === SUBWAY LINE PALETTE ===
 // Colored lines = Multi-Loop Districts; White = non-district connectors & offshoots;
